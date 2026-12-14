@@ -78,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `status()` reads the step a connect is at (`Discovering network...`, `Retrieving configuration...`) as
+  `CONNECTING`; it was `UNKNOWN` (#29).
 - `last_error()` returns None for `No error.`, which `show --error` prints when no error is remembered;
   `pardus-gp last-error` showed it as if it were the last error (#28).
 - Runners refuse an empty argument list (`ValueError`): a bare `globalprotect` starts the CLI's interactive

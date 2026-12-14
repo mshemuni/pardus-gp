@@ -28,6 +28,11 @@ PORTALS = (
             "Status: Disconnected (OnDemand mode.)",
         ),
         (Status(ConnectionState.UNKNOWN, "Odd"), "Status: Unknown (Odd)"),
+        (
+            Status(ConnectionState.CONNECTING, "Discovering network..."),
+            "Status: Connecting (Discovering network...)",
+        ),
+        (Status(ConnectionState.CONNECTING, "Connecting..."), "Status: Connecting"),
         (SslOnlySetting(enabled=True), "SSL only: on"),
         (
             SslOnlySetting(enabled=False, changeable=False),

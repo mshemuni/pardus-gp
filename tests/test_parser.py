@@ -273,6 +273,9 @@ class TestParseStatus:
             ("GlobalProtect Status: Disconnected\n", ConnectionState.DISCONNECTED),  # disconnect
             ("GlobalProtect status: Connected\n", ConnectionState.CONNECTED),
             ("GlobalProtect status: Connecting...\n", ConnectionState.CONNECTING),
+            # Seen on the VM during a connect (#29).
+            ("GlobalProtect status: Discovering network...\n", ConnectionState.CONNECTING),
+            ("GlobalProtect status: Retrieving configuration...\n", ConnectionState.CONNECTING),
             ("GlobalProtect status: disconnecting\n", ConnectionState.DISCONNECTING),
             ("GlobalProtect status: On Demand Mode\n", ConnectionState.DISCONNECTED),
             ("GlobalProtect status: Something new\n", ConnectionState.UNKNOWN),

@@ -136,11 +136,15 @@ GP_REMOVE_USER_OK: Final = "Saved user credentials removed successfully"
 GP_STATUS_PATTERN: Final = re.compile(
     r"^[ \t]*GlobalProtect[ \t]+status:[ \t]*(?P<state>.*?)[ \t]*$", re.MULTILINE | re.IGNORECASE
 )
-# State words, compared case-folded without blanks and a trailing ".". "OnDemand mode" is how an
+# State words, compared case-folded without blanks and trailing dots. "OnDemand mode" is how an
 # on-demand portal's client says it is not connected (it waits for the user to connect, #22).
+# During a connect it reports the step it is at, as `connect` prints them: "Discovering network..."
+# was seen on the VM (#29); "Retrieving configuration..." is a guess from `connect`'s output.
 GP_STATES: Final[Mapping[str, ConnectionState]] = {
     "connected": ConnectionState.CONNECTED,
     "connecting": ConnectionState.CONNECTING,
+    "retrievingconfiguration": ConnectionState.CONNECTING,
+    "discoveringnetwork": ConnectionState.CONNECTING,
     "disconnected": ConnectionState.DISCONNECTED,
     "disconnecting": ConnectionState.DISCONNECTING,
     "ondemandmode": ConnectionState.DISCONNECTED,
