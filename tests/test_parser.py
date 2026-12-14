@@ -5,7 +5,7 @@ import pytest
 
 from fakes import CLI_BUILD, fixture
 from pardus_gp.errors import GPParseError
-from pardus_gp.models import CommandSpec, SslOnlySetting, Version
+from pardus_gp.models import CommandSpec, ConnectionState, SslOnlySetting, Status, Version
 from pardus_gp.parser import (
     clean_output,
     find_error,
@@ -17,7 +17,9 @@ from pardus_gp.parser import (
     parse_command_line,
     parse_commands,
     parse_ssl_only,
+    parse_status,
     parse_version,
+    reports_connected,
 )
 
 
@@ -252,6 +254,63 @@ class TestParseSslOnly:
     def test_unreadable(self, output: str) -> None:
         with pytest.raises(GPParseError):
             parse_ssl_only(output)
+
+
+class TestParseStatus:
+    @pytest.mark.parametrize(
+        ("name", "status"),
+        [
+            ("show--status", Status(ConnectionState.DISCONNECTED, "Disconnected")),
+            ("show--status-ondemand", Status(ConnectionState.DISCONNECTED, "OnDemand mode.")),
+        ],
+    )
+    def test_recorded(self, name: str, status: Status) -> None:
+        assert parse_status(fixture(name, CLI_BUILD)) == status
+
+    @pytest.mark.parametrize(
+        ("output", "state"),
+        [
+            ("GlobalProtect Status: Disconnected\n", ConnectionState.DISCONNECTED),  # disconnect
+            ("GlobalProtect status: Connected\n", ConnectionState.CONNECTED),
+            ("GlobalProtect status: Connecting...\n", ConnectionState.CONNECTING),
+            ("GlobalProtect status: disconnecting\n", ConnectionState.DISCONNECTING),
+            ("GlobalProtect status: On Demand Mode\n", ConnectionState.DISCONNECTED),
+            ("GlobalProtect status: Something new\n", ConnectionState.UNKNOWN),
+            ("GlobalProtect status: \n", ConnectionState.UNKNOWN),
+            (
+                "GlobalProtect status: Connected\nGlobalProtect status: Disconnected\n",
+                ConnectionState.DISCONNECTED,
+            ),  # the last line counts
+        ],
+    )
+    def test_states(self, output: str, state: ConnectionState) -> None:
+        assert parse_status(output).state is state
+
+    def test_unknown_keeps_text(self) -> None:
+        assert parse_status("GlobalProtect status: Something new\n").text == "Something new"
+
+    @pytest.mark.parametrize("output", ["", "Connected\n", fixture("show--status")])
+    def test_no_status_line(self, output: str) -> None:
+        with pytest.raises(GPParseError):
+            parse_status(output)
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"),
+    [
+        (fixture("connect-login-terminal", CLI_BUILD), True),
+        (fixture("connect-login-remembered-terminal", CLI_BUILD), True),
+        ("\r   \rConnected\n", True),
+        ("GlobalProtect status: Connected\n", True),
+        ("Connecting...\n", False),
+        ("Disconnected\n", False),
+        ("Not Connected\n", False),
+        (fixture("connect-untrusted-no", CLI_BUILD), False),
+        ("", False),
+    ],
+)
+def test_reports_connected(output: str, expected: bool) -> None:
+    assert reports_connected(output) is expected
 
 
 class TestFindSetFailure:

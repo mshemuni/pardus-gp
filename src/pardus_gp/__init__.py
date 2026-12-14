@@ -32,7 +32,15 @@ from pardus_gp.errors import (
     GPUsageError,
 )
 from pardus_gp.i18n import get_language, set_language
-from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, SslOnlySetting, Version
+from pardus_gp.models import (
+    CommandResult,
+    CommandSpec,
+    ConnectionState,
+    KnownPortal,
+    SslOnlySetting,
+    Status,
+    Version,
+)
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 
 __version__ = "0.1.0.dev0"
@@ -45,6 +53,7 @@ __all__ = [
     "ChallengeKind",
     "CommandResult",
     "CommandSpec",
+    "ConnectionState",
     "GPAuthError",
     "GPChallengeCancelled",
     "GPChallengeRequired",
@@ -69,6 +78,7 @@ __all__ = [
     "Runner",
     "SAMLAuth",
     "SslOnlySetting",
+    "Status",
     "SubprocessRunner",
     "UsernameAuth",
     "Version",

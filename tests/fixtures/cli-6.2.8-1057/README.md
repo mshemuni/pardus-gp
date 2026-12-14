@@ -23,6 +23,8 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
 - `remove-user-yes.txt`: `remove-user` through `PtyRunner`, answering `y`, on a fresh VM user with
   saved credentials from a fake local portal (#21). Cleaned output (`clean_output`), not raw bytes; the
   `y` is echoed by the CLI itself.
+- `show--status-ondemand.txt`: `show --status` over ssh after a real connect and a successful
+  `disconnect` (portal connects on demand): `GlobalProtect status: OnDemand mode.` (#22). Raw bytes.
 - `man.txt`: `man globalprotect` (MANWIDTH=100, `col -b`).
 - `help.txt` contains ANSI underline codes (`ESC[4m`), even without a terminal.
 

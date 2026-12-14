@@ -15,7 +15,7 @@ from pardus_gp.errors import (
     GPUnsupportedVersion,
     GPUsageError,
 )
-from pardus_gp.models import CommandResult, SslOnlySetting, Version
+from pardus_gp.models import CommandResult, ConnectionState, SslOnlySetting, Version
 from pardus_gp.parser import clean_output
 from pardus_gp.runner import SubprocessRunner
 
@@ -226,6 +226,27 @@ class TestLastError:
         result = CommandResult(("show", "--error"), returncode=2, stdout="")
         with pytest.raises(GPCommandFailed):
             GlobalProtect(FakeRunner({"show --error": result})).last_error()
+
+
+class TestStatus:
+    @pytest.mark.parametrize(
+        ("name", "state"),
+        [
+            ("show--status", ConnectionState.DISCONNECTED),
+            ("show--status-ondemand", ConnectionState.DISCONNECTED),
+        ],
+    )
+    def test_recorded(self, name: str, state: ConnectionState) -> None:
+        client = GlobalProtect(FakeRunner({"show --status": fixture(name, CLI_BUILD)}))
+        assert client.status().state is state
+
+    def test_ui_build(self) -> None:
+        with pytest.raises(GPCommandUnavailable):
+            GlobalProtect(ui_build_runner()).status()
+
+    def test_unreadable(self) -> None:
+        with pytest.raises(GPParseError):
+            GlobalProtect(FakeRunner({"show --status": "Something else\n"})).status()
 
 
 def settings_runner(ssl_only: str, set_config: str = "") -> FakeRunner:

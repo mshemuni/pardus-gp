@@ -5,16 +5,19 @@ Parsers never run anything; they only read text. Real outputs are kept in ``test
 """
 
 from pardus_gp.errors import GPParseError
-from pardus_gp.models import CommandSpec, SslOnlySetting, Version
+from pardus_gp.models import CommandSpec, ConnectionState, SslOnlySetting, Status, Version
 from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
+    GP_CONNECTED_PATTERN,
     GP_ERROR_LINE_PATTERN,
     GP_LOGIN_HOST_PATTERN,
     GP_NOT_CONNECTED_MARKERS,
     GP_SET_FAILED_PATTERN,
     GP_SSL_ONLY_LOCKED,
     GP_SSL_ONLY_PATTERN,
+    GP_STATES,
+    GP_STATUS_PATTERN,
     GP_UNAVAILABLE_MARKERS,
     GP_USAGE_ERROR_MARKERS,
     GP_VERSION_PATTERN,
@@ -76,6 +79,47 @@ def parse_ssl_only(output: str) -> SslOnlySetting:
         enabled=match["value"].lower() == "yes",
         changeable=note.casefold() != GP_SSL_ONLY_LOCKED.casefold(),
     )
+
+
+def find_status(output: str) -> Status | None:
+    """Return the status from the last ``GlobalProtect status: …`` line in `output`, or None.
+
+    The case of ``status`` does not matter: ``show --status`` prints ``GlobalProtect status:
+    Disconnected``, a successful ``disconnect`` ``GlobalProtect Status: Disconnected`` (#18). A
+    state this library does not know gives `ConnectionState.UNKNOWN`; `Status.text` keeps the words.
+    """
+    matches = GP_STATUS_PATTERN.findall(clean_output(output))
+    if not matches:
+        return None
+    text = matches[-1]
+    key = "".join(text.casefold().rstrip(".").split())
+    return Status(state=GP_STATES.get(key, ConnectionState.UNKNOWN), text=text)
+
+
+def parse_status(output: str) -> Status:
+    """Read the connection status from ``show --status`` output.
+
+    Raises:
+        GPParseError: `output` has no ``GlobalProtect status:`` line.
+
+    """
+    status = find_status(output)
+    if status is None:
+        raise GPParseError("show --status", output)
+    return status
+
+
+def reports_connected(output: str) -> bool:
+    """Return True if `output` says the connection is up.
+
+    ``connect`` ends with a line ``Connected`` after ``Connecting...`` (#11); a status line saying
+    connected counts too.
+    """
+    text = clean_output(output)
+    if GP_CONNECTED_PATTERN.search(text):
+        return True
+    status = find_status(text)
+    return status is not None and status.state is ConnectionState.CONNECTED
 
 
 def is_unavailable(output: str) -> bool:

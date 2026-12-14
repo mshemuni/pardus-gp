@@ -31,6 +31,10 @@ CLI_HELP = (
     "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  remove-user\n"
     "  show --status\n"
 )
+# What follows the last answered prompt: the answer ends its line, then the client reports
+# (#11, #18).
+CONNECTED = "\nConnecting...\nConnected\n"
+DISCONNECTED = "\nGlobalProtect Status: Disconnected\n"
 REMOVE_USER = conversation(fixture("remove-user-yes", CLI_BUILD), "(y/n)?")
 
 
@@ -44,7 +48,7 @@ def remember(portal: str) -> None:
     )
 
 
-def cli_client(steps: list[str], final: str = "Connected\n", **kwargs: object) -> GlobalProtect:
+def cli_client(steps: list[str], final: str = CONNECTED, **kwargs: object) -> GlobalProtect:
     return GlobalProtect(
         FakeRunner({"help": CLI_HELP}),
         interactive_runner=ScriptedInteractiveRunner(steps, final),
@@ -326,14 +330,30 @@ class TestConnect:
             )
 
 
+class TestConnectResult:
+    @pytest.mark.parametrize("final", ["", "\nConnecting...\n", "\nDiscovering network...\n"])
+    def test_ended_without_connected(self, final: str) -> None:
+        client = cli_client(["OTP: "], final=final)
+        with pytest.raises(GPCommandFailed) as info:
+            client.connect("vpn.example.com", on_challenge=Handler("123456"))
+        assert info.value.reason is None
+        assert "123456" not in str(info.value)
+
+    def test_error_line_wins(self) -> None:
+        client = cli_client([], final="Error: Cannot connect to GlobalProtect Portal.\n")
+        with pytest.raises(GPCommandFailed) as info:
+            client.connect("vpn.example.com")
+        assert info.value.reason == "Cannot connect to GlobalProtect Portal."
+
+
 class TestDisconnect:
     def test_plain(self) -> None:
-        client = cli_client([], "")
+        client = cli_client([], DISCONNECTED)
         client.disconnect()
         assert scripted(client).calls == [(("disconnect",), client.timeout)]
 
     def test_reason_and_ticket_on_command_line(self) -> None:
-        client = cli_client([], "")
+        client = cli_client([], DISCONNECTED)
         client.disconnect(reason="working offline", ticket="INC-42")
         assert scripted(client).calls[0][0] == (
             "disconnect",
@@ -344,7 +364,7 @@ class TestDisconnect:
         )
 
     def test_passcode_answers_the_prompt_never_argv(self) -> None:
-        client = cli_client(["Please enter passcode: "], "")
+        client = cli_client(["Please enter passcode: "], DISCONNECTED)
         client.disconnect(passcode="s3cret")
         runner = scripted(client)
         assert runner.calls[0][0] == ("disconnect",)
@@ -352,22 +372,32 @@ class TestDisconnect:
         assert runner.answers == ["s3cret"]
 
     def test_rejected_passcode(self) -> None:
-        client = cli_client(["Passcode: ", "Wrong passcode\nPasscode: "], "")
+        client = cli_client(["Passcode: ", "Wrong passcode\nPasscode: "], DISCONNECTED)
         with pytest.raises(GPAuthError):
             client.disconnect(passcode="wrong")
 
     def test_passcode_asked_without_one_goes_to_handler(self) -> None:
-        client = cli_client(["Passcode: "], "")
+        client = cli_client(["Passcode: "], DISCONNECTED)
         handler = Handler("s3cret")
         client.disconnect(on_challenge=handler)
         assert handler.challenges[0].prompt == "Passcode:"
         assert scripted(client).answers == ["s3cret"]
 
     def test_other_questions_go_to_handler(self) -> None:
-        client = cli_client(["Reason: "], "")
+        client = cli_client(["Reason: "], DISCONNECTED)
         handler = Handler("travel")
         client.disconnect(passcode="pw", on_challenge=handler)
         assert scripted(client).answers == ["travel"]
+
+    @pytest.mark.parametrize(
+        "final", ["", "\nGlobalProtect Status: Connected\n", "\nGlobalProtect Status: Odd\n"]
+    )
+    def test_not_reported_disconnected(self, final: str) -> None:
+        with pytest.raises(GPCommandFailed):
+            cli_client([], final).disconnect()
+
+    def test_reported_disconnected_after_spinner(self) -> None:
+        cli_client([], "\r    \rGlobalProtect Status: Disconnected   \n").disconnect()
 
     def test_nothing_connected(self) -> None:
         # The recorded output without a downloaded configuration (#17).
@@ -378,7 +408,7 @@ class TestDisconnect:
     @pytest.mark.parametrize("value", ["", "  ", "--passcode", "a\nb", "a\rb", "a\0b"])
     @pytest.mark.parametrize("option", ["reason", "ticket"])
     def test_bad_option_value(self, option: str, value: str) -> None:
-        client = cli_client([], "")
+        client = cli_client([], DISCONNECTED)
         with pytest.raises(ValueError, match=f"--{option}"):
             client.disconnect(**{option: value})  # type: ignore[arg-type]
         assert scripted(client).calls == []
@@ -386,11 +416,11 @@ class TestDisconnect:
     @pytest.mark.parametrize("option", ["reason", "ticket", "passcode"])
     def test_non_string_refused(self, option: str) -> None:
         with pytest.raises(TypeError, match=option):
-            cli_client([], "").disconnect(**{option: 42})  # type: ignore[arg-type]
+            cli_client([], DISCONNECTED).disconnect(**{option: 42})  # type: ignore[arg-type]
 
     @pytest.mark.parametrize("passcode", ["", "a\nb"])
     def test_bad_passcode(self, passcode: str) -> None:
-        client = cli_client([], "")
+        client = cli_client([], DISCONNECTED)
         with pytest.raises(ValueError):
             client.disconnect(passcode=passcode)
         assert scripted(client).calls == []

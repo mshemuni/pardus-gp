@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Final, TypeIs
 
 from pardus_gp.i18n import _
+from pardus_gp.models import ConnectionState
 
 # ---------------------------------------------------------------- application
 
@@ -126,6 +127,23 @@ GP_SET_NOT_ALLOWED: Final = "Not allowed from portal"
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
 # `remove-user` after its (y/n) question was answered y (#21).
 GP_REMOVE_USER_OK: Final = "Saved user credentials removed successfully"
+# `show --status` prints "GlobalProtect status: <state>"; a successful `disconnect` prints the same
+# line with a capital S ("GlobalProtect Status: Disconnected", #18). Recorded states: "Disconnected"
+# (fresh install) and "OnDemand mode." (after a connect and a disconnect, #22).
+GP_STATUS_PATTERN: Final = re.compile(
+    r"^[ \t]*GlobalProtect[ \t]+status:[ \t]*(?P<state>.*?)[ \t]*$", re.MULTILINE | re.IGNORECASE
+)
+# State words, compared case-folded without blanks and a trailing ".". "OnDemand mode" is how an
+# on-demand portal's client says it is not connected (it waits for the user to connect, #22).
+GP_STATES: Final[Mapping[str, ConnectionState]] = {
+    "connected": ConnectionState.CONNECTED,
+    "connecting": ConnectionState.CONNECTING,
+    "disconnected": ConnectionState.DISCONNECTED,
+    "disconnecting": ConnectionState.DISCONNECTING,
+    "ondemandmode": ConnectionState.DISCONNECTED,
+}
+# A successful `connect` ends with a line "Connected" after "Connecting..." (#11, #22).
+GP_CONNECTED_PATTERN: Final = re.compile(r"^[ \t]*Connected[ \t]*$", re.MULTILINE)
 # `connect` names who asks before its credential prompts: `<portal> - Enter login credentials`, or
 # `<gateway> - Authentication Failed. Enter login credentials` when the gateway asks again (#19).
 GP_LOGIN_HOST_PATTERN: Final = re.compile(

@@ -14,8 +14,8 @@ Example::
 
     gp.connect("vpn.example.com", auth=UsernameAuth("ali", "secret"), on_challenge=ask)
 
-``connect``, ``disconnect`` and ``import_certificate`` are wired to the prompt/MFA machinery; how
-their output looks on success must still be verified against the CLI-only client (todo.md M2).
+``connect`` and ``disconnect`` check the client's success text (#22); read the state with
+``status()``. ``import_certificate``'s success text is still unverified (todo.md M2).
 """
 
 import errno
@@ -49,18 +49,29 @@ from pardus_gp.errors import (
     GPUsageError,
 )
 from pardus_gp.i18n import _
-from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, SslOnlySetting, Version
+from pardus_gp.models import (
+    CommandResult,
+    CommandSpec,
+    ConnectionState,
+    KnownPortal,
+    SslOnlySetting,
+    Status,
+    Version,
+)
 from pardus_gp.parser import (
     clean_output,
     find_error,
     find_login_host,
     find_not_connected,
     find_set_failure,
+    find_status,
     find_usage_error,
     is_unavailable,
     parse_commands,
     parse_ssl_only,
+    parse_status,
     parse_version,
+    reports_connected,
 )
 from pardus_gp.portals import read_known_portals
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
@@ -271,6 +282,17 @@ class GlobalProtect:
 
     # ------------------------------------------------------------ status
 
+    def status(self) -> Status:
+        """Return the connection status (``show --status``).
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --status`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: the output has no ``GlobalProtect status:`` line (a new client version?).
+
+        """
+        return parse_status(self._run("show", "--status").stdout)
+
     def last_error(self) -> str | None:
         """Return the last error the client remembers (``show --error``), or None if it has none.
 
@@ -458,8 +480,8 @@ class GlobalProtect:
         """Connect to `portal` (or straight to `gateway`): ``globalprotect connect``.
 
         Credentials come from `auth` (or the client's default); MFA codes and other questions go
-        to `on_challenge`. Returns the command's output; reading the connection state from it is
-        added once the CLI-only client's output is known (todo.md M2).
+        to `on_challenge`. Returns the command's output once the client reports ``Connected``
+        (#22); `status` reads the state later on.
 
         GlobalProtect sends the saved credentials of the portal it remembers (the last-used one in
         `known_portals`) to any `portal` named, without asking, even with ``--username`` (#21).
@@ -475,6 +497,7 @@ class GlobalProtect:
             GPChallengeCancelled: a question was cancelled, or the client stopped after a yes/no
                 question, e.g. ``n`` to the untrusted-certificate warning (#9).
             GPChallengeRequired, GPAuthError: see `_interact`.
+            GPCommandFailed: the client reported an error, or ended without ``Connected``.
             GPTimeout: no result within ``connect_timeout`` seconds.
 
         """
@@ -506,13 +529,16 @@ class GlobalProtect:
             args += ["--gateway", gateway]
         if auth is not None:
             args += auth.connect_args()
-        return self._interact(
+        result = self._interact(
             args,
             auth=auth,
             on_challenge=on_challenge,
             patterns=CONNECT_PROMPTS,
             timeout=self.connect_timeout,
         )
+        if not reports_connected(result.stdout):
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        return result
 
     def _remembered_portal(self) -> str | None:
         """Return the portal whose credentials GlobalProtect may have saved (the last-used one)."""
@@ -576,6 +602,8 @@ class GlobalProtect:
             GPNotConnected: nothing to disconnect (``Configuration was not downloaded, …``, #17).
             GPAuthError: the passcode was asked again (rejected).
             GPChallengeRequired, GPChallengeCancelled: see `_interact`.
+            GPCommandFailed: the client reported an error, or ended without a ``Disconnected``
+                status line (#22).
 
         """
         args = ["disconnect"]
@@ -594,10 +622,14 @@ class GlobalProtect:
         answer = None if passcode is None else PasscodeAnswer(passcode)
         if not self.supports("disconnect"):
             raise GPCommandUnavailable("disconnect", self.commands())
-        return self._interact(
+        result = self._interact(
             args,
             auth=answer,
             on_challenge=on_challenge,
             patterns=DISCONNECT_PROMPTS,
             timeout=self.timeout,
         )
+        status = find_status(result.stdout)
+        if status is None or status.state is not ConnectionState.DISCONNECTED:
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        return result

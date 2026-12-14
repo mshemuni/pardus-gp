@@ -57,6 +57,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `GPPortalChanged` (code `portal_changed`): after a login, GlobalProtect sends that portal's saved username and
   password to any portal named next, without asking, even with `--username`. `forget_saved=True` runs
   `remove_user()` first. Connects with only a gateway are not checked (#21).
+- `GlobalProtect.status()` reads `show --status` into `Status(state, text)` with the new `ConnectionState`
+  enum; `parser.parse_status()`, `find_status()` and `reports_connected()`. A state word the library does not
+  know gives `UNKNOWN` and keeps the client's text; `OnDemand mode.` (an on-demand portal, not connected)
+  counts as `DISCONNECTED` (#22).
+
+### Changed
+
+- `connect()` raises `GPCommandFailed` unless the client reports `Connected`, and `disconnect()` unless it
+  reports `GlobalProtect Status: Disconnected`; before, any output without an error line counted as success
+  (#22).
 
 ### Fixed
 

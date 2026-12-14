@@ -2,6 +2,7 @@
 """Typed results returned by the library."""
 
 from dataclasses import dataclass, field
+from enum import Enum
 
 
 @dataclass(frozen=True, order=True)
@@ -86,3 +87,29 @@ class SslOnlySetting:
 
     enabled: bool
     changeable: bool = True
+
+
+class ConnectionState(Enum):
+    """The state of the VPN connection, as ``show --status`` reports it."""
+
+    DISCONNECTED = "disconnected"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    DISCONNECTING = "disconnecting"
+    ERROR = "error"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class Status:
+    """The connection status (``show --status``).
+
+    Attributes:
+        state: the connection state; `ConnectionState.UNKNOWN` for a state this library does not
+            know yet.
+        text: the client's own words after ``GlobalProtect status:``, e.g. ``"OnDemand mode."``.
+
+    """
+
+    state: ConnectionState
+    text: str = ""
