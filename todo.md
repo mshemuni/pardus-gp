@@ -65,6 +65,7 @@ src/pardus_gp/
     models.py     # dataclasses / enums
     errors.py     # exception hierarchy
     auth.py       # Authentication base class + UsernameAuth, CertificateAuth
+    portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command
 tests/
@@ -76,6 +77,7 @@ tests/
 - `Version`: client version string, build
 - `Status`: state, portal, gateway, user
 - `ConnectionDetails`: assigned IP, gateway IP, protocol, uptime, …
+- `KnownPortal`: address, remembered username (optional), is_last_used
 
 ### 7. Errors
 ```
@@ -110,21 +112,43 @@ class Authentication(ABC):
 - To verify against the real CLI-only client (M2): exact prompt texts, the name of the `--username` option,
   and how `import-certificate` asks for the passphrase.
 
-### 9. Tech stack
+### 9. Portals
+We keep **no config file of our own** for portals. GlobalProtect already remembers them; we only read its files.
+
+| File | Owner | What it holds |
+|------|-------|---------------|
+| `~/.GlobalProtect/pangpa.xml` | user | `<LastUrl>` = last-used portal; one `<Settings\<portal>>` section per used portal with `<username>` |
+| `/opt/paloaltonetworks/globalprotect/pangps.xml` | system | admins may pre-deploy a portal here (none on the dev machine) |
+| `~/.GlobalProtect/PanPortalCfg_<hash>.dat` | user | encrypted per-portal config; not usable |
+
+- `GlobalProtect.known_portals() -> list[KnownPortal]` reads `pangpa.xml`; the GUI uses it for a portal dropdown.
+- **Read-only:** we never write to GlobalProtect's files. `connect(portal)` accepts any address;
+  GlobalProtect itself remembers new portals after a connect.
+- **Not valid XML:** element names like `<Settings\portal>` contain a backslash, so `xml.etree` rejects the file.
+  Use a small tolerant (regex-based) reader.
+- **Fail soft:** missing/unreadable/changed file → empty list, never an exception. The format is undocumented
+  and may change between GlobalProtect versions.
+- **Privacy:** real portal addresses and usernames from these files never go into this repo (docs, fixtures, tests).
+  Fixtures use made-up values.
+- To verify with the CLI-only client (M2): does it write the same `pangpa.xml`? Does `connect` without
+  `--portal` reuse `LastUrl`?
+
+### 10. Tech stack
 - Python ≥ 3.11 (developed on 3.14); core uses only the standard library
 - pytest for tests, ruff for linting/formatting
 - GUI toolkit: TBD (see Open questions)
 
-### 10. Testing
+### 11. Testing
 - Unit tests: parser on captured output fixtures; client with `FakeRunner`
 - Manual integration test against the real client on the dev machine
 
-### 11. Milestones
+### 12. Milestones
 - [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff)
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
 - [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth` (verify prompts against the real client)
+- [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
 - [ ] M4 GUI
 - [ ] M5 Packaging (.deb for Pardus)
@@ -133,7 +157,6 @@ class Authentication(ABC):
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
 - [ ] SAML: does our portal use it, and how does the CLI-only client handle the browser login? Add `SAMLAuth`? (2026-12-14)
-- [ ] Portal address(es): store them in a config file? Where? (2026-12-14)
 - [ ] GUI toolkit: GTK4/libadwaita (Pardus-native), Qt (PySide6), or tray-only? (2026-12-14)
 - [ ] Minimum supported Python version? (2026-12-14)
 - [ ] Distribution: pip, .deb, or both? License? (2026-12-14)
@@ -148,3 +171,4 @@ class Authentication(ABC):
 | 2026-12-14 | `todo.md` is the design document; Change log is an append-only table | from user |
 | 2026-12-14 | Backend: CLI-only GlobalProtect package (replaces the UI build); not log parsing, not openconnect | from user |
 | 2026-12-14 | Auth: `Authentication` base class with `UsernameAuth` and `CertificateAuth`; passed to `GlobalProtect` (default) and overridable in `connect()` | from user; SAML deferred to Open questions |
+| 2026-12-14 | Portals: no own config file; read GlobalProtect's `~/.GlobalProtect/pangpa.xml` read-only (tolerant parser, fail soft) | from user |
