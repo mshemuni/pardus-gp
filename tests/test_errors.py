@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests for pardus_gp.errors."""
 
+import inspect
 from pathlib import Path
 
 import pytest
 
-from pardus_gp import set_language
+import pardus_gp
+from pardus_gp import errors, set_language
 from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPError,
+    GPKeyringUnavailable,
     GPNotAllowed,
     GPNotConnected,
     GPNotInstalled,
@@ -32,6 +35,7 @@ ALL = [
     GPNotConnected("disconnect", 0, "x", "x"),
     GPNotAllowed("ssl-only"),
     GPPortalChanged("b.example.com", "a.example.com"),
+    GPKeyringUnavailable("the default keyring is locked"),
 ]
 
 
@@ -45,6 +49,17 @@ def test_common_contract(error: GPError) -> None:
 
 def test_codes_are_unique() -> None:
     assert len({error.code for error in ALL}) == len(ALL)
+
+
+def test_every_error_is_exported() -> None:
+    # #33: GPKeyringUnavailable was missing from `pardus_gp`.
+    defined = {
+        name
+        for name, value in inspect.getmembers(errors, inspect.isclass)
+        if issubclass(value, GPError) and value.__module__ == errors.__name__
+    }
+    assert defined <= set(pardus_gp.__all__)
+    assert all(getattr(pardus_gp, name) is getattr(errors, name) for name in defined)
 
 
 def test_not_installed_is_file_not_found() -> None:

@@ -105,6 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `GPKeyringUnavailable` is exported from `pardus_gp` like the other errors (#33).
 - A `connect()` that stops once the client has started (question not answered or cancelled, credentials
   rejected, timeout, Ctrl-C) now runs `disconnect` before raising: the agent kept the attempt going and
   `show --status` stayed at `Discovering network...`. Best effort; a failing disconnect never replaces the
