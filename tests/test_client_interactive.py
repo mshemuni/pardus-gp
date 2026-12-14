@@ -23,10 +23,25 @@ from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPNotConnected,
+    GPPortalChanged,
 )
 from pardus_gp.runner import PtyRunner
 
-CLI_HELP = "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  show --status\n"
+CLI_HELP = (
+    "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  remove-user\n"
+    "  show --status\n"
+)
+REMOVE_USER = conversation(fixture("remove-user-yes", CLI_BUILD), "(y/n)?")
+
+
+def remember(portal: str) -> None:
+    """Write a pangpa.xml whose last-used portal is `portal` into the (test) home folder."""
+    settings = Path.home() / ".GlobalProtect" / "pangpa.xml"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(
+        f"<GlobalProtect><Settings><LastUrl>{portal}</LastUrl></Settings>"
+        f"<Settings\\{portal}><username>ali</username></Settings\\{portal}></GlobalProtect>"
+    )
 
 
 def cli_client(steps: list[str], final: str = "Connected\n", **kwargs: object) -> GlobalProtect:
@@ -386,6 +401,112 @@ class TestDisconnect:
         )
         with pytest.raises(GPCommandUnavailable):
             client.disconnect()
+        assert scripted(client).calls == []
+
+
+class TestPortalChange:
+    """A portal other than the remembered one would get its saved password (#21)."""
+
+    def make(self, remove_final: str | None = None) -> GlobalProtect:
+        steps, final = REMOVE_USER
+        runner = ScriptedInteractiveRunner(
+            [],
+            "Connected\n",
+            by_command={"remove-user": (steps, final if remove_final is None else remove_final)},
+        )
+        return GlobalProtect(FakeRunner({"help": CLI_HELP}), interactive_runner=runner)
+
+    def commands(self, client: GlobalProtect) -> list[str]:
+        return [call[0][0] for call in scripted(client).calls]
+
+    def test_other_portal_is_refused(self) -> None:
+        remember("a.example.com")
+        client = self.make()
+        with pytest.raises(GPPortalChanged) as caught:
+            client.connect("b.example.com", auth=UsernameAuth("veli", "pw"))
+        assert (caught.value.portal, caught.value.remembered) == ("b.example.com", "a.example.com")
+        assert scripted(client).calls == []
+
+    @pytest.mark.parametrize("portal", ["a.example.com", "A.Example.COM"])
+    def test_remembered_portal_connects(self, portal: str) -> None:
+        remember("a.example.com")
+        client = self.make()
+        client.connect(portal)
+        assert self.commands(client) == ["connect"]
+
+    def test_nothing_remembered_connects(self) -> None:
+        client = self.make()
+        client.connect("b.example.com")
+        assert self.commands(client) == ["connect"]
+
+    def test_no_last_used_portal_connects(self) -> None:
+        settings = Path.home() / ".GlobalProtect" / "pangpa.xml"
+        settings.parent.mkdir(parents=True)
+        settings.write_text("<Settings\\a.example.com><username/></Settings\\a.example.com>")
+        client = self.make()
+        client.connect("b.example.com")
+        assert self.commands(client) == ["connect"]
+
+    def test_gateway_only_is_not_checked(self) -> None:
+        remember("a.example.com")
+        client = self.make()
+        client.connect(gateway="gw.example.com")
+        assert self.commands(client) == ["connect"]
+
+    def test_forget_saved_removes_user_first(self) -> None:
+        remember("a.example.com")
+        client = self.make()
+        client.connect("b.example.com", forget_saved=True)
+        assert self.commands(client) == ["remove-user", "connect"]
+        assert scripted(client).answers == ["y"]
+
+    def test_forget_saved_not_needed_for_the_same_portal(self) -> None:
+        remember("a.example.com")
+        client = self.make()
+        client.connect("a.example.com", forget_saved=True)
+        assert self.commands(client) == ["connect"]
+
+    def test_failed_remove_user_stops_the_connect(self) -> None:
+        remember("a.example.com")
+        client = self.make(remove_final="Something else happened.\n")
+        with pytest.raises(GPCommandFailed):
+            client.connect("b.example.com", forget_saved=True)
+        assert self.commands(client) == ["remove-user"]
+
+    def test_forget_saved_must_be_bool(self) -> None:
+        with pytest.raises(TypeError, match="forget_saved"):
+            self.make().connect("b.example.com", forget_saved="yes")  # type: ignore[arg-type]
+
+
+class TestRemoveUser:
+    def test_recorded(self) -> None:
+        steps, final = REMOVE_USER
+        client = GlobalProtect(
+            FakeRunner({"help": CLI_HELP}),
+            interactive_runner=ScriptedInteractiveRunner(steps, final),
+        )
+        result = client.remove_user()
+        assert scripted(client).calls[0][0] == ("remove-user",)
+        assert scripted(client).prompts[0].kind.name == "CONFIRM"
+        assert "removed successfully" in result.stdout
+
+    def test_other_question_goes_to_handler(self) -> None:
+        client = GlobalProtect(
+            FakeRunner({"help": CLI_HELP}),
+            interactive_runner=ScriptedInteractiveRunner(
+                ["Passcode: "], "Saved user credentials removed successfully.\n"
+            ),
+        )
+        handler = Handler("1234")
+        client.remove_user(on_challenge=handler)
+        assert handler.challenges[0].prompt == "Passcode:"
+
+    def test_unavailable_on_ui_build(self) -> None:
+        client = GlobalProtect(
+            ui_build_runner(), interactive_runner=ScriptedInteractiveRunner([], "")
+        )
+        with pytest.raises(GPCommandUnavailable):
+            client.remove_user()
         assert scripted(client).calls == []
 
 

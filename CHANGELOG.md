@@ -51,6 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   şifre:`, `Doğrulama kodu:` and other `kod…` prompts are challenges, and `telefon` or `kısa mesaj` in the
   message makes a challenge an SMS code. Before, such prompts were unknown, so a Turkish password prompt went
   to `on_challenge` instead of the login (#20).
+- `remove_user()` runs `remove-user` (clears the saved credentials and disconnects), answering its `(y/n)?`
+  question with `y` (#21).
+- `connect(portal=…)` refuses a portal other than the last-used one in `pangpa.xml` with the new
+  `GPPortalChanged` (code `portal_changed`): after a login, GlobalProtect sends that portal's saved username and
+  password to any portal named next, without asking, even with `--username`. `forget_saved=True` runs
+  `remove_user()` first. Connects with only a gateway are not checked (#21).
 
 ### Fixed
 

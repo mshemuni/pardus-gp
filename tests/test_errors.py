@@ -14,6 +14,7 @@ from pardus_gp.errors import (
     GPNotConnected,
     GPNotInstalled,
     GPParseError,
+    GPPortalChanged,
     GPTimeout,
     GPUnsupportedVersion,
     GPUsageError,
@@ -30,6 +31,7 @@ ALL = [
     GPUsageError("set-config", 0, "Usage: x", "Usage: x"),
     GPNotConnected("disconnect", 0, "x", "x"),
     GPNotAllowed("ssl-only"),
+    GPPortalChanged("b.example.com", "a.example.com"),
 ]
 
 
@@ -60,6 +62,13 @@ def test_timeout_is_timeout_error() -> None:
 def test_not_allowed_is_permission_error() -> None:
     with pytest.raises(PermissionError, match="does not allow changing 'ssl-only'"):
         raise GPNotAllowed("ssl-only")
+
+
+def test_portal_changed_names_both_portals() -> None:
+    error = GPPortalChanged("b.example.com", "a.example.com")
+    assert (error.portal, error.remembered) == ("b.example.com", "a.example.com")
+    assert "a.example.com" in str(error)
+    assert "forget_saved=True" in str(error)
 
 
 def test_details_are_kept() -> None:

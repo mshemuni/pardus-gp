@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:21+0300\n"
+"POT-Creation-Date: 2026-12-14 14:16+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -115,7 +115,17 @@ msgstr "GlobalProtect bağlı değil; '{command}' hiçbir şey yapmadı: {reason
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "The GlobalProtect portal does not allow changing '{setting}'"
-msgstr "GlobalProtect portalı '{setting}' ayarının değiştirilmesine izin vermiyor"
+msgstr ""
+"GlobalProtect portalı '{setting}' ayarının değiştirilmesine izin vermiyor"
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid ""
+"GlobalProtect would send the saved credentials of {remembered} to {portal}; "
+"clear them first (forget_saved=True)"
+msgstr ""
+"GlobalProtect, {remembered} için kayıtlı kimlik bilgilerini {portal} adresine "
+"gönderir; önce bunları temizleyin (forget_saved=True)"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format

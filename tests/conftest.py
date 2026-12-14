@@ -22,6 +22,14 @@ def _english() -> Iterator[None]:
     set_language("en")
 
 
+@pytest.fixture(autouse=True)
+def _no_real_settings(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Point HOME at an empty folder, so no test reads the real ``~/.GlobalProtect`` (#21)."""
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+
+
 @pytest.fixture(scope="session")
 def locale_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Compile po/*.po into a temporary locale directory and return it."""

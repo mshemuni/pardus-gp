@@ -169,6 +169,28 @@ class GPNotAllowed(GPError, PermissionError):
         self.setting = setting
 
 
+class GPPortalChanged(GPError):
+    """``connect`` named a portal other than the one GlobalProtect remembers (#21).
+
+    After a login, GlobalProtect sends the remembered portal's saved username and password to any
+    portal named next, without asking, even with ``--username``. Pass ``forget_saved=True`` to
+    `~pardus_gp.client.GlobalProtect.connect` to clear the saved credentials first.
+    """
+
+    code: ClassVar[str] = "portal_changed"
+
+    def __init__(self, portal: str, remembered: str) -> None:
+        """Build the message for connecting to `portal` while `remembered` is the saved one."""
+        super().__init__(
+            _(
+                "GlobalProtect would send the saved credentials of {remembered} to {portal}; "
+                "clear them first (forget_saved=True)"
+            ).format(remembered=remembered, portal=portal)
+        )
+        self.portal = portal
+        self.remembered = remembered
+
+
 class GPParseError(GPError):
     """The output of ``globalprotect`` was not understood (a new client version?)."""
 

@@ -124,6 +124,8 @@ GP_SET_FAILED_PATTERN: Final = re.compile(
 GP_SET_NOT_ALLOWED: Final = "Not allowed from portal"
 # `import-certificate` success text (from Palo Alto docs; verify on the CLI-only client, M2).
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
+# `remove-user` after its (y/n) question was answered y (#21).
+GP_REMOVE_USER_OK: Final = "Saved user credentials removed successfully"
 # `connect` names who asks before its credential prompts: `<portal> - Enter login credentials`, or
 # `<gateway> - Authentication Failed. Enter login credentials` when the gateway asks again (#19).
 GP_LOGIN_HOST_PATTERN: Final = re.compile(
@@ -167,6 +169,8 @@ DISCONNECT_PROMPT_RULES: Final = (
     ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
     ("PASSPHRASE", r"\bpass\s*code\b"),
 )
+# `remove-user` asks only `Do you want to continue(y/n)?` (#21); anything else is a challenge.
+REMOVE_USER_PROMPT_RULES: Final = (("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),)
 # A challenge mentioning these words is an SMS code; other challenges are authenticator codes.
 SMS_CHALLENGE_PATTERN: Final = re.compile(
     r"\bsms\b|text message|\bphone\b|k[ıi]sa\s+mesaj|\btelefon", re.IGNORECASE

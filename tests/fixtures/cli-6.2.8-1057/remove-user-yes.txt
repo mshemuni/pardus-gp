@@ -1,0 +1,3 @@
+This action will disconnect GlobalProtect and clear the saved credentials from GlobalProtect. Do you want to continue?
+Do you want to continue(y/n)?y
+Saved user credentials removed successfully.

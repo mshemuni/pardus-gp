@@ -27,6 +27,7 @@ from pardus_gp.challenge import (
     CERTIFICATE_PROMPTS,
     CONNECT_PROMPTS,
     DISCONNECT_PROMPTS,
+    REMOVE_USER_PROMPTS,
     Challenge,
     ChallengeHandler,
     Prompt,
@@ -43,6 +44,7 @@ from pardus_gp.errors import (
     GPNotAllowed,
     GPNotConnected,
     GPParseError,
+    GPPortalChanged,
     GPUnsupportedVersion,
     GPUsageError,
 )
@@ -69,6 +71,7 @@ from pardus_gp.utils import (
     GP_DATA_OUTPUT_ARGS,
     GP_IMPORT_CERTIFICATE_OK,
     GP_KNOWN_OPTIONS,
+    GP_REMOVE_USER_OK,
     GP_SET_NOT_ALLOWED,
     GP_SSL_ONLY_VALUES,
     MIN_GP_VERSION,
@@ -450,6 +453,7 @@ class GlobalProtect:
         gateway: str | None = None,
         auth: Authentication | None = None,
         on_challenge: ChallengeHandler | None = None,
+        forget_saved: bool = False,
     ) -> CommandResult:
         """Connect to `portal` (or straight to `gateway`): ``globalprotect connect``.
 
@@ -457,9 +461,17 @@ class GlobalProtect:
         to `on_challenge`. Returns the command's output; reading the connection state from it is
         added once the CLI-only client's output is known (todo.md M2).
 
+        GlobalProtect sends the saved credentials of the portal it remembers (the last-used one in
+        `known_portals`) to any `portal` named, without asking, even with ``--username`` (#21).
+        So a `portal` other than the remembered one is refused unless `forget_saved` is True,
+        which runs `remove_user` first: that disconnects and clears the saved credentials. A
+        connect with only a `gateway` is not checked.
+
         Raises:
             ValueError: neither `portal` nor `gateway` given, or one is not a valid host name.
+            TypeError: `forget_saved` is not a bool.
             GPCommandUnavailable: this client cannot connect (UI build).
+            GPPortalChanged: `portal` is not the remembered portal and `forget_saved` is False.
             GPChallengeCancelled: a question was cancelled, or the client stopped after a yes/no
                 question, e.g. ``n`` to the untrusted-certificate warning (#9).
             GPChallengeRequired, GPAuthError: see `_interact`.
@@ -471,8 +483,19 @@ class GlobalProtect:
         for host in (portal, gateway):
             if host is not None and not Checker.is_host(host):
                 raise ValueError(_("Not a valid host name: {host!r}").format(host=host))
+        if not isinstance(forget_saved, bool):
+            raise TypeError(_("{name} must be True or False").format(name="forget_saved"))
         if not self.supports("connect"):
             raise GPCommandUnavailable("connect", self.commands())
+        remembered = None if portal is None else self._remembered_portal()
+        if (
+            portal is not None
+            and remembered is not None
+            and remembered.casefold() != portal.casefold()
+        ):
+            if not forget_saved:
+                raise GPPortalChanged(portal, remembered)
+            self.remove_user(on_challenge=on_challenge)
         auth = self.auth if auth is None else auth
         if auth is not None:
             auth.prepare(self)
@@ -490,6 +513,39 @@ class GlobalProtect:
             patterns=CONNECT_PROMPTS,
             timeout=self.connect_timeout,
         )
+
+    def _remembered_portal(self) -> str | None:
+        """Return the portal whose credentials GlobalProtect may have saved (the last-used one)."""
+        for known in self.known_portals():
+            if known.is_last_used:
+                return known.address
+        return None
+
+    def remove_user(self, *, on_challenge: ChallengeHandler | None = None) -> CommandResult:
+        """Clear the saved credentials and disconnect: ``globalprotect remove-user``.
+
+        The client asks ``Do you want to continue(y/n)?``; calling this is the yes. Other
+        questions go to `on_challenge`.
+
+        Raises:
+            GPCommandUnavailable: this client does not accept ``remove-user`` (UI build).
+            GPCommandFailed: the client did not report success.
+            GPChallengeRequired, GPChallengeCancelled: see `_interact`.
+
+        """
+        if not self.supports("remove-user"):
+            raise GPCommandUnavailable("remove-user", self.commands())
+        result = self._interact(
+            ["remove-user"],
+            auth=None,
+            on_challenge=on_challenge,
+            patterns=REMOVE_USER_PROMPTS,
+            timeout=self.timeout,
+            auto_confirm=True,
+        )
+        if GP_REMOVE_USER_OK not in result.stdout:
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        return result
 
     def disconnect(
         self,
