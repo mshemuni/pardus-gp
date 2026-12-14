@@ -137,8 +137,8 @@ GP_REMOVE_USER_OK: Final = "Saved user credentials removed successfully"
 GP_LABEL_LINE_PATTERN: Final = re.compile(
     r"^[ \t]*(?P<label>[A-Za-z][^:\n]*?)[ \t]*:[ \t]*(?P<value>.*?)[ \t]*$", re.MULTILINE
 )
-# `show --details` labels (case-folded) -> ConnectionDetails fields. Recorded only while
-# disconnected, when every value is empty.
+# `show --details` labels (case-folded) -> ConnectionDetails fields. Every value is empty while
+# disconnected; while connected `Gateway Location` stayed empty (#34).
 GP_DETAILS_LABELS: Final[Mapping[str, str]] = {
     "gateway name": "gateway_name",
     "gateway description": "gateway_description",
@@ -166,7 +166,8 @@ GP_NO_WELCOME_PAGE: Final = "There is no welcome page"
 GP_HOST_STATE_CATEGORIES: Final = ("hip-interval", "generate-time", "host-info", "antivirus")
 # `show --manual-gateway` is a table under the header "Name  Address  Preferred".
 GP_MANUAL_GATEWAY_COLUMNS: Final = ("Name", "Address", "Preferred")
-# Preferred-column values that do not mark a gateway (the marked value is not recorded yet, #27).
+# Preferred-column values that do not mark a gateway. A gateway that is not preferred has an empty
+# column, while connected too (#34); the marked value is not recorded yet.
 GP_NOT_PREFERRED_VALUES: Final = ("", "no", "false", "0")
 # `show --gp-dir` labels.
 GP_WORKING_DIR_LABEL: Final = "GlobalProtect Working Directory"

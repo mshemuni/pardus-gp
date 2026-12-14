@@ -27,6 +27,14 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
   `disconnect` (portal connects on demand): `GlobalProtect status: OnDemand mode.` (#22). Raw bytes.
 - `show--error-none.txt`: `show --error` over ssh after a connect and a disconnect: `No error.`
   (#28). Raw bytes.
+- `*-connected-terminal.txt`, `rediscover-network-terminal.txt`: `show --details`, `show
+  --statistics`, `show --manual-gateway` and `rediscover-network` while connected to a real portal
+  with MFA (#34). **Not raw bytes**: copied from a terminal like `connect-login-terminal.txt`. Names
+  were replaced by the user (`SOME_DESCRIPTION`), the two IP addresses by us (`10.0.0.5`,
+  `192.0.2.10`); since the gateway name was replaced, its column position in the table is not
+  evidence. `show --notification` and `show --welcome-page` printed the same text as while
+  disconnected, so they have no files of their own. `rediscover-network` disconnects, then asks
+  only for the OTP (prompt in Turkish), not for the username or password.
 - `man.txt`: `man globalprotect` (MANWIDTH=100, `col -b`).
 - `help.txt` contains ANSI underline codes (`ESC[4m`), even without a terminal.
 

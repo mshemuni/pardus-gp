@@ -10,10 +10,12 @@ from fakes import (
     FakeRunner,
     ScriptedInteractiveRunner,
     cli_build_runner,
+    conversation,
     fixture,
     ui_build_runner,
 )
 from pardus_gp.auth import UsernameAuth
+from pardus_gp.challenge import Challenge
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
     GPCommandFailed,
@@ -77,8 +79,21 @@ class TestDetails:
             "Uptime(sec)",
         ]
 
-    def test_connected_shape(self) -> None:
-        # Not recorded yet (#27): the labels of the disconnected output, with values.
+    def test_connected(self) -> None:
+        # Recorded while connected (terminal copy, #34): the location stays empty.
+        details = parse_details(fixture("show--details-connected-terminal", CLI_BUILD))
+        assert details == ConnectionDetails(
+            gateway_name="vpn.example.com",
+            gateway_description="SOME_DESCRIPTION",
+            assigned_ip="10.0.0.5",
+            gateway_ip="192.0.2.10",
+            gateway_location=None,
+            protocol="IPSec",
+            uptime=12,
+            fields=details.fields,
+        )
+
+    def test_unknown_label(self) -> None:
         output = (
             "Gateway Name: GW_EXAMPLE\nGateway Description: Main\n"
             "Assigned IP Address: 10.0.0.5\nGateway IP Address: 192.0.2.1\n"
@@ -106,6 +121,11 @@ class TestStatistics:
     def test_disconnected(self) -> None:
         stats = parse_statistics(fixture("show--statistics", CLI_BUILD))
         assert stats == Statistics(fields=stats.fields)
+
+    def test_connected(self) -> None:
+        # Recorded while connected (terminal copy, #34), 12 s after connecting: all zero.
+        output = fixture("show--statistics-connected-terminal", CLI_BUILD)
+        assert parse_statistics(output) == Statistics(0, 0, 0, 0, 0, 0, parse_labels(output))
 
     def test_numbers(self) -> None:
         output = (
@@ -180,6 +200,13 @@ class TestManualGateways:
     def test_one(self) -> None:
         assert parse_manual_gateways(fixture("show--manual-gateway-one", CLI_BUILD)) == (
             ManualGateway("GW_EXAMPLE", "ssl-vpn.example.gov.tr"),
+        )
+
+    def test_connected(self) -> None:
+        # Recorded while connected (terminal copy, #34): the Preferred column is empty.
+        output = fixture("show--manual-gateway-connected-terminal", CLI_BUILD)
+        assert parse_manual_gateways(output) == (
+            ManualGateway("SOME_DESCRIPTION", "vpn.example.com", preferred=False),
         )
 
     def test_preferred_and_spaces(self) -> None:
@@ -365,6 +392,25 @@ class TestRediscoverNetwork:
     def test_connected(self) -> None:
         client = self.client(CONNECTED_STATUS, final="Discovering network...\nConnected\n")
         assert "Connected" in client.rediscover_network().stdout
+
+    def test_recorded_otp(self) -> None:
+        # Recorded while connected (terminal copy, #34): it disconnects, then asks only the OTP.
+        steps, final = conversation(
+            fixture("rediscover-network-terminal", CLI_BUILD), "OTP Kodunu Giriniz:"
+        )
+        client = self.client(CONNECTED_STATUS, steps, final)
+        challenges: list[Challenge] = []
+
+        def answer(challenge: Challenge) -> str:
+            challenges.append(challenge)
+            return "123456"
+
+        result = client.rediscover_network(on_challenge=answer)
+        assert result.stdout.endswith("Connected\n")
+        assert [challenge.prompt for challenge in challenges] == ["OTP Kodunu Giriniz:"]
+        runner = client.interactive_runner
+        assert isinstance(runner, ScriptedInteractiveRunner)
+        assert runner.answers == ["123456"]
 
     def test_asks_like_connect(self) -> None:
         client = self.client(CONNECTED_STATUS, ["username: ", "Password: "], "\nConnected\n")

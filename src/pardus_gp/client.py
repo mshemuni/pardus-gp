@@ -705,7 +705,8 @@ class GlobalProtect:
         """Return the connection's details (``show --details``): gateway, addresses, uptime.
 
         While disconnected the client prints every label with an empty value, so every field is
-        None. The output while connected is not recorded yet (#27).
+        None. While connected the values are filled, but ``Gateway Location`` may stay empty
+        (recorded, #34).
 
         Raises:
             GPCommandUnavailable: the client does not accept ``show --details`` (UI build).
@@ -752,7 +753,8 @@ class GlobalProtect:
     def notifications(self) -> tuple[str, ...]:
         """Return the client's notifications (``show --notification``); ``()`` if it has none.
 
-        Only the empty answer is recorded (#27): other output is returned line by line.
+        Only the empty answer is recorded, while connected too (#34): other output is returned
+        line by line.
 
         Raises:
             GPCommandUnavailable: the client does not accept ``show --notification`` (UI build).
@@ -919,7 +921,8 @@ class GlobalProtect:
         Only while connected: when not, the 6.2.8 client starts discovering, never ends, and
         leaves the agent at ``Discovering network...`` (#27), so this checks `status` first and
         refuses. It runs like `connect`: questions go to `auth` and `on_challenge`, and if it
-        stops half-way, ``disconnect`` is run. Its output while connected is not recorded yet.
+        stops half-way, ``disconnect`` is run. Recorded while connected (#34): it prints
+        ``Disconnecting...``, then connects like `connect` and asks only for the OTP.
 
         Raises:
             GPNotConnected: not connected, so nothing was run.

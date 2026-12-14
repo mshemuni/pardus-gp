@@ -1,0 +1,7 @@
+Gateway Name: vpn.example.com                                   
+Gateway Description: SOME_DESCRIPTION
+Assigned IP Address: 10.0.0.5
+Gateway IP Address: 192.0.2.10
+Gateway Location: 
+Protocol: IPSec
+Uptime(sec): 12

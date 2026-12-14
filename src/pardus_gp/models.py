@@ -121,11 +121,11 @@ class Status:
 class ConnectionDetails:
     """The connection's details (``show --details``).
 
-    A field is None while the client leaves it empty, as it does while disconnected (the output
-    while connected is not recorded yet, #27).
+    A field is None while the client leaves it empty: all of them while disconnected, the
+    location even while connected (recorded, #34).
 
     Attributes:
-        gateway_name: the gateway's name.
+        gateway_name: the gateway's name; the recorded one was its host name (#34).
         gateway_description: its description.
         assigned_ip: the address the tunnel got.
         gateway_ip: the gateway's address.
