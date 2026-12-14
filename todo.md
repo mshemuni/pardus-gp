@@ -115,6 +115,14 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
     We **never parse the log's text** (free-text English lines, US dates, undocumented). Missing/rotated log →
     polling alone still works.
   - Stdlib only (no inotify dependency); runs in its own thread, stops cleanly.
+  - Built (#36): `watcher.py`, `StatusWatcher(client, on_change, on_error=…, fast_interval=1.5,
+    slow_interval=10, doorbell_interval=1, event_log=…)`, `start()`/`stop()`/`poll_now()`, context manager.
+    `on_change(None, status)` once at the start, so a UI gets its first state the same way. UNKNOWN counts as
+    changing (fast polls). The doorbell compares (mtime, size, inode) and also rings when the log appears.
+    Handlers run in the watcher's thread; their exceptions are logged, not raised. `check()` does one round
+    and returns the wait, so tests use a fake clock and `stat` without threads. Intervals as settings: left
+    for the settings screen (#39). On the VM (read-only, while connected): first poll after 1.5 s, the event
+    log is readable by the user, `stop()` waits for a poll in progress (~1 s).
 - Detect which commands the installed client supports (UI build vs CLI build)
 - **Minimum GlobalProtect client: 6.2.8** (6.2.8-1057 is the tested version). Checked with `show --version`;
   older → `GPUnsupportedVersion`. Also covers SAML via CLI (needs ≥ 6.2.1).
@@ -697,7 +705,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] keyring: `--remember`, `forget` (#26)
   - [x] remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
-  - [ ] `StatusWatcher` in the library (#36)
+  - [x] `StatusWatcher` in the library (#36)
   - [ ] main screen: `--tui`, live status, connect/disconnect, login and MFA modals, remember password (#37)
   - [ ] advanced screen: the remaining commands (#38)
   - [ ] settings screen, theme, notifications (#39)
@@ -788,3 +796,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | The remaining §10 commands (#27): one method each; `rediscover_network()` refuses unless connected (it never ends while disconnected); `set_preferred_gateway()` always passes `--name`; `report-issue` not wrapped (#32); outputs while connected to be recorded (#34). CLI names: `details`, `statistics`, `host-state`, `notifications`, `welcome-page`, `gateways`, `prefer-gateway`, `rediscover`, `resubmit-hip`, `collect-log`, `client-log`, `dirs` | from user (#27: which commands may run on the VM; leave `report-issue` out), Claude |
 | 2026-12-14 | #27 commands checked while connected (#34): `show --details`/`--statistics`/`--manual-gateway`, `--notification`/`--welcome-page` and `rediscover-network` match the parsers, no code change; fixtures and docs record it. `set-preferred-gateway` success, `set-log` output and the Preferred-column mark stay unrecorded | from user (connected output in #34), Claude |
 | 2026-12-14 | M4 split into issues #36 (`StatusWatcher`, library) → #37 (main screen) → #38 (advanced screen) → #39 (settings); TUI checked on the VM with Debian's `python3-textual` 2.1.2 over ssh, no real connects (fakes and `Pilot` for those) | from user |
+| 2026-12-14 | `StatusWatcher` (#36): first `on_change` has `old=None`; UNKNOWN polled fast; event log appearing rings the doorbell; handler exceptions logged, never stop the thread; intervals become settings with #39 | Claude, during #36 |
