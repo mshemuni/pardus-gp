@@ -128,7 +128,13 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
     `python3-systemd` dependency. **No log file of our own:** journald does storage, rotation, size limits.
     Messages from a normal user go to that user's journal (`journalctl --user`, no sudo).
   - Level: `[log] level = warning | info | debug` (default `info`); `--log-level` overrides per run.
-  - No journal (`/dev/log` missing, e.g. a container) → CLI falls back to stderr; TUI/GUI stay silent.
+  - No journal (`/dev/log` missing, e.g. a container) → CLI writes to stderr only when `--log-level` is
+    given (its errors are printed anyway, so repeating them as log lines is noise); TUI/GUI stay silent.
+  - Built (#25): `journal.py`, `log_to_journal(level, fallback=…)` adds the handler to the `pardus_gp`
+    logger for the run and restores it after. The socket is probed first: since Python 3.11
+    `SysLogHandler` no longer fails on a missing socket. Tag `pardus-gp[<pid>]`, so
+    `journalctl --user -t pardus-gp` finds it (checked on the VM). Levels: actions (connect, disconnect,
+    settings changed) at info, commands run, prompts and timings at debug, failures at warning with `code`.
   - Logged: state changes, commands run (arguments only), errors with their `code`, timings.
     **Never logged:** passwords, passphrases, MFA codes, prompt answers. Log text is English (not translated).
   - The library only uses `logging.getLogger("pardus_gp")` and never adds handlers; CLI/TUI/GUI install the
@@ -425,7 +431,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 Short verbs of our own, not the `globalprotect` names; each maps to one library method (#23).
 
 ```
-pardus-gp [-m|--machine-readable] [--lang en|tr] [--version] <command>
+pardus-gp [-m|--machine-readable] [--lang en|tr] [--log-level warning|info|debug] [--version] <command>
   status | connect [PORTAL] [-g GATEWAY] [-u USER] [--password-stdin] [--forget-saved]
   disconnect [--reason R] [--ticket T] | portals | last-error | version | ssl-only [on|off]
   remove-user [-y] | import-certificate FILE
@@ -638,7 +644,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - [ ] M3 `pardus-gp` command-line tool (§10a)
   - [x] command and the implemented commands, text + JSON output, `--lang`, Turkish (#23)
   - [x] settings file and `config` (#24)
-  - [ ] journal logging (#25), keyring (#26), remaining commands (#27)
+  - [x] journal logging and `--log-level` (#25)
+  - [ ] keyring (#26), remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
@@ -722,3 +729,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `show --error` `No error.` means no error (`last_error()` → None); connect steps in `show --status` (`Discovering network...`, and `Retrieving configuration...` as a guess) count as CONNECTING | #28, #29 |
 | 2026-12-14 | After a `connect()` that stops once the client started (`GPAuthError` family, `GPTimeout`, Ctrl-C), the library runs `disconnect` (best effort, no passcode asked, its failure only logged) and re-raises the original error; errors before the client starts skip it. Checked once on the VM (stopped at the username prompt, ended Disconnected); the OTP-stage case is covered by tests only | from user (#30) |
 | 2026-12-14 | Settings file (#24): `config list\|get\|set`, CLI names `language`/`theme`/`notifications`/`log-level`; reading never fails, writing keeps unknown keys, an unparsable file is kept as `settings.ini.broken`, atomic replace; CLI language order `--lang` > settings > system | Claude, during #24 |
+| 2026-12-14 | Journal logging (#25): `journal.log_to_journal()`, `--log-level` > `log-level` setting > info; without `/dev/log` the CLI logs to stderr only with `--log-level` (replaces "falls back to stderr"); the journal socket is probed before use; tests never write to the real journal | Claude, during #25 |
