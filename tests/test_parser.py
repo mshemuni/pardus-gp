@@ -113,6 +113,14 @@ class TestParseCommands:
             CommandSpec("show", ("--version",), "show --version"),
         )
 
+    def test_cli_build(self) -> None:
+        # "  connect                -- connect to server": "--" starts a description (#1).
+        specs = parse_commands(clean_output(fixture("help", CLI_BUILD)))
+        assert len(specs) == 14
+        assert CommandSpec("connect", (), "connect") in specs
+        assert CommandSpec("show", (), "show") in specs
+        assert all(spec.options == () and spec.usage == spec.name for spec in specs)
+
     def test_cli_build_style_help(self) -> None:
         # Shape of the CLI-only build's help (Palo Alto docs); verify with the real client (M2).
         output = (
@@ -140,6 +148,8 @@ class TestParseCommands:
     [
         (" show --version", CommandSpec("show", ("--version",), "show --version")),
         ("launch-ui   [--recover]", CommandSpec("launch-ui", (), "launch-ui [--recover]")),
+        ("  connect                -- connect to server ", CommandSpec("connect", (), "connect")),
+        ("  disconnect             -- disconnect", CommandSpec("disconnect", (), "disconnect")),
         (
             "show --status --details",
             CommandSpec("show", ("--status", "--details"), "show --status --details"),

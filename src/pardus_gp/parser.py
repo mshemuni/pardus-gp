@@ -63,9 +63,13 @@ def parse_command_line(line: str) -> CommandSpec:
     """Read one help line such as ``show --version`` or ``launch-ui [--recover]``.
 
     The command's own options are the ``--x`` words before the first optional ``[...]`` or
-    placeholder ``<...>`` part.
+    placeholder ``<...>`` part. On the CLI-only build a line is ``connect  -- connect to server``:
+    a lone ``--`` starts a description, which is not part of the usage (#1).
     """
-    usage = " ".join(line.split())
+    words = line.split()
+    if "--" in words:
+        words = words[: words.index("--")]
+    usage = " ".join(words)
     name, *rest = usage.split(" ")
     options: list[str] = []
     for word in rest:

@@ -37,3 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer turns each `\r` into a new line (#4).
 - Runner output no longer contains terminal escape sequences (ANSI colors, underline), which the CLI prints
   even into a pipe, e.g. in `help`; `parser.clean_output()` removes them (#5).
+- On the CLI-only build, `help` lines such as `connect  -- connect to server` no longer give every command
+  the option `--`: the description after a lone `--` is ignored, so `supports("show", ["--status"])` is
+  True there (#1).

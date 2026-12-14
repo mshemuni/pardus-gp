@@ -3,7 +3,7 @@
 
 import pytest
 
-from fakes import FakeRunner, fixture, ui_build_runner
+from fakes import CLI_BUILD, FakeRunner, fixture, ui_build_runner
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
     GPCommandFailed,
@@ -13,6 +13,7 @@ from pardus_gp.errors import (
     GPUnsupportedVersion,
 )
 from pardus_gp.models import CommandResult, Version
+from pardus_gp.parser import clean_output
 from pardus_gp.runner import SubprocessRunner
 
 CLI_HELP = (
@@ -126,6 +127,15 @@ class TestCommands:
         assert client.is_cli_build() is True
         assert client.supports("show", ["--status"]) is True
         assert client.supports("show", ["--details"]) is False
+
+    def test_recorded_cli_build(self) -> None:
+        # Real help lists "show  -- show information" and no options (#1, #6).
+        help_text = clean_output(fixture("help", CLI_BUILD))
+        client = GlobalProtect(FakeRunner({"help": help_text}))
+        assert client.is_cli_build() is True
+        assert client.supports("show", ["--status"]) is True
+        assert client.supports("connect", ["--portal"]) is True
+        assert client.supports("bogus") is False
 
     def test_cached(self) -> None:
         runner = FakeRunner({"help": fixture("help")})
