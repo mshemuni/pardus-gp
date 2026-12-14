@@ -65,6 +65,12 @@
   MFA code required, errors. GUI: desktop notifications via `Gio.Application.send_notification`
   (no extra dependency). TUI: Textual toasts (`App.notify`). CLI: no notifications, it prints results.
   Notification texts are translated (§12). A settings switch `[ui] notifications = on | off`.
+- **Output format:** human-readable by default (translated, aligned, colors on a TTY).
+  Machine-readable with CLI `-m` / `--machine-readable`, or `machine_readable=True` in Python
+  (`pardus_gp.format_result(result, machine_readable=True)`, also accepted by the CLI entry point `main()`).
+  Machine-readable = **JSON** (stdlib `json`): one object per command, stable English keys, enum values as
+  strings, a `"schema": 1` field, never translated, no colors. Errors in this mode are JSON too
+  (`{"error": {"code": "challenge_cancelled", "message": ...}}`) with a non-zero exit code.
 - **No autostart:** the tray app never starts at login by itself (no `~/.config/autostart` entry, no systemd
   user unit), and nothing auto-connects on start. Users start it from the app menu or `pardus-gp --gui`.
 - **Runs alongside the official GlobalProtect UI** (`PanGPUI` tray icon). We are a wrapper for the CLI and
@@ -324,7 +330,7 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   screen; CLI `pardus-gp config set language tr`. Change applies on next start (the GUI/TUI offer a restart).
 - **What is translated:** every user-facing text: exception messages, CLI help/output, TUI and GUI labels,
   dialogs, tray menu, `.desktop` file (Name/Comment).
-- **What is not translated:** API names, enum values, log files, machine-readable output (`--json`).
+- **What is not translated:** API names, enum values, log files, machine-readable output (`-m`).
   Exceptions keep a stable `code` attribute (e.g. `"challenge_cancelled"`) so programs never parse
   translated text.
 - **globalprotect output:** parsing must not depend on the user's language. Verify on the CLI-only client
@@ -422,7 +428,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 
 - [ ] Status-change detection for notifications: poll `show --status` every N seconds, or watch GlobalProtect's
       log/event files (`pan_gp_event.log`)? (2026-12-14)
-- [ ] CLI `--json` machine-readable output? (2026-12-14)
 - [ ] API: sync only (frontends use threads), or also an `asyncio` API? (2026-12-14)
 - [ ] Logging: own log file (e.g. `~/.local/state/pardus-gp/pardus-gp.log`), level, rotation? (2026-12-14)
 - [ ] Hosting and CI: where is the repo (GitHub, Pardus GitLab, …)? CI on Python 3.13 + 3.14? (2026-12-14)
@@ -465,3 +470,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Minimum GlobalProtect client 6.2.8 (tested 6.2.8-1057); older → `GPUnsupportedVersion` | from user (installed version); new exception by Claude |
 | 2026-12-14 | Save passwords in the system keyring (Secret Service via libsecret / GNOME Keyring; Pardus ships GNOME or XFCE, never KDE); opt-in, never plaintext, MFA codes never stored | from user (keyring); libsecret + details proposed by Claude |
 | 2026-12-14 | No autostart: tray app not started at login, no auto-connect on start | from user |
+| 2026-12-14 | Output: human-readable by default; machine-readable with `-m` / `machine_readable=True` (JSON, stable keys, untranslated) | from user (flag); JSON format proposed by Claude |
