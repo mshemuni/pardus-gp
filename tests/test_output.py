@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for pardus_gp.output (format_result)."""
+
+import json
+
+import pytest
+
+from pardus_gp import format_result
+from pardus_gp.errors import GPNotAllowed
+from pardus_gp.models import ConnectionState, KnownPortal, SslOnlySetting, Status, Version
+from pardus_gp.output import ActionDone, ErrorReport, LastError, VersionReport, to_data, to_text
+from pardus_gp.utils import ANSI_RESET
+
+VERSION = Version(6, 2, 8, 1057)
+PORTALS = (
+    KnownPortal("vpn.example.com", "ali", is_last_used=True),
+    KnownPortal("other.example.com"),
+)
+
+
+@pytest.mark.parametrize(
+    ("result", "text"),
+    [
+        (Status(ConnectionState.DISCONNECTED, "Disconnected"), "Status: Disconnected"),
+        (Status(ConnectionState.DISCONNECTED, ""), "Status: Disconnected"),
+        (
+            Status(ConnectionState.DISCONNECTED, "OnDemand mode."),
+            "Status: Disconnected (OnDemand mode.)",
+        ),
+        (Status(ConnectionState.UNKNOWN, "Odd"), "Status: Unknown (Odd)"),
+        (SslOnlySetting(enabled=True), "SSL only: on"),
+        (
+            SslOnlySetting(enabled=False, changeable=False),
+            "SSL only: off (the portal does not allow changing it)",
+        ),
+        (
+            ActionDone("connect", "Connected to vpn.example.com", "vpn.example.com"),
+            "Connected to vpn.example.com",
+        ),
+        (LastError("Invalid portal address"), "Invalid portal address"),
+        (LastError(None), "No error remembered."),
+        (VersionReport(VERSION, "0.1.0"), "GlobalProtect 6.2.8-1057\nPardus GP Client 0.1.0"),
+        (ErrorReport("usage", "bad"), "bad"),
+        (PORTALS, "* vpn.example.com (user ali)\n  other.example.com"),
+        ((), "No known portals."),
+    ],
+)
+def test_text(result: object, text: str) -> None:
+    assert format_result(result) == text  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("result", "data"),
+    [
+        (
+            Status(ConnectionState.CONNECTED, "Connected"),
+            {"type": "status", "state": "connected", "text": "Connected"},
+        ),
+        (
+            SslOnlySetting(enabled=False, changeable=False),
+            {"type": "ssl_only", "enabled": False, "changeable": False},
+        ),
+        (
+            ActionDone("disconnect", "Disconnected"),
+            {"type": "done", "action": "disconnect", "target": None},
+        ),
+        (LastError(None), {"type": "last_error", "message": None}),
+        (
+            VersionReport(VERSION, "0.1.0"),
+            {"type": "version", "client": "6.2.8-1057", "pardus_gp": "0.1.0"},
+        ),
+        (
+            ErrorReport("usage", "bad"),
+            {"type": "error", "error": {"code": "usage", "message": "bad"}},
+        ),
+        (
+            PORTALS,
+            {
+                "type": "portals",
+                "portals": [
+                    {"address": "vpn.example.com", "username": "ali", "is_last_used": True},
+                    {"address": "other.example.com", "username": None, "is_last_used": False},
+                ],
+            },
+        ),
+        ([], {"type": "portals", "portals": []}),
+    ],
+)
+def test_machine_readable(result: object, data: dict[str, object]) -> None:
+    assert to_data(result) == {"schema": 1, **data}  # type: ignore[arg-type]
+    text = format_result(result, machine_readable=True, color=True)  # type: ignore[arg-type]
+    assert json.loads(text) == {"schema": 1, **data}
+    assert "\x1b" not in text
+
+
+def test_json_keeps_non_ascii() -> None:
+    text = format_result(LastError("Bağlantı yok"), machine_readable=True)
+    assert "Bağlantı" in text
+
+
+class TestColor:
+    def test_connected_is_painted(self) -> None:
+        text = to_text(Status(ConnectionState.CONNECTED, "Connected"), color=True)
+        assert text == f"Status: \x1b[32mConnected{ANSI_RESET}"
+
+    def test_state_without_color(self) -> None:
+        text = to_text(Status(ConnectionState.DISCONNECTED, "Disconnected"), color=True)
+        assert "\x1b" not in text
+
+    def test_off_by_default(self) -> None:
+        assert "\x1b" not in to_text(Status(ConnectionState.CONNECTED, "Connected"))
+
+
+@pytest.mark.parametrize("result", [42, "text", [1, 2], (PORTALS[0], 1)])
+def test_unknown_type(result: object) -> None:
+    with pytest.raises(TypeError, match="Cannot show"):
+        to_data(result)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="Cannot show"):
+        to_text(result)  # type: ignore[arg-type]
+
+
+def test_error_report_from_error() -> None:
+    report = ErrorReport.from_error(GPNotAllowed("ssl-only"))
+    assert report.code == "not_allowed"
+    assert "ssl-only" in report.message
+
+
+def test_translated(locale_dir: object) -> None:
+    from pardus_gp import set_language
+
+    set_language("tr", localedir=locale_dir)  # type: ignore[arg-type]
+    assert format_result(Status(ConnectionState.CONNECTED, "Connected")) == "Durum: Bağlı"
+    data = to_data(Status(ConnectionState.CONNECTED, "Connected"))
+    assert data["state"] == "connected"

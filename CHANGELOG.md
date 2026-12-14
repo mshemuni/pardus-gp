@@ -61,6 +61,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   enum; `parser.parse_status()`, `find_status()` and `reports_connected()`. A state word the library does not
   know gives `UNKNOWN` and keeps the client's text; `OnDemand mode.` (an on-demand portal, not connected)
   counts as `DISCONNECTED` (#22).
+- The `pardus-gp` command (also `python -m pardus_gp`): `status`, `connect`, `disconnect`, `portals`,
+  `last-error`, `version`, `ssl-only [on|off]`, `remove-user`, `import-certificate`. `connect` without a
+  portal uses the last-used one. Passwords, MFA codes and passcodes are asked on the terminal (hidden), or
+  the password is read with `--password-stdin`; never from the command line. `-m` prints JSON
+  (`"schema": 1`), `--lang en|tr` picks the language. Exit codes 0, 1 (error), 2 (usage), 130 (Ctrl-C)
+  (#23).
+- `pardus_gp.format_result(result, machine_readable=False, color=False)`: a result as translated text or as
+  JSON (#23).
 
 ### Changed
 

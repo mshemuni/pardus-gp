@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:16+0300\n"
+"POT-Creation-Date: 2026-12-14 14:34+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,6 +37,164 @@ msgstr ""
 
 #: src/pardus_gp/challenge.py
 msgid "Invalid prompt pattern {pattern!r}: {error}"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Pardus GP Client: connect to GlobalProtect VPNs."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "print JSON instead of text"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "language of the output for this run"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "COMMAND"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the connection state"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "connect to a portal or gateway"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "portal to connect to (default: the last-used portal)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "connect to this gateway"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "log in as this user"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "read the password from the first line of stdin (needs --username)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "clear the saved credentials first when the portal changes"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "disconnect and disable the VPN"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "why the VPN is disabled"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "ticket number from the help desk"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "list the portals GlobalProtect remembers"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the last error GlobalProtect remembers"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the GlobalProtect and Pardus GP Client versions"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show or change the SSL-only setting"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "turn SSL-only on or off"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "clear the saved credentials and disconnect"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "do not ask first"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "import a client certificate (.p12)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "the certificate file"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "--password-stdin: no password on stdin"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "--password-stdin needs --username"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "no portal given and none remembered; name a portal"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "Connected to {host}"
+msgstr ""
+
+#: src/pardus_gp/cli.py src/pardus_gp/output.py
+msgid "Disconnected"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "SSL only turned off"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "SSL only turned on"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "cannot ask for confirmation without a terminal; use --yes"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Clear the saved credentials and disconnect? [y/N] "
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Nothing changed."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Saved credentials cleared."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Certificate imported."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Run the connect again with --forget-saved to clear them."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Run pardus-gp in a terminal to answer it."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "{prog}: error: {message}"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Interrupted"
 msgstr ""
 
 #: src/pardus_gp/client.py src/pardus_gp/runner.py
@@ -145,6 +303,79 @@ msgstr ""
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "Cancelled at '{prompt}'"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Connected"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Connecting"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Disconnecting"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Error"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Unknown"
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "Cannot show a result of type {type}"
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "Status: {state} ({text})"
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "Status: {state}"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "off"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "on"
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "SSL only: {value}"
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "SSL only: {value} (the portal does not allow changing it)"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No error remembered."
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid ""
+"GlobalProtect {client}\n"
+"Pardus GP Client {own}"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No known portals."
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "{mark} {address} (user {username})"
 msgstr ""
 
 #: src/pardus_gp/runner.py

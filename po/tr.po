@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:16+0300\n"
+"POT-Creation-Date: 2026-12-14 14:34+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -36,6 +36,164 @@ msgstr "Bilinmeyen istem türü: {kind!r}"
 #: src/pardus_gp/challenge.py
 msgid "Invalid prompt pattern {pattern!r}: {error}"
 msgstr "Geçersiz istem kalıbı {pattern!r}: {error}"
+
+#: src/pardus_gp/cli.py
+msgid "Pardus GP Client: connect to GlobalProtect VPNs."
+msgstr "Pardus GP İstemcisi: GlobalProtect VPN'lerine bağlanın."
+
+#: src/pardus_gp/cli.py
+msgid "print JSON instead of text"
+msgstr "metin yerine JSON yaz"
+
+#: src/pardus_gp/cli.py
+msgid "language of the output for this run"
+msgstr "bu çalıştırmada çıktının dili"
+
+#: src/pardus_gp/cli.py
+msgid "COMMAND"
+msgstr "KOMUT"
+
+#: src/pardus_gp/cli.py
+msgid "show the connection state"
+msgstr "bağlantı durumunu göster"
+
+#: src/pardus_gp/cli.py
+msgid "connect to a portal or gateway"
+msgstr "bir portala ya da ağ geçidine bağlan"
+
+#: src/pardus_gp/cli.py
+msgid "portal to connect to (default: the last-used portal)"
+msgstr "bağlanılacak portal (varsayılan: son kullanılan portal)"
+
+#: src/pardus_gp/cli.py
+msgid "connect to this gateway"
+msgstr "bu ağ geçidine bağlan"
+
+#: src/pardus_gp/cli.py
+msgid "log in as this user"
+msgstr "bu kullanıcıyla oturum aç"
+
+#: src/pardus_gp/cli.py
+msgid "read the password from the first line of stdin (needs --username)"
+msgstr "parolayı standart girdinin ilk satırından oku (--username gerekir)"
+
+#: src/pardus_gp/cli.py
+msgid "clear the saved credentials first when the portal changes"
+msgstr "portal değişirse önce kayıtlı kimlik bilgilerini sil"
+
+#: src/pardus_gp/cli.py
+msgid "disconnect and disable the VPN"
+msgstr "bağlantıyı kes ve VPN'i devre dışı bırak"
+
+#: src/pardus_gp/cli.py
+msgid "why the VPN is disabled"
+msgstr "VPN'in neden devre dışı bırakıldığı"
+
+#: src/pardus_gp/cli.py
+msgid "ticket number from the help desk"
+msgstr "yardım masasından alınan kayıt numarası"
+
+#: src/pardus_gp/cli.py
+msgid "list the portals GlobalProtect remembers"
+msgstr "GlobalProtect'in hatırladığı portalları listele"
+
+#: src/pardus_gp/cli.py
+msgid "show the last error GlobalProtect remembers"
+msgstr "GlobalProtect'in hatırladığı son hatayı göster"
+
+#: src/pardus_gp/cli.py
+msgid "show the GlobalProtect and Pardus GP Client versions"
+msgstr "GlobalProtect ve Pardus GP İstemcisi sürümlerini göster"
+
+#: src/pardus_gp/cli.py
+msgid "show or change the SSL-only setting"
+msgstr "yalnızca SSL ayarını göster ya da değiştir"
+
+#: src/pardus_gp/cli.py
+msgid "turn SSL-only on or off"
+msgstr "yalnızca SSL'i aç ya da kapat"
+
+#: src/pardus_gp/cli.py
+msgid "clear the saved credentials and disconnect"
+msgstr "kayıtlı kimlik bilgilerini sil ve bağlantıyı kes"
+
+#: src/pardus_gp/cli.py
+msgid "do not ask first"
+msgstr "önce sorma"
+
+#: src/pardus_gp/cli.py
+msgid "import a client certificate (.p12)"
+msgstr "bir istemci sertifikası (.p12) içe aktar"
+
+#: src/pardus_gp/cli.py
+msgid "the certificate file"
+msgstr "sertifika dosyası"
+
+#: src/pardus_gp/cli.py
+msgid "--password-stdin: no password on stdin"
+msgstr "--password-stdin: standart girdide parola yok"
+
+#: src/pardus_gp/cli.py
+msgid "--password-stdin needs --username"
+msgstr "--password-stdin için --username gerekir"
+
+#: src/pardus_gp/cli.py
+msgid "no portal given and none remembered; name a portal"
+msgstr "portal verilmedi ve hatırlanan bir portal yok; bir portal adı verin"
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "Connected to {host}"
+msgstr "{host} adresine bağlanıldı"
+
+#: src/pardus_gp/cli.py src/pardus_gp/output.py
+msgid "Disconnected"
+msgstr "Bağlı değil"
+
+#: src/pardus_gp/cli.py
+msgid "SSL only turned off"
+msgstr "Yalnızca SSL kapatıldı"
+
+#: src/pardus_gp/cli.py
+msgid "SSL only turned on"
+msgstr "Yalnızca SSL açıldı"
+
+#: src/pardus_gp/cli.py
+msgid "cannot ask for confirmation without a terminal; use --yes"
+msgstr "terminal olmadan onay sorulamıyor; --yes kullanın"
+
+#: src/pardus_gp/cli.py
+msgid "Clear the saved credentials and disconnect? [y/N] "
+msgstr "Kayıtlı kimlik bilgileri silinsin ve bağlantı kesilsin mi? (evet için y) [y/N] "
+
+#: src/pardus_gp/cli.py
+msgid "Nothing changed."
+msgstr "Hiçbir şey değişmedi."
+
+#: src/pardus_gp/cli.py
+msgid "Saved credentials cleared."
+msgstr "Kayıtlı kimlik bilgileri silindi."
+
+#: src/pardus_gp/cli.py
+msgid "Certificate imported."
+msgstr "Sertifika içe aktarıldı."
+
+#: src/pardus_gp/cli.py
+msgid "Run the connect again with --forget-saved to clear them."
+msgstr "Silmek için bağlantıyı --forget-saved ile yeniden çalıştırın."
+
+#: src/pardus_gp/cli.py
+msgid "Run pardus-gp in a terminal to answer it."
+msgstr "Yanıtlamak için pardus-gp'yi bir terminalde çalıştırın."
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "{prog}: error: {message}"
+msgstr "{prog}: hata: {message}"
+
+#: src/pardus_gp/cli.py
+msgid "Interrupted"
+msgstr "Kesildi"
 
 #: src/pardus_gp/client.py src/pardus_gp/runner.py
 msgid "Timeout must be a positive number, got {timeout!r}"
@@ -124,8 +282,8 @@ msgid ""
 "GlobalProtect would send the saved credentials of {remembered} to {portal}; "
 "clear them first (forget_saved=True)"
 msgstr ""
-"GlobalProtect, {remembered} için kayıtlı kimlik bilgilerini {portal} adresine "
-"gönderir; önce bunları temizleyin (forget_saved=True)"
+"GlobalProtect, {remembered} için kayıtlı kimlik bilgilerini {portal} "
+"adresine gönderir; önce bunları temizleyin (forget_saved=True)"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -153,6 +311,79 @@ msgstr ""
 #, python-brace-format
 msgid "Cancelled at '{prompt}'"
 msgstr "'{prompt}' adımında iptal edildi"
+
+#: src/pardus_gp/output.py
+msgid "Connected"
+msgstr "Bağlı"
+
+#: src/pardus_gp/output.py
+msgid "Connecting"
+msgstr "Bağlanıyor"
+
+#: src/pardus_gp/output.py
+msgid "Disconnecting"
+msgstr "Bağlantı kesiliyor"
+
+#: src/pardus_gp/output.py
+msgid "Error"
+msgstr "Hata"
+
+#: src/pardus_gp/output.py
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "Cannot show a result of type {type}"
+msgstr "{type} türünde bir sonuç gösterilemiyor"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "Status: {state} ({text})"
+msgstr "Durum: {state} ({text})"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "Status: {state}"
+msgstr "Durum: {state}"
+
+#: src/pardus_gp/output.py
+msgid "off"
+msgstr "kapalı"
+
+#: src/pardus_gp/output.py
+msgid "on"
+msgstr "açık"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "SSL only: {value}"
+msgstr "Yalnızca SSL: {value}"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "SSL only: {value} (the portal does not allow changing it)"
+msgstr "Yalnızca SSL: {value} (portal değiştirilmesine izin vermiyor)"
+
+#: src/pardus_gp/output.py
+msgid "No error remembered."
+msgstr "Hatırlanan bir hata yok."
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid ""
+"GlobalProtect {client}\n"
+"Pardus GP Client {own}"
+msgstr "GlobalProtect {client}\nPardus GP İstemcisi {own}"
+
+#: src/pardus_gp/output.py
+msgid "No known portals."
+msgstr "Bilinen portal yok."
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "{mark} {address} (user {username})"
+msgstr "{mark} {address} (kullanıcı {username})"
 
 #: src/pardus_gp/runner.py
 msgid "Command arguments must be a list of strings"

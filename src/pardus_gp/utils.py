@@ -200,6 +200,34 @@ HOST_PATTERN: Final = re.compile(r"(?=.{1,253}$)[A-Za-z0-9\[][A-Za-z0-9.:\[\]_-]
 # Shown instead of secrets in repr() and logs.
 SECRET_MASK: Final = "***"  # noqa: S105 - the mask, not a secret
 
+# ---------------------------------------------------------------- command-line tool and output
+
+CLI_PROG: Final = "pardus-gp"
+# Version of the machine-readable (JSON) output; raised when a key changes meaning or goes away.
+JSON_SCHEMA: Final = 1
+# Exit codes of the `pardus-gp` command (todo.md §10a).
+EXIT_OK: Final = 0
+EXIT_ERROR: Final = 1
+EXIT_USAGE: Final = 2
+EXIT_INTERRUPTED: Final = 130
+# Error codes of the command's own failures (GPError subclasses bring their own `code`).
+CLI_USAGE_CODE: Final = "usage"
+CLI_OS_ERROR_CODE: Final = "os_error"
+CLI_INTERRUPTED_CODE: Final = "interrupted"
+# Questions are asked on the controlling terminal, so they work with stdin piped (--password-stdin).
+TTY_PATH: Final = Path("/dev/tty")
+# Set and not empty: no colors (https://no-color.org).
+NO_COLOR_ENV: Final = "NO_COLOR"
+ANSI_RESET: Final = "\x1b[0m"
+STATE_COLORS: Final[Mapping[ConnectionState, str]] = {
+    ConnectionState.CONNECTED: "\x1b[32m",  # green
+    ConnectionState.CONNECTING: "\x1b[33m",  # yellow
+    ConnectionState.DISCONNECTING: "\x1b[33m",
+    ConnectionState.ERROR: "\x1b[31m",  # red
+}
+# `ssl-only on|off`.
+SSL_ONLY_CHOICES: Final[Mapping[str, bool]] = {"on": True, "off": False}
+
 # ---------------------------------------------------------------- languages (i18n)
 
 GETTEXT_DOMAIN: Final = "pardus-gp"

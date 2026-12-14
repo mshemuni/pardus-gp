@@ -1,0 +1,421 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The ``pardus-gp`` command (todo.md §10a, #23).
+
+Every command calls one `GlobalProtect` method and prints its result with `format_result`.
+Questions (password, MFA codes, passcodes) are asked on the terminal (``/dev/tty``), never taken
+from the command line. Exit codes: 0 ok, 1 GlobalProtect or OS error, 2 usage, 130 Ctrl-C.
+"""
+
+import argparse
+import getpass
+import io
+import os
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import NoReturn, Protocol, TextIO
+
+from pardus_gp import __version__
+from pardus_gp.auth import Authentication
+from pardus_gp.challenge import Challenge, ChallengeHandler, ChallengeKind, Prompt, PromptKind
+from pardus_gp.client import GlobalProtect
+from pardus_gp.errors import GPChallengeCancelled, GPChallengeRequired, GPError, GPPortalChanged
+from pardus_gp.i18n import _, set_language
+from pardus_gp.output import (
+    ActionDone,
+    ErrorReport,
+    LastError,
+    Result,
+    VersionReport,
+    format_result,
+)
+from pardus_gp.utils import (
+    CLI_INTERRUPTED_CODE,
+    CLI_OS_ERROR_CODE,
+    CLI_PROG,
+    CLI_USAGE_CODE,
+    CONFIRM_YES,
+    EXIT_ERROR,
+    EXIT_INTERRUPTED,
+    EXIT_OK,
+    EXIT_USAGE,
+    NO_COLOR_ENV,
+    SSL_ONLY_CHOICES,
+    SUPPORTED_LANGUAGES,
+    TTY_PATH,
+)
+
+
+class UsageError(Exception):
+    """The command line is wrong (exit code 2)."""
+
+
+class Terminal(Protocol):
+    """Where questions are asked. `TtyTerminal` in real use; tests pass their own."""
+
+    def available(self) -> bool:
+        """Return True if questions can be asked."""
+        ...
+
+    def ask(self, prompt: str, *, secret: bool) -> str | None:
+        """Ask `prompt` and return the answer (typed hidden if `secret`), or None if cancelled."""
+        ...
+
+    def say(self, text: str) -> None:
+        """Show `text` (e.g. the message before a question)."""
+        ...
+
+
+class TtyTerminal:
+    """Asks on the controlling terminal, so it works when stdin is a pipe (``--password-stdin``).
+
+    A terminal cannot seek, so it is read and written through its file descriptor, unbuffered.
+    """
+
+    def __init__(self, path: Path = TTY_PATH) -> None:
+        """Use the terminal at `path`."""
+        self.path = path
+
+    def _open(self) -> io.FileIO:
+        """Open the terminal for reading and writing, without making it the controlling one."""
+        return io.FileIO(os.open(self.path, os.O_RDWR | os.O_NOCTTY), "r+")
+
+    def available(self) -> bool:
+        """Return True if the terminal can be opened."""
+        try:
+            with self._open():
+                return True
+        except OSError:
+            return False
+
+    def ask(self, prompt: str, *, secret: bool) -> str | None:
+        """Ask `prompt`; Ctrl-C or end of input cancels (None)."""
+        try:
+            if secret:
+                return getpass.getpass(prompt)
+            with self._open() as tty:
+                tty.write(prompt.encode())
+                line = tty.readline()
+        except (EOFError, KeyboardInterrupt):
+            return None
+        return line.decode(errors="replace").rstrip("\r\n") if line else None
+
+    def say(self, text: str) -> None:
+        """Write `text` and a line break to the terminal."""
+        with self._open() as tty:
+            tty.write(f"{text}\n".encode())
+
+
+def _prompt_text(prompt: str) -> str:
+    """Return `prompt` followed by one space, as shown before the answer."""
+    return prompt.rstrip() + " "
+
+
+class TerminalAuth(Authentication):
+    """Answers the username and password prompts: from the command line, stdin or the terminal.
+
+    A typed answer is kept, so a gateway that asks again after the portal (#19) gets the same one.
+    """
+
+    def __init__(
+        self, terminal: Terminal, username: str | None = None, password: str | None = None
+    ) -> None:
+        """Use `username` and `password` if given; ask on `terminal` otherwise."""
+        self.terminal = terminal
+        self.username = username
+        self._password = password
+
+    def respond(self, prompt: Prompt) -> str | None:
+        """Answer a username or password prompt; other prompts are not ours (None)."""
+        if prompt.kind is PromptKind.USERNAME:
+            if self.username is None:
+                self.username = self._ask(prompt, secret=False)
+            return self.username
+        if prompt.kind is PromptKind.PASSWORD:
+            if self._password is None:
+                self._password = self._ask(prompt, secret=True)
+            return self._password
+        return None
+
+    def _ask(self, prompt: Prompt, *, secret: bool) -> str:
+        """Ask `prompt` on the terminal.
+
+        Raises:
+            GPChallengeRequired: there is no terminal.
+            GPChallengeCancelled: the person cancelled.
+
+        """
+        if not self.terminal.available():
+            raise GPChallengeRequired(prompt.text)
+        if prompt.message.strip():
+            self.terminal.say(prompt.message.strip())
+        answer = self.terminal.ask(_prompt_text(prompt.text), secret=secret)
+        if answer is None:
+            raise GPChallengeCancelled(prompt.text)
+        return answer
+
+    def __repr__(self) -> str:
+        """Show the username only."""
+        return f"TerminalAuth(username={self.username!r})"
+
+
+def challenge_handler(terminal: Terminal) -> ChallengeHandler | None:
+    """Return a handler that asks challenges on `terminal`, or None if there is no terminal.
+
+    Yes/no questions are typed visibly; codes, passcodes and passphrases hidden.
+    """
+    if not terminal.available():
+        return None
+
+    def ask(challenge: Challenge) -> str | None:
+        if challenge.message.strip():
+            terminal.say(challenge.message.strip())
+        secret = challenge.kind is not ChallengeKind.CONFIRM
+        return terminal.ask(_prompt_text(challenge.prompt), secret=secret)
+
+    return ask
+
+
+class _Parser(argparse.ArgumentParser):
+    """An argument parser that raises `UsageError` instead of exiting."""
+
+    def error(self, message: str) -> NoReturn:
+        """Raise `UsageError` with `message`."""
+        raise UsageError(message)
+
+
+def _pre_parse(argv: Sequence[str]) -> argparse.Namespace:
+    """Read ``--lang`` and ``-m`` before the real parser is built (its help is translated)."""
+    parser = _Parser(add_help=False)
+    parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES)
+    parser.add_argument("-m", "--machine-readable", action="store_true")
+    known, _rest = parser.parse_known_args(argv)
+    return known
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the ``pardus-gp`` command line, in the current language."""
+    parser = _Parser(
+        prog=CLI_PROG, description=_("Pardus GP Client: connect to GlobalProtect VPNs.")
+    )
+    parser.add_argument(
+        "-m",
+        "--machine-readable",
+        action="store_true",
+        help=_("print JSON instead of text"),
+    )
+    parser.add_argument(
+        "--lang", choices=SUPPORTED_LANGUAGES, help=_("language of the output for this run")
+    )
+    parser.add_argument("--version", action="version", version=f"{CLI_PROG} {__version__}")
+    commands = parser.add_subparsers(dest="command", metavar=_("COMMAND"), required=True)
+
+    commands.add_parser("status", help=_("show the connection state"))
+
+    connect = commands.add_parser("connect", help=_("connect to a portal or gateway"))
+    connect.add_argument(
+        "portal",
+        nargs="?",
+        help=_("portal to connect to (default: the last-used portal)"),
+    )
+    connect.add_argument("-g", "--gateway", help=_("connect to this gateway"))
+    connect.add_argument("-u", "--username", help=_("log in as this user"))
+    connect.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help=_("read the password from the first line of stdin (needs --username)"),
+    )
+    connect.add_argument(
+        "--forget-saved",
+        action="store_true",
+        help=_("clear the saved credentials first when the portal changes"),
+    )
+
+    disconnect = commands.add_parser("disconnect", help=_("disconnect and disable the VPN"))
+    disconnect.add_argument("--reason", help=_("why the VPN is disabled"))
+    disconnect.add_argument("--ticket", help=_("ticket number from the help desk"))
+
+    commands.add_parser("portals", help=_("list the portals GlobalProtect remembers"))
+    commands.add_parser("last-error", help=_("show the last error GlobalProtect remembers"))
+    commands.add_parser("version", help=_("show the GlobalProtect and Pardus GP Client versions"))
+
+    ssl_only = commands.add_parser("ssl-only", help=_("show or change the SSL-only setting"))
+    ssl_only.add_argument(
+        "value", nargs="?", choices=tuple(SSL_ONLY_CHOICES), help=_("turn SSL-only on or off")
+    )
+
+    remove_user = commands.add_parser(
+        "remove-user", help=_("clear the saved credentials and disconnect")
+    )
+    remove_user.add_argument("-y", "--yes", action="store_true", help=_("do not ask first"))
+
+    certificate = commands.add_parser(
+        "import-certificate", help=_("import a client certificate (.p12)")
+    )
+    certificate.add_argument("file", type=Path, help=_("the certificate file"))
+    return parser
+
+
+def _read_password(stdin: TextIO) -> str:
+    """Return the first line of `stdin` without its line break.
+
+    Raises:
+        UsageError: stdin is empty.
+
+    """
+    password = stdin.readline().rstrip("\r\n")
+    if not password:
+        raise UsageError(_("--password-stdin: no password on stdin"))
+    return password
+
+
+def _connect(
+    args: argparse.Namespace, client: GlobalProtect, terminal: Terminal, stdin: TextIO
+) -> Result:
+    """Run ``connect``."""
+    if args.password_stdin and not args.username:
+        raise UsageError(_("--password-stdin needs --username"))
+    portal: str | None = args.portal
+    if portal is None and args.gateway is None:
+        last = next((known for known in client.known_portals() if known.is_last_used), None)
+        if last is None:
+            raise UsageError(_("no portal given and none remembered; name a portal"))
+        portal = last.address
+    password = _read_password(stdin) if args.password_stdin else None
+    client.connect(
+        portal,
+        gateway=args.gateway,
+        auth=TerminalAuth(terminal, args.username, password),
+        on_challenge=challenge_handler(terminal),
+        forget_saved=args.forget_saved,
+    )
+    target = portal if portal is not None else args.gateway
+    return ActionDone("connect", _("Connected to {host}").format(host=target), target)
+
+
+def _disconnect(args: argparse.Namespace, client: GlobalProtect, terminal: Terminal) -> Result:
+    """Run ``disconnect``; a passcode, if asked, is asked on the terminal."""
+    client.disconnect(
+        reason=args.reason, ticket=args.ticket, on_challenge=challenge_handler(terminal)
+    )
+    return ActionDone("disconnect", _("Disconnected"))
+
+
+def _ssl_only(args: argparse.Namespace, client: GlobalProtect) -> Result:
+    """Show the SSL-only setting, or change it."""
+    if args.value is None:
+        return client.ssl_only()
+    enabled = SSL_ONLY_CHOICES[args.value]
+    client.set_config(ssl_only=enabled)
+    message = _("SSL only turned on") if enabled else _("SSL only turned off")
+    return ActionDone("ssl_only", message, args.value)
+
+
+def _remove_user(args: argparse.Namespace, client: GlobalProtect, terminal: Terminal) -> Result:
+    """Clear the saved credentials, after asking unless ``--yes``."""
+    if not args.yes:
+        if not terminal.available():
+            raise UsageError(_("cannot ask for confirmation without a terminal; use --yes"))
+        answer = terminal.ask(_("Clear the saved credentials and disconnect? [y/N] "), secret=False)
+        if (answer or "").strip().casefold() != CONFIRM_YES:
+            return ActionDone("remove_user_cancelled", _("Nothing changed."))
+    client.remove_user(on_challenge=challenge_handler(terminal))
+    return ActionDone("remove_user", _("Saved credentials cleared."))
+
+
+def _import_certificate(
+    args: argparse.Namespace, client: GlobalProtect, terminal: Terminal
+) -> Result:
+    """Import a certificate; its passphrase, if asked, is asked on the terminal."""
+    client.import_certificate(args.file, on_challenge=challenge_handler(terminal))
+    return ActionDone("import_certificate", _("Certificate imported."), str(args.file))
+
+
+def run_command(
+    args: argparse.Namespace, client: GlobalProtect, terminal: Terminal, stdin: TextIO
+) -> Result:
+    """Run the command in `args` and return what to print."""
+    commands: dict[str, Callable[[], Result]] = {
+        "status": client.status,
+        "connect": lambda: _connect(args, client, terminal, stdin),
+        "disconnect": lambda: _disconnect(args, client, terminal),
+        "portals": client.known_portals,
+        "last-error": lambda: LastError(client.last_error()),
+        "version": lambda: VersionReport(client.version(), __version__),
+        "ssl-only": lambda: _ssl_only(args, client),
+        "remove-user": lambda: _remove_user(args, client, terminal),
+        "import-certificate": lambda: _import_certificate(args, client, terminal),
+    }
+    return commands[args.command]()
+
+
+def _uses_color(stream: TextIO) -> bool:
+    """Return True if `stream` is a terminal and ``NO_COLOR`` is not set."""
+    return stream.isatty() and not os.environ.get(NO_COLOR_ENV)
+
+
+def _hint(error: GPError) -> str | None:
+    """Return a command-line hint for `error`, if there is one."""
+    if isinstance(error, GPPortalChanged):
+        return _("Run the connect again with --forget-saved to clear them.")
+    if isinstance(error, GPChallengeRequired):
+        return _("Run pardus-gp in a terminal to answer it.")
+    return None
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    machine_readable: bool = False,
+    client: GlobalProtect | None = None,
+    terminal: Terminal | None = None,
+) -> int:
+    """Run the ``pardus-gp`` command line and return its exit code.
+
+    Args:
+        argv: the arguments; by default ``sys.argv[1:]``.
+        machine_readable: print JSON, as if ``-m`` was given.
+        client: the `GlobalProtect` to use; by default a new one.
+        terminal: where questions are asked; by default the controlling terminal.
+
+    """
+    argv = list(sys.argv[1:] if argv is None else argv)
+    stdout, stderr = sys.stdout, sys.stderr
+
+    def report(code: str, message: str, exit_code: int, hint: str | None = None) -> int:
+        if machine_readable:
+            print(format_result(ErrorReport(code, message), machine_readable=True), file=stdout)
+        else:
+            text = _("{prog}: error: {message}").format(prog=CLI_PROG, message=message)
+            print(text if hint is None else f"{text}\n{hint}", file=stderr)
+        return exit_code
+
+    try:
+        early = _pre_parse(argv)
+        machine_readable = machine_readable or early.machine_readable
+        if early.lang is not None:
+            set_language(early.lang)
+        args = build_parser().parse_args(argv)
+        result = run_command(
+            args,
+            GlobalProtect() if client is None else client,
+            TtyTerminal() if terminal is None else terminal,
+            sys.stdin,
+        )
+    except SystemExit as exit_:  # --help and --version
+        return exit_.code if isinstance(exit_.code, int) else EXIT_OK
+    except UsageError as error:
+        return report(CLI_USAGE_CODE, str(error), EXIT_USAGE)
+    except ValueError as error:  # values the library refused (e.g. not a host name)
+        return report(CLI_USAGE_CODE, str(error), EXIT_USAGE)
+    except GPError as error:
+        return report(error.code, str(error), EXIT_ERROR, _hint(error))
+    except OSError as error:
+        return report(CLI_OS_ERROR_CODE, str(error), EXIT_ERROR)
+    except KeyboardInterrupt:
+        return report(CLI_INTERRUPTED_CODE, _("Interrupted"), EXIT_INTERRUPTED)
+    print(
+        format_result(result, machine_readable=machine_readable, color=_uses_color(stdout)),
+        file=stdout,
+    )
+    return EXIT_OK

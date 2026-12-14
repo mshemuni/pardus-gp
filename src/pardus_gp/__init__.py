@@ -41,6 +41,7 @@ from pardus_gp.models import (
     Status,
     Version,
 )
+from pardus_gp.output import format_result
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 
 __version__ = "0.1.0.dev0"
@@ -83,6 +84,7 @@ __all__ = [
     "UsernameAuth",
     "Version",
     "__version__",
+    "format_result",
     "get_language",
     "set_language",
 ]

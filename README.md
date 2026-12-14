@@ -42,6 +42,21 @@ pip install "pardus-gp[gui]"     # + GTK 3 tray app (PyGObject)
 
 and a `.deb` package for Pardus.
 
+## Command line
+
+```bash
+pardus-gp status                         # Status: Disconnected
+pardus-gp connect vpn.example.com -u ali # asks for the password and MFA code
+pardus-gp connect                        # the last-used portal
+pardus-gp disconnect
+pardus-gp portals                        # portals GlobalProtect remembers
+pardus-gp -m status                      # JSON: {"schema": 1, "type": "status", ...}
+```
+
+Passwords are asked with a hidden prompt (or read with `--password-stdin`), never taken from the
+command line. `pardus-gp --help` lists every command; `--lang tr` shows Turkish. Exit codes: 0 ok,
+1 error, 2 wrong usage, 130 interrupted.
+
 ## Development
 
 ```bash

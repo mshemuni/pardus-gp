@@ -28,6 +28,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+pardus-gp = "pardus_gp.cli:main"
+
 [project.optional-dependencies]
 # Combine freely: pip install "pardus-gp[test,docs,gui]", or "pardus-gp[all]" for everything.
 # Runtime extras: exact pins to the versions Debian 13 (trixie) ships.
