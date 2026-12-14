@@ -410,30 +410,38 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | `quit` | — | leave prompt mode | used internally |
 
 - Unknown/unverified options: ⚠`--help`.
-- **Built (#27), recorded on the VM while disconnected** (outputs while connected: #34):
+- **Built (#27), recorded on the VM while disconnected; checked while connected to a real portal with MFA
+  (#34, terminal copies by the user)**:
   - `show --details` / `--statistics`: `Label: value` lines, all values empty while disconnected →
     `ConnectionDetails` / `Statistics` with None fields (`fields` keeps every label). Statistics labels
-    are inconsistent (`Packet Out`), matched case-folded.
+    are inconsistent (`Packet Out`), matched case-folded. Connected (#34): the same labels with values;
+    `Gateway Name` was the gateway's host name, `Gateway Location` stayed empty (→ None), `Protocol: IPSec`,
+    plain integers (`Uptime(sec): 12`, all statistics `0` after 12 s). No parser change was needed.
   - `show --host-state [category]`: an indented `name: value` report (or `Host State info is not
     available.` → None), read as an `InfoNode` tree. The category is ignored by 6.2.8: `hip-interval` and
     `host-info` print the same whole report. The fixture is anonymized (host name, id, MAC, addresses).
   - `show --notification` → `There is no notification.`; `--welcome-page` → `There is no welcome page.`;
-    any other text is returned as is (unrecorded).
+    the same while connected (#34). Any other text is returned as is (unrecorded).
   - `show --manual-gateway`: table `Name  Address  Preferred`; filled from the portal config after a first
-    connect. A long address runs past its column, so only the name is cut by position.
+    connect. A long address runs past its column, so only the name is cut by position. Connected (#34): a
+    gateway that is not preferred has an empty Preferred column; the value that marks a preferred one is
+    still unrecorded (any word except `no`/`false`/`0` counts).
   - `show --gp-dir`: working and user directory → `directories()`.
   - `collect-log` (~6 s, own 120 s timeout) prints `The support file is saved to
     ~/.GlobalProtect/GlobalProtectLogs.tgz` → `collect_log()` returns that path.
   - `resubmit-hip` → `Resubmit is successful.` (even while disconnected).
   - `set-preferred-gateway`: `Cannot find gateway name info, please try again...` (no `--name`) and
     `Invalid response from PanGPA.` (`--name`, disconnected) → `GPCommandFailed`. Our API always passes
-    `--name`, since without it the client may ask interactively.
+    `--name`, since without it the client may ask interactively. Success text still unrecorded (not run in
+    #34): any other output counts as success.
   - `launch-ui [--recover]`: `Cannot parse command line.` on the CLI-only build → `GPCommandUnavailable`.
   - `rediscover-network` while disconnected: `Retrieving configuration...`, `Discovering network...`,
     never ends (cut at 120 s), agent left at `Discovering network...` (disconnect fixed it). So
     `rediscover_network()` checks `status()` first and raises `GPNotConnected` unless CONNECTED; it then
-    runs like `connect` (prompts, cleanup on failure).
-  - `set-log --level debug|dump`: not run (no level to go back to); success text unrecorded.
+    runs like `connect` (prompts, cleanup on failure). Connected (#34): `Disconnecting...`, `Retrieving
+    configuration...`, `Discovering network...`, the OTP prompt only (no username/password), `Connecting...`,
+    `Connected`; this matches what was built.
+  - `set-log --level debug|dump`: not run, in #34 either (no level to go back to); success text unrecorded.
   - `report-issue [--diag]`: left out, it may send diagnostics to the organization or Palo Alto (#32).
 - **Known options per client release (#6).** The CLI-only build's `help` lists no options and
   `<command> --help` does not exist, so `supports(cmd, options)` uses a table taken from `man globalprotect`
@@ -774,3 +782,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Journal logging (#25): `journal.log_to_journal()`, `--log-level` > `log-level` setting > info; without `/dev/log` the CLI logs to stderr only with `--log-level` (replaces "falls back to stderr"); the journal socket is probed before use; tests never write to the real journal | Claude, during #25 |
 | 2026-12-14 | Saved passwords (#26): libsecret without unlock prompts (locked/missing keyring = unavailable, ask every time); rejected saved password → ask again, retry once, offer to save; `forget [PORTAL] [-u USER]` instead of `forget --portal X`; `remove-user` also clears ours for the last-used portal | Claude, during #26 |
 | 2026-12-14 | The remaining §10 commands (#27): one method each; `rediscover_network()` refuses unless connected (it never ends while disconnected); `set_preferred_gateway()` always passes `--name`; `report-issue` not wrapped (#32); outputs while connected to be recorded (#34). CLI names: `details`, `statistics`, `host-state`, `notifications`, `welcome-page`, `gateways`, `prefer-gateway`, `rediscover`, `resubmit-hip`, `collect-log`, `client-log`, `dirs` | from user (#27: which commands may run on the VM; leave `report-issue` out), Claude |
+| 2026-12-14 | #27 commands checked while connected (#34): `show --details`/`--statistics`/`--manual-gateway`, `--notification`/`--welcome-page` and `rediscover-network` match the parsers, no code change; fixtures and docs record it. `set-preferred-gateway` success, `set-log` output and the Preferred-column mark stay unrecorded | from user (connected output in #34), Claude |
