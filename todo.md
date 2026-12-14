@@ -115,16 +115,36 @@ tests/
 - `Challenge`: kind, prompt (exact text, e.g. `Challenge:`), message (text printed before the prompt)
 
 ### 7. Errors
+**Rule: use Python's built-in exceptions when one fits; create our own only when none does.**
+
+**Built-ins we raise as-is** (wrong input from the caller, ordinary OS problems):
+
+| Situation | Exception |
+|-----------|-----------|
+| bad argument value (empty portal, unknown log level, …) | `ValueError` |
+| wrong argument type | `TypeError` |
+| certificate file passed to `import_certificate()` does not exist | `FileNotFoundError` |
+| no permission to read a file we were given | `PermissionError` |
+| other OS errors from files/processes | `OSError` (as raised) |
+
+**Our own exceptions** (GlobalProtect-specific, no built-in fits), all in `errors.py`:
 ```
-GPError
-├── GPNotInstalled        # binary not found
-├── GPCommandUnavailable  # command not supported by this client build
-├── GPTimeout
-├── GPParseError
-└── GPAuthError
+GPError                                  # base: `except GPError` catches all of ours
+├── GPNotInstalled(GPError, FileNotFoundError)  # `globalprotect` binary not found
+├── GPTimeout(GPError, TimeoutError)            # command or challenge took too long
+├── GPCommandUnavailable  # command not supported by this client build (e.g. UI build)
+├── GPCommandFailed       # globalprotect exited with an error; keeps exit code + output
+├── GPParseError          # output not understood (client version changed?)
+└── GPAuthError           # login rejected
     ├── GPChallengeRequired   # MFA challenge appeared but no on_challenge handler was given
     └── GPChallengeCancelled  # user cancelled the challenge (handler returned None)
 ```
+- Where our case *is* also a built-in case, we inherit from both, so `except FileNotFoundError` /
+  `except TimeoutError` still work for callers who don't know our classes.
+- Every `GPError` has a stable `code` (e.g. `"not_installed"`, `"challenge_cancelled"`) and a translated
+  message (§12). Built-ins we raise directly carry a translated message only.
+- Secrets (passwords, codes, passphrases) never appear in exception messages or `repr`.
+- Never `except Exception: pass`; never hide a built-in error behind a `GPError` without `raise ... from err`.
 
 ### 8. Authentication
 The portal decides which credentials it needs; the CLI prompts for them during `connect`.
@@ -403,3 +423,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Multi-language support in library, CLI, TUI and GUI via gettext; English + Turkish now; stable error `code`s; `--lang` / `set_language()` override | from user (requirement); gettext design proposed by Claude |
 | 2026-12-14 | Language order: `--lang` > settings file > system locale > English. Own settings file `~/.config/pardus-gp/settings.ini` (configparser); set from GUI, TUI or CLI | from user (order, settings); file path/format proposed by Claude |
 | 2026-12-14 | Dark/light mode for TUI and GUI: `[ui] theme = system|light|dark`, `--theme`; system preference from the XDG desktop portal; live switching | from user (requirement); portal/live-switch design proposed by Claude |
+| 2026-12-14 | Errors: raise Python built-ins when one fits (`ValueError`, `FileNotFoundError`, …); own `GPError` subclasses only otherwise; dual inheritance where both apply (`GPNotInstalled` + `FileNotFoundError`, `GPTimeout` + `TimeoutError`); added `GPCommandFailed` | from user (rule); class details proposed by Claude |
