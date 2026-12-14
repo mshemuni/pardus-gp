@@ -39,6 +39,16 @@ GP_VERSION_PATTERN: Final = re.compile(
 GP_UNAVAILABLE_MARKER: Final = "Cannot parse your input."
 # One command per line in the help list, e.g. " launch-ui [--recover]".
 GP_COMMAND_LINE_PATTERN: Final = re.compile(r"^\s*[a-z][a-z-]*(?:\s|$)")
+# Per-user GlobalProtect agent settings: remembered portals and usernames (todo.md §11).
+# Read-only for us. Not valid XML: element names like <Settings\vpn.example.com> contain "\".
+GP_USER_DIR_NAME: Final = ".GlobalProtect"
+GP_AGENT_SETTINGS_NAME: Final = "pangpa.xml"
+GP_AGENT_SETTINGS_MAX_BYTES: Final = 1_048_576  # larger files are ignored
+GP_LAST_PORTAL_PATTERN: Final = re.compile(r"<LastUrl>\s*([^<]*?)\s*</LastUrl>")
+GP_PORTAL_SECTION_PATTERN: Final = re.compile(
+    r"<Settings\\(?P<portal>[^>\s]+)>(?P<body>.*?)</Settings\\(?P=portal)>", re.DOTALL
+)
+GP_PORTAL_USERNAME_PATTERN: Final = re.compile(r"<username>\s*([^<]*?)\s*</username>")
 # `import-certificate` success text (from Palo Alto docs; verify on the CLI-only client, M2).
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
 

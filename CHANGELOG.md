@@ -25,3 +25,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GlobalProtect.connect()` and `import_certificate()` (output format still to be verified on the
   CLI-only client).
 - Exceptions: `GPAuthError`, `GPChallengeRequired`, `GPChallengeCancelled`.
+- `GlobalProtect.known_portals()` and `KnownPortal`: portals GlobalProtect remembers, read-only from
+  `~/.GlobalProtect/pangpa.xml`, last-used first.

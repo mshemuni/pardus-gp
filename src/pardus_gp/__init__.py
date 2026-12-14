@@ -28,7 +28,7 @@ from pardus_gp.errors import (
     GPUnsupportedVersion,
 )
 from pardus_gp.i18n import get_language, set_language
-from pardus_gp.models import CommandResult, CommandSpec, Version
+from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, Version
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 
 __version__ = "0.1.0.dev0"
@@ -53,6 +53,7 @@ __all__ = [
     "GPUnsupportedVersion",
     "GlobalProtect",
     "InteractiveRunner",
+    "KnownPortal",
     "Prompt",
     "PromptKind",
     "PromptPatterns",

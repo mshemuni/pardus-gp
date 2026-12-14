@@ -41,8 +41,9 @@ from pardus_gp.errors import (
     GPUnsupportedVersion,
 )
 from pardus_gp.i18n import _
-from pardus_gp.models import CommandResult, CommandSpec, Version
+from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, Version
 from pardus_gp.parser import is_unavailable, parse_commands, parse_version
+from pardus_gp.portals import read_known_portals
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 from pardus_gp.utils import (
     CONFIRM_YES,
@@ -181,6 +182,16 @@ class GlobalProtect:
     def is_cli_build(self) -> bool:
         """Return True if this is the CLI-only build (it accepts ``connect``)."""
         return self.supports("connect")
+
+    # ------------------------------------------------------------ portals
+
+    def known_portals(self, path: Path | None = None) -> tuple[KnownPortal, ...]:
+        """Return the portals GlobalProtect remembers, last-used first (for a portal dropdown).
+
+        Read-only, from ``~/.GlobalProtect/pangpa.xml`` (or `path`). Never raises: an unreadable
+        or changed file gives an empty tuple. `connect` accepts any portal, listed or not.
+        """
+        return read_known_portals(path)
 
     # ------------------------------------------------------------ interactive commands
 

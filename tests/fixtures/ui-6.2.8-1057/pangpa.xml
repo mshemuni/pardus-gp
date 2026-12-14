@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GlobalProtect>
+	<PanMSAgent>
+		<DebugLevel>3</DebugLevel>
+	</PanMSAgent>
+	<Settings>
+		<ConfFromPortal>1</ConfFromPortal>
+		<LastUrl>ssl-vpn.example.org</LastUrl>
+		<HipCheckInterval>3600</HipCheckInterval>
+	</Settings>
+	<Settings\vpn.example.com>
+		<CachedConfigVersion>2</CachedConfigVersion>
+		<username/>
+	</Settings\vpn.example.com>
+	<Settings\portal.example.net>
+		<username>ayse</username>
+	</Settings\portal.example.net>
+	<Settings\ssl-vpn.example.org>
+		<username>ali</username>
+	</Settings\ssl-vpn.example.org>
+</GlobalProtect>

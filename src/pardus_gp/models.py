@@ -56,3 +56,19 @@ class CommandResult:
     def command(self) -> str:
         """Return the arguments as one string, e.g. ``"show --version"``."""
         return " ".join(self.args)
+
+
+@dataclass(frozen=True)
+class KnownPortal:
+    """A portal GlobalProtect remembers from earlier connections (read from its own files).
+
+    Attributes:
+        address: the portal, e.g. ``"vpn.example.com"``.
+        username: the username GlobalProtect remembered for it, if any.
+        is_last_used: True for the portal of the last connection.
+
+    """
+
+    address: str
+    username: str | None = None
+    is_last_used: bool = False

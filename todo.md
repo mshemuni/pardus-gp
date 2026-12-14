@@ -340,7 +340,9 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | `/opt/paloaltonetworks/globalprotect/pangps.xml` | system | admins may pre-deploy a portal here (none on the dev machine) |
 | `~/.GlobalProtect/PanPortalCfg_<hash>.dat` | user | encrypted per-portal config; not usable |
 
-- `GlobalProtect.known_portals() -> list[KnownPortal]` reads `pangpa.xml`; the GUI uses it for a portal dropdown.
+- `GlobalProtect.known_portals() -> tuple[KnownPortal, ...]` reads `pangpa.xml` (`<LastUrl>` + one
+  `<Settings\<portal>>` section each, with `<username>`); last-used portal first; never raises (a missing or
+  changed file gives `()`); the GUI uses it for a portal dropdown.
 - **Read-only:** we never write to GlobalProtect's files. `connect(portal)` accepts any address;
   GlobalProtect itself remembers new portals after a connect.
 - **Not valid XML:** element names like `<Settings\portal>` contain a backslash, so `xml.etree` rejects the file.
@@ -500,7 +502,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - [x] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`) — tested with stand-in
   programs (echo off, timeouts, process-group kill, answering time not counted)
   - [ ] verify against the real client (codes read from the tty or stdin; text after a wrong code)
-- [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
+- [x] M2 `known_portals()` reader for `pangpa.xml` — works on the UI build's file
+  - [ ] verify the CLI-only client writes the same file
 - [ ] M3 `pardus-gp` command-line tool
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
@@ -565,3 +568,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | M1 done: `SubprocessRunner`, `GlobalProtect.version()/check_version()/commands()/supports()/is_cli_build()`, errors, parser, real UI-build fixtures; rejected commands detected by text (exit code is always 0) | M1 |
 | 2026-12-14 | M2 (without real client): `PtyRunner`, `PromptPatterns` (per-command rules: `passcode` = certificate passphrase for `import-certificate`, MFA code for `connect`; strong MFA words before `password`), `Challenge`/`on_challenge`, auth classes, `connect()`, `import_certificate()`. A credential asked twice = rejected (`GPAuthError`); answers must be one line; portal/gateway must look like a host (no leading `-`); time spent answering does not count toward the timeout | Claude, during M2 |
 | 2026-12-14 | `Checker.is_number` is typed `TypeIs[int \| float]` so callers need no second `isinstance` | from user's review |
+| 2026-12-14 | `known_portals()` returns `KnownPortal(address, username, is_last_used)`, last-used first; read with regular expressions (file is not valid XML), read-only, fails soft to `()`; files over 1 MiB ignored; option-like names (leading `-`) skipped; test fixture is made-up, never a copy of a real file | Claude, during M2 |
