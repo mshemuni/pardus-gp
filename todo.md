@@ -70,7 +70,9 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
 - `show --status` → `GlobalProtect status: Disconnected` (fresh install) or `GlobalProtect status: OnDemand mode.`
   (after a connect and a disconnect); `status()` reads both as DISCONNECTED (#22). During a connect it shows
   the step: `Discovering network...` → CONNECTING (#29). `show --error` with nothing remembered prints
-  `No error.` → `last_error()` None (#28); `--details`/`--statistics` print `Key: value`
+  `No error.` → `last_error()` None (#28);
+  A connect stopped at a prompt (process ended) left the agent in `Discovering network...` until a
+  `disconnect`; `connect()` now disconnects itself after such a failure (#30); `--details`/`--statistics` print `Key: value`
   lines with empty values when disconnected. `show --error` keeps the last error, even after the attempt
   ended and already on a fresh install (`Invalid portal address…`); it is history, not state (#14).
 - `connect` to an untrusted portal asks `Do you want to continue(y/n)?` after a multi-line warning; the CLI
@@ -711,3 +713,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | CLI uses short verbs of its own (`status`, `connect`, `portals`, …), not `globalprotect`'s names; password by hidden prompt or `--password-stdin`, never argv; M3 split into issues #23–#27 | from user (#23) |
 | 2026-12-14 | `pardus-gp` built (#23): `output.py` with `format_result()` (text or JSON, `"schema": 1`, `"type"` key per result), `cli.py`, `python -m pardus_gp`; questions on `/dev/tty` through the file descriptor; usage errors in JSON too with `-m`; `Status` text shown in parentheses only when it says more than the English state name | Claude, during #23 |
 | 2026-12-14 | `show --error` `No error.` means no error (`last_error()` → None); connect steps in `show --status` (`Discovering network...`, and `Retrieving configuration...` as a guess) count as CONNECTING | #28, #29 |
+| 2026-12-14 | After a `connect()` that stops once the client started (`GPAuthError` family, `GPTimeout`, Ctrl-C), the library runs `disconnect` (best effort, no passcode asked, its failure only logged) and re-raises the original error; errors before the client starts skip it. Checked once on the VM (stopped at the username prompt, ended Disconnected); the OTP-stage case is covered by tests only | from user (#30) |
