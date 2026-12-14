@@ -40,3 +40,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the CLI-only build, `help` lines such as `connect  -- connect to server` no longer give every command
   the option `--`: the description after a lone `--` is ignored, so `supports("show", ["--status"])` is
   True there (#1).
+- On the CLI-only build, a rejected command (`Cannot parse command line.`) now raises
+  `GPCommandUnavailable` (with an empty `supported` list) instead of returning as a success (#2).

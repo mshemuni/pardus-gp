@@ -38,6 +38,7 @@ from pardus_gp.errors import (
     GPChallengeRequired,
     GPCommandFailed,
     GPCommandUnavailable,
+    GPParseError,
     GPUnsupportedVersion,
 )
 from pardus_gp.i18n import _
@@ -111,7 +112,12 @@ class GlobalProtect:
     def _check(result: CommandResult) -> CommandResult:
         """Return `result` if the command was accepted and succeeded; raise otherwise."""
         if is_unavailable(result.stdout):
-            raise GPCommandUnavailable(result.command, parse_commands(result.stdout))
+            # Only the UI build lists the accepted commands after its rejection (#2).
+            try:
+                supported = parse_commands(result.stdout)
+            except GPParseError:
+                supported = ()
+            raise GPCommandUnavailable(result.command, supported)
         if result.returncode != 0:
             raise GPCommandFailed(result.command, result.returncode, result.stdout + result.stderr)
         return result

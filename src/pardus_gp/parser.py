@@ -9,7 +9,7 @@ from pardus_gp.models import CommandSpec, Version
 from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
-    GP_UNAVAILABLE_MARKER,
+    GP_UNAVAILABLE_MARKERS,
     GP_VERSION_PATTERN,
 )
 
@@ -55,8 +55,12 @@ def parse_version(output: str) -> Version:
 
 
 def is_unavailable(output: str) -> bool:
-    """Return True if the client rejected the command (it prints the accepted ones instead)."""
-    return output.lstrip().startswith(GP_UNAVAILABLE_MARKER)
+    """Return True if the client rejected the command.
+
+    The UI build prints ``Cannot parse your input.`` and the accepted commands; the CLI-only build
+    prints only ``Cannot parse command line.`` (#2).
+    """
+    return output.lstrip().startswith(GP_UNAVAILABLE_MARKERS)
 
 
 def parse_command_line(line: str) -> CommandSpec:

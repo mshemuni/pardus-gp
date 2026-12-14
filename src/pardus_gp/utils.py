@@ -35,8 +35,9 @@ DEFAULT_TIMEOUT: Final = 30.0
 GP_VERSION_PATTERN: Final = re.compile(
     r"GlobalProtect:\s*(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:-(?P<build>\d+))?"
 )
-# A rejected command prints this, then the accepted commands, and still exits with code 0.
-GP_UNAVAILABLE_MARKER: Final = "Cannot parse your input."
+# A rejected command prints one of these and still exits with code 0. The UI build then lists the
+# accepted commands; the CLI-only build prints only its line (#2).
+GP_UNAVAILABLE_MARKERS: Final = ("Cannot parse your input.", "Cannot parse command line.")
 # One command per line in the help list, e.g. " launch-ui [--recover]".
 GP_COMMAND_LINE_PATTERN: Final = re.compile(r"^\s*[a-z][a-z-]*(?:\s|$)")
 # Per-user GlobalProtect agent settings: remembered portals and usernames (todo.md §11).

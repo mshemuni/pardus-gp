@@ -99,6 +99,14 @@ class TestIsUnavailable:
     def test_rejection(self) -> None:
         assert is_unavailable(fixture("show--status")) is True
 
+    def test_cli_build_rejection(self) -> None:
+        # The CLI-only build prints only "Cannot parse command line." for an unknown command (#2).
+        assert is_unavailable(clean_output(fixture("bogus", CLI_BUILD))) is True
+
+    @pytest.mark.parametrize("name", ["show--status", "show--version", "show--error", "disconnect"])
+    def test_cli_build_normal_output(self, name: str) -> None:
+        assert is_unavailable(clean_output(fixture(name, CLI_BUILD))) is False
+
     @pytest.mark.parametrize("name", ["show--version", "show"])
     def test_normal_output(self, name: str) -> None:
         assert is_unavailable(fixture(name)) is False

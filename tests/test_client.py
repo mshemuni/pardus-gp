@@ -88,6 +88,15 @@ class TestRun:
             "show",
         ]
 
+    def test_rejected_command_cli_build(self) -> None:
+        # The CLI-only build prints "Cannot parse command line." and no command list (#2).
+        rejection = clean_output(fixture("bogus", CLI_BUILD))
+        client = GlobalProtect(FakeRunner({"bogus": rejection}))
+        with pytest.raises(GPCommandUnavailable) as info:
+            client._run("bogus")
+        assert info.value.command == "bogus"
+        assert info.value.supported == ()
+
     def test_failed_command(self) -> None:
         result = CommandResult(("disconnect",), returncode=2, stdout="out\n", stderr="err\n")
         client = GlobalProtect(FakeRunner({"disconnect": result}))
