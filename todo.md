@@ -48,7 +48,7 @@
   `connect`, `disconnect`, `show --status` and `show --details` are **not available**. They exist
   only in the CLI-only package.
 - **Decision (2026-12-14): target the CLI-only GlobalProtect package.** The UI build must be
-  replaced by the CLI-only build on dev/target machines. The wrapper still detects the UI build
+  replaced by the CLI-only build on dev/target machines; pardus-gp replaces the official UI (§3). The wrapper still detects the UI build
   and raises `GPCommandUnavailable` with a clear message.
 - `globalprotect-openconnect` 2.5.1 (`gpclient`) is also installed. It is a possible alternative backend.
 - Possible status sources: `PanGPS.log`, `pan_gp_event.log`, `pangps.xml` in the install dir.
@@ -92,8 +92,14 @@
   (`{"error": {"code": "challenge_cancelled", "message": ...}}`) with a non-zero exit code.
 - **No autostart:** the tray app never starts at login by itself (no `~/.config/autostart` entry, no systemd
   user unit), and nothing auto-connects on start. Users start it from the app menu or `pardus-gp --gui`.
-- **Runs alongside the official GlobalProtect UI** (`PanGPUI` tray icon). We are a wrapper for the CLI and
-  never stop, hide or replace the official app; `launch_ui()` is only called when the user asks.
+- **Replaces the official GlobalProtect UI.** The UI build's CLI cannot connect (only `collect-log`,
+  `import-certificate`, `launch-ui`, `show --version`), and the UI and CLI-only builds are the same
+  `globalprotect` package, so they cannot both be installed. Users install the **CLI-only package**
+  (`./gp_install.sh --cli-only`); our tray app is then the only UI. On a UI build every frontend shows a clear
+  "the GlobalProtect UI build is installed; install the CLI-only package" error (`GPCommandUnavailable`
+  for connect/status); `version()`, `import_certificate()` and `known_portals()` still work.
+  We never uninstall or install packages ourselves. `launch_ui()` stays in the API only for clients that
+  offer `launch-ui`.
 
 **Non-functional**
 - Never use `shell=True`; arguments passed as a list
@@ -569,3 +575,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | M2 (without real client): `PtyRunner`, `PromptPatterns` (per-command rules: `passcode` = certificate passphrase for `import-certificate`, MFA code for `connect`; strong MFA words before `password`), `Challenge`/`on_challenge`, auth classes, `connect()`, `import_certificate()`. A credential asked twice = rejected (`GPAuthError`); answers must be one line; portal/gateway must look like a host (no leading `-`); time spent answering does not count toward the timeout | Claude, during M2 |
 | 2026-12-14 | `Checker.is_number` is typed `TypeIs[int \| float]` so callers need no second `isinstance` | from user's review |
 | 2026-12-14 | `known_portals()` returns `KnownPortal(address, username, is_last_used)`, last-used first; read with regular expressions (file is not valid XML), read-only, fails soft to `()`; files over 1 MiB ignored; option-like names (leading `-`) skipped; test fixture is made-up, never a copy of a real file | Claude, during M2 |
+| 2026-12-14 | Replaces the official UI instead of running alongside it: the UI build's CLI cannot connect and both builds are the same `globalprotect` package. Users install the CLI-only package (`./gp_install.sh --cli-only`); on a UI build frontends show a clear "install the CLI-only package" error. Replaces the 2026-12-14 "runs alongside" decision | from user |
