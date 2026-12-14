@@ -87,6 +87,41 @@ class TestConnect:
             client.connect("vpn.example.com", auth=UsernameAuth("ali", "wrong"))
         assert info.value.code == "auth_failed"
 
+    @pytest.mark.parametrize(
+        "header",
+        [
+            "vpn.example.com - Authentication Failed. Enter login credentials\n",  # same host
+            "",  # no host named: all prompts count as one host
+        ],
+    )
+    def test_rejected_by_the_same_host(self, header: str) -> None:
+        client = cli_client(
+            [
+                "vpn.example.com - Enter login credentials\nUsername(ali): ",
+                "Password: ",
+                header + "Username(ali): ",
+            ]
+        )
+        with pytest.raises(GPAuthError):
+            client.connect("vpn.example.com", auth=UsernameAuth("ali", "wrong"))
+        assert scripted(client).answers == ["ali", "wrong"]
+
+    def test_rejected_by_the_gateway(self) -> None:
+        # The gateway may ask once after the portal (#19), but not twice.
+        again = "gw.example.com - Authentication Failed. Enter login credentials\n"
+        client = cli_client(
+            [
+                "vpn.example.com - Enter login credentials\nUsername: ",
+                "Password: ",
+                "Discovering network...\n" + again + "Username(ali): ",
+                "Password: ",
+                again + "Username(ali): ",
+            ]
+        )
+        with pytest.raises(GPAuthError):
+            client.connect("vpn.example.com", auth=UsernameAuth("ali", "wrong"))
+        assert scripted(client).answers == ["ali", "wrong", "ali", "wrong"]
+
     def test_no_handler(self) -> None:
         client = cli_client(["Password: ", "OTP: "])
         with pytest.raises(GPChallengeRequired) as info:
@@ -239,9 +274,9 @@ class TestConnect:
             "gw.example.com - Authentication Failed. Enter login credentials"
         )
 
-    @pytest.mark.xfail(raises=GPAuthError, strict=True, reason="#19: gateway asks again")
     def test_real_login_first_connect(self) -> None:
-        # Recorded (terminal copy, #11): the gateway asks for the credentials again, then the OTP.
+        # Recorded (terminal copy, #11): the gateway asks for the credentials again, then the OTP;
+        # a second host asking is not a rejection (#19).
         steps, final = conversation(
             fixture("connect-login-terminal", CLI_BUILD),
             "Username(pardus):",

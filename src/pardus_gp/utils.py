@@ -124,6 +124,12 @@ GP_SET_FAILED_PATTERN: Final = re.compile(
 GP_SET_NOT_ALLOWED: Final = "Not allowed from portal"
 # `import-certificate` success text (from Palo Alto docs; verify on the CLI-only client, M2).
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
+# `connect` names who asks before its credential prompts: `<portal> - Enter login credentials`, or
+# `<gateway> - Authentication Failed. Enter login credentials` when the gateway asks again (#19).
+GP_LOGIN_HOST_PATTERN: Final = re.compile(
+    r"^[ \t]*(?P<host>\S+)[ \t]+-[ \t]+(?:.*?[ \t])?Enter login credentials[ \t]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 
 # ---------------------------------------------------------------- interactive commands (pty)
 

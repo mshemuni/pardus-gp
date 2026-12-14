@@ -275,6 +275,10 @@ class Authentication(ABC):
 - SAML needs Firefox on the machine (Palo Alto requirement for the CLI). The .deb `Recommends: firefox-esr`;
   the GUI shows "Complete the login in your browser" while waiting. Login timeout is configurable.
 - Passing it: `GlobalProtect(auth=...)` sets the default; `connect(portal, auth=None)` can override it per call.
+- A credential asked again counts as rejected (`GPAuthError`) only when the same host asks: `connect` names
+  the host before its prompts (`<host> - Enter login credentials`), and on a real portal the gateway asks for
+  username and password again after the portal (`<gateway> - Authentication Failed. Enter login credentials`)
+  and then succeeds (#19). With no host named, all prompts count as one host.
 - Secrets never leak: `__repr__` masks the password/passphrase; they never go into argv or logs.
 - **Saved passwords ("Remember password")** — stored in the system keyring, never in a file of ours:
   - Secret Service API via **libsecret** (`gi.repository.Secret`, Debian `gir1.2-secret-1`). Pardus ships GNOME
@@ -649,3 +653,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `show --error` is read by `last_error() -> str \| None` (replaces planned `errors()`): the last remembered error, never the current state; state comes only from `show --status`; frontends show it as "last error" and notify only when it changes; empty output = no error | #14 |
 | 2026-12-14 | `ssl_only() -> SslOnlySetting(enabled, changeable)` reads `show --ssl-only`; `set_config(*, ssl_only: bool)` runs `set-config --ssl-only yes\|no` (the binary's usage text, not the man page's toggle), reads the setting first and raises new `GPNotAllowed(GPError, PermissionError)`, code `not_allowed`, if the portal locks it. Syntax still to be verified on a portal that allows the change | #12 |
 | 2026-12-14 | `set-config --ssl-only yes\|no` verified on the VM: the man page's bare toggle is rejected with the usage text. A failed set prints `Set ssl-only is failed, error is <reason>` (exit 0); `set_config()` reads it (`Not allowed from portal.` → `GPNotAllowed`, others → `GPCommandFailed`) and no longer reads `show --ssl-only` first. Success output still unrecorded (no portal that allows the change) | #12 |
+| 2026-12-14 | A credential asked twice is rejected only when the same host asks: the host comes from the last `<host> - … Enter login credentials` line (`parser.find_login_host()`), so the gateway may ask once more after the portal; no host named = one host. Refines the M2 rule | #19 |

@@ -10,6 +10,7 @@ from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
     GP_ERROR_LINE_PATTERN,
+    GP_LOGIN_HOST_PATTERN,
     GP_NOT_CONNECTED_MARKERS,
     GP_SET_FAILED_PATTERN,
     GP_SSL_ONLY_LOCKED,
@@ -133,6 +134,17 @@ def find_not_connected(output: str) -> str | None:
     if not text.startswith(GP_NOT_CONNECTED_MARKERS):
         return None
     return text.splitlines()[0].strip()
+
+
+def find_login_host(output: str) -> str | None:
+    """Return the host that asks for login credentials in `output` (the last one), or None.
+
+    Before its credential prompts ``connect`` prints ``<portal> - Enter login credentials``, and
+    ``<gateway> - Authentication Failed. Enter login credentials``
+    when the gateway asks again (#19).
+    """
+    matches = GP_LOGIN_HOST_PATTERN.findall(clean_output(output))
+    return matches[-1] if matches else None
 
 
 def parse_command_line(line: str) -> CommandSpec:

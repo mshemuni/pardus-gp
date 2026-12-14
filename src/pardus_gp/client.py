@@ -51,6 +51,7 @@ from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, SslOnlySet
 from pardus_gp.parser import (
     clean_output,
     find_error,
+    find_login_host,
     find_not_connected,
     find_set_failure,
     find_usage_error,
@@ -352,8 +353,10 @@ class GlobalProtect:
 
         Who answers a prompt, in order:
 
-        1. `auth` (username, password, passphrase). If it is asked the same thing twice, the
-           first answer was rejected: `GPAuthError`.
+        1. `auth` (username, password, passphrase). If the same host asks the same thing twice,
+           the first answer was rejected: `GPAuthError`. The host is the one named in the last
+           ``<host> - … Enter login credentials`` line, so a gateway may ask again for what the
+           portal already asked (#19); with no such line, all prompts count as one host.
         2. ``y`` for a yes/no question, only if `auto_confirm` (the caller already asked for it).
         3. `on_challenge`, with a `Challenge` (MFA codes, security questions, unknown prompts).
 
@@ -365,20 +368,23 @@ class GlobalProtect:
             GPChallengeRequired: a question came but `on_challenge` is None.
             GPChallengeCancelled: `on_challenge` returned None, or the command stopped right after
                 a yes/no question.
-            GPAuthError: a credential was asked again (rejected).
+            GPAuthError: a credential was asked again by the same host (rejected).
             TypeError: `on_challenge` returned something other than a string.
             ValueError: an answer contains a line break.
 
         """
-        answered: set[PromptKind] = set()
+        answered: set[tuple[str | None, PromptKind]] = set()  # (asking host, prompt kind)
+        host: str | None = None  # who asks, from the last "<host> - … Enter login credentials"
         confirms: list[tuple[str, str]] = []  # yes/no questions asked and their answers
 
         def respond(prompt: Prompt) -> str:
+            nonlocal host
+            host = find_login_host(prompt.message) or host
             answer = auth.respond(prompt) if auth is not None else None
             if answer is not None:
-                if prompt.kind in answered:
+                if (host, prompt.kind) in answered:
                     raise GPAuthError()
-                answered.add(prompt.kind)
+                answered.add((host, prompt.kind))
             elif prompt.kind is PromptKind.CONFIRM and auto_confirm:
                 answer = CONFIRM_YES
             elif on_challenge is None:

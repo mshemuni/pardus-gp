@@ -9,6 +9,7 @@ from pardus_gp.models import CommandSpec, SslOnlySetting, Version
 from pardus_gp.parser import (
     clean_output,
     find_error,
+    find_login_host,
     find_not_connected,
     find_set_failure,
     find_usage_error,
@@ -268,3 +269,26 @@ class TestFindSetFailure:
     )
     def test_none(self, output: str) -> None:
         assert find_set_failure(output) is None
+
+
+@pytest.mark.parametrize(
+    ("output", "host"),
+    [
+        (
+            "Retrieving configuration...\nvpn.example.com - Enter login credentials",
+            "vpn.example.com",
+        ),
+        (
+            "vpn.example.com - Enter login credentials\nDiscovering network...\n"
+            "gw.example.com - Authentication Failed. Enter login credentials\n",
+            "gw.example.com",
+        ),
+        ("\r" + " " * 71 + "\rgw.example.com - Enter login credentials", "gw.example.com"),
+        ("", None),
+        ("Discovering network...", None),
+        ("Enter login credentials", None),
+        ("vpn.example.com - Enter login credentials now", None),
+    ],
+)
+def test_find_login_host(output: str, host: str | None) -> None:
+    assert find_login_host(output) == host

@@ -76,3 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `disconnect` with nothing connected (`Configuration was not downloaded, cannot be disconnected.`, exit
   code 0) no longer counts as a success: it raises `GPNotConnected`, which callers that only want the tunnel
   down can catch (#17).
+- `GlobalProtect.connect()` no longer fails a login where the gateway asks for username and password again
+  after the portal (`<gateway> - Authentication Failed. Enter login credentials`), as a real portal does
+  before its OTP: a credential asked again is a rejection (`GPAuthError`) only when the same host asks. The
+  host is read from the client's `<host> - … Enter login credentials` line (`parser.find_login_host()`) (#19).
