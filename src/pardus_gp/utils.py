@@ -144,13 +144,17 @@ PROMPT_SHAPE_PATTERN: Final = re.compile(r"[:?]\s*$")
 # Prompt rules, first match wins: (prompt kind name, case-insensitive regex on the prompt line).
 # The words differ per command: "passcode" is the certificate passphrase for import-certificate,
 # but a one-time code during connect.
+# Portals ask in their own language (#20): the connect rules know English and Turkish words. Turkish
+# words take suffixes ("Şifreniz", "Kodunu"), so they are matched as word starts; ASCII spellings
+# ("Kullanici adi", "Sifre") are accepted too. Only "OTP Kodunu Giriniz:" is recorded so far (#11).
 CONNECT_PROMPT_RULES: Final = (
     ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
     # Strong MFA words first, so "One-time password:" is a challenge, not the login password.
     ("CHALLENGE", r"\b(otp|one[- ]time|challenge|token|passcode|sms|verification)\b"),
-    ("PASSWORD", r"\bpassword\b"),
-    ("USERNAME", r"\buser\s*name\b|\buser\b|\blogin\b"),
-    ("CHALLENGE", r"\b(code|pin|response)\b"),
+    ("CHALLENGE", r"\btek\s+kullan[ıi]ml[ıi]k|\bdo[ğg]rulama"),
+    ("PASSWORD", r"\bpassword\b|\bparola|\b[şs]ifre"),
+    ("USERNAME", r"\buser\s*name\b|\buser\b|\blogin\b|\bkullan[ıi]c[ıi]"),
+    ("CHALLENGE", r"\b(code|pin|response)\b|\bkod"),
 )
 CERTIFICATE_PROMPT_RULES: Final = (
     ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
@@ -164,7 +168,9 @@ DISCONNECT_PROMPT_RULES: Final = (
     ("PASSPHRASE", r"\bpass\s*code\b"),
 )
 # A challenge mentioning these words is an SMS code; other challenges are authenticator codes.
-SMS_CHALLENGE_PATTERN: Final = re.compile(r"\bsms\b|text message|\bphone\b", re.IGNORECASE)
+SMS_CHALLENGE_PATTERN: Final = re.compile(
+    r"\bsms\b|text message|\bphone\b|k[ıi]sa\s+mesaj|\btelefon", re.IGNORECASE
+)
 CONFIRM_YES: Final = "y"
 CONFIRM_NO: Final = "n"
 # Host name, IPv4 or [IPv6] address, optional :port. Must not start with "-".

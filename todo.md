@@ -308,6 +308,10 @@ The prompt text varies (`OTP:`, `Challenge:`, …) and the CLI waits for input. 
 - A prompt = output stalls ending in something like `...:` while the process is still running.
 - Classify by a **configurable** regex list: username / password / passphrase / challenge
   (`otp`, `challenge`, `token`, `code`, `sms`, …) / confirm (`(y/n)?`).
+- Portals ask in their own language (a real portal: `OTP Kodunu Giriniz:`, #11). The default `connect` rules
+  know **English and Turkish** words (`kullanıcı adı`, `parola`/`şifre`, `tek kullanımlık`, `doğrulama`,
+  `kod`), matched as word starts because of Turkish suffixes, ASCII spellings too (#20). Other languages
+  fall back to an unknown prompt, which still reaches the person as a challenge.
 - **Unknown prompt → treated as a challenge** (shown to the user), never a hard failure: text differs per portal/version.
 
 **API**
@@ -458,7 +462,8 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   into `pardus_gp/locale/` for the wheel, into `/usr/share/locale/<lang>/LC_MESSAGES/` for the .deb.
   Tools: `xgettext` / `msgfmt` (GNU gettext, already on Pardus); no Babel.
 - **Turkish casing:** never use `.lower()`/`.upper()` on user-facing text for matching (dotted/dotless i:
-  `I`→`ı`, `i`→`İ`). Prompt matching uses `re.IGNORECASE` on the CLI's own (ASCII) output only.
+  `I`→`ı`, `i`→`İ`). Prompt matching uses `re.IGNORECASE`, which matches `I`/`ı` and `İ`/`i` both ways, so
+  Turkish prompt words match in any case (`KULLANICI ADI:`); the rules also spell `ı` as `[ıi]` (#20).
 - **Adding a language later** = add `po/<lang>.po`; no code changes.
 
 ### 13. Appearance (dark / light mode)
@@ -654,3 +659,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `ssl_only() -> SslOnlySetting(enabled, changeable)` reads `show --ssl-only`; `set_config(*, ssl_only: bool)` runs `set-config --ssl-only yes\|no` (the binary's usage text, not the man page's toggle), reads the setting first and raises new `GPNotAllowed(GPError, PermissionError)`, code `not_allowed`, if the portal locks it. Syntax still to be verified on a portal that allows the change | #12 |
 | 2026-12-14 | `set-config --ssl-only yes\|no` verified on the VM: the man page's bare toggle is rejected with the usage text. A failed set prints `Set ssl-only is failed, error is <reason>` (exit 0); `set_config()` reads it (`Not allowed from portal.` → `GPNotAllowed`, others → `GPCommandFailed`) and no longer reads `show --ssl-only` first. Success output still unrecorded (no portal that allows the change) | #12 |
 | 2026-12-14 | A credential asked twice is rejected only when the same host asks: the host comes from the last `<host> - … Enter login credentials` line (`parser.find_login_host()`), so the gateway may ask once more after the portal; no host named = one host. Refines the M2 rule | #19 |
+| 2026-12-14 | Prompts in the portal's language: the default `connect` prompt rules gain Turkish words (username, password, one-time/verification, code; SMS hints `telefon`, `kısa mesaj`); no `prompt_rules=` argument for now. Only `OTP Kodunu Giriniz:` is recorded; the other Turkish texts are guesses | #20 (user chose Turkish words only) |

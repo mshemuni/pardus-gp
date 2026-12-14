@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`Set ssl-only is failed, error is  Not allowed from portal.`, exit code 0) is detected: a portal that
   locks the setting raises the new `GPNotAllowed` (a `PermissionError`, code `not_allowed`), other reasons
   `GPCommandFailed`. The success output is not recorded yet (#12).
+- `connect()` recognizes Turkish prompts, since portals ask in their own language (a real portal asks
+  `OTP Kodunu Giriniz:`): `Kullanıcı adı:` is a username, `Parola:`/`Şifre:` a password, `Tek kullanımlık
+  şifre:`, `Doğrulama kodu:` and other `kod…` prompts are challenges, and `telefon` or `kısa mesaj` in the
+  message makes a challenge an SMS code. Before, such prompts were unknown, so a Turkish password prompt went
+  to `on_challenge` instead of the login (#20).
 
 ### Fixed
 

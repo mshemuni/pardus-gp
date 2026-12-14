@@ -31,6 +31,20 @@ from pardus_gp.challenge import (
         ("Do you want to continue(y/n)?", PromptKind.CONFIRM),
         ("Trust this certificate [y/n]:", PromptKind.CONFIRM),
         ("Something else?", PromptKind.UNKNOWN),
+        # Turkish (#20); only the OTP prompt is recorded on a real portal (#11).
+        ("OTP Kodunu Giriniz:", PromptKind.CHALLENGE),
+        ("Kullanıcı adı:", PromptKind.USERNAME),
+        ("KULLANICI ADI:", PromptKind.USERNAME),
+        ("Kullanici adi:", PromptKind.USERNAME),
+        ("Parola:", PromptKind.PASSWORD),
+        ("Şifrenizi giriniz:", PromptKind.PASSWORD),
+        ("Sifre:", PromptKind.PASSWORD),
+        ("Kullanıcı şifresi:", PromptKind.PASSWORD),
+        ("Tek kullanımlık şifre:", PromptKind.CHALLENGE),
+        ("Doğrulama kodu:", PromptKind.CHALLENGE),
+        ("DOĞRULAMA KODU:", PromptKind.CHALLENGE),
+        ("Kodu giriniz:", PromptKind.CHALLENGE),
+        ("Devam edilsin mi?", PromptKind.UNKNOWN),
     ],
 )
 def test_connect_prompts(line: str, kind: PromptKind) -> None:
@@ -99,6 +113,13 @@ class TestChallengeFromPrompt:
         assert Challenge.from_prompt(prompt) == Challenge(
             ChallengeKind.SMS, "Challenge:", "Code sent by SMS to +90***12"
         )
+
+    @pytest.mark.parametrize(
+        "message", ["Kodunuz +90***12 numaralı telefona gönderildi", "Kısa mesaj ile gelen kod"]
+    )
+    def test_sms_turkish(self, message: str) -> None:
+        prompt = Prompt(PromptKind.CHALLENGE, "Doğrulama kodu:", message)
+        assert Challenge.from_prompt(prompt).kind is ChallengeKind.SMS
 
     def test_otp(self) -> None:
         prompt = Prompt(PromptKind.CHALLENGE, "OTP:", "Open your authenticator app")
