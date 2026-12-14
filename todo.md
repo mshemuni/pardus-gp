@@ -697,6 +697,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] keyring: `--remember`, `forget` (#26)
   - [x] remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
+  - [ ] `StatusWatcher` in the library (#36)
+  - [ ] main screen: `--tui`, live status, connect/disconnect, login and MFA modals, remember password (#37)
+  - [ ] advanced screen: the remaining commands (#38)
+  - [ ] settings screen, theme, notifications (#39)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
@@ -783,3 +787,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Saved passwords (#26): libsecret without unlock prompts (locked/missing keyring = unavailable, ask every time); rejected saved password → ask again, retry once, offer to save; `forget [PORTAL] [-u USER]` instead of `forget --portal X`; `remove-user` also clears ours for the last-used portal | Claude, during #26 |
 | 2026-12-14 | The remaining §10 commands (#27): one method each; `rediscover_network()` refuses unless connected (it never ends while disconnected); `set_preferred_gateway()` always passes `--name`; `report-issue` not wrapped (#32); outputs while connected to be recorded (#34). CLI names: `details`, `statistics`, `host-state`, `notifications`, `welcome-page`, `gateways`, `prefer-gateway`, `rediscover`, `resubmit-hip`, `collect-log`, `client-log`, `dirs` | from user (#27: which commands may run on the VM; leave `report-issue` out), Claude |
 | 2026-12-14 | #27 commands checked while connected (#34): `show --details`/`--statistics`/`--manual-gateway`, `--notification`/`--welcome-page` and `rediscover-network` match the parsers, no code change; fixtures and docs record it. `set-preferred-gateway` success, `set-log` output and the Preferred-column mark stay unrecorded | from user (connected output in #34), Claude |
+| 2026-12-14 | M4 split into issues #36 (`StatusWatcher`, library) → #37 (main screen) → #38 (advanced screen) → #39 (settings); TUI checked on the VM with Debian's `python3-textual` 2.1.2 over ssh, no real connects (fakes and `Pilot` for those) | from user |
