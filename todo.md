@@ -162,8 +162,9 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - GUI must not block the main loop: CLI calls run in a worker thread, results go back via `GLib.idle_add`.
 - Available on the dev machine (Pardus 23 / Debian 12): GTK 3.24, GTK 4.8, libadwaita 1.2,
   Ayatana AppIndicator (GTK3 only), system `python3-gi` 3.42 for the system Python.
-- Note: the project `.venv` uses pyenv Python 3.14 without system site-packages, so it cannot import the
-  system `python3-gi`. See Open questions.
+- **GUI environment:** GUI development and .deb testing happen in a **Pardus (Debian 13) VM**, using the system
+  Python 3.13 + `python3-gi` (same as the .deb). The dev machine's `.venv` (pyenv Python 3.14, no system
+  site-packages, cannot import `python3-gi`) is for core + CLI work only. No pip-built PyGObject.
 
 ### 11. Testing
 - Unit tests: parser on captured output fixtures; client with `FakeRunner`
@@ -177,16 +178,13 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` (verify prompts against the real client)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
+- [ ] M4 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M4 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
 - [ ] M5 Packaging: PyPI package and .deb for Pardus (Debian 13)
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Python environment for the GUI: install PyGObject from pip into the venv (needs build deps; newer PyGObject needs
-      girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python + `python3-gi`? (2026-12-14)
-      Note: the dev machine is Debian 12 (Python 3.11 < 3.13), so system Python can't run the project here;
-      a Debian 13 VM/container may be needed for .deb and GUI testing.
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -205,3 +203,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | License SPDX id: `GPL-3.0-or-later` | from user |
 | 2026-12-14 | Purpose: a working replacement for the broken official GlobalProtect UI on Pardus; not a graduation project, no external deadlines | from user |
 | 2026-12-14 | Auth scope: support every method the `globalprotect` CLI supports; adds `SAMLAuth` (browser login via Firefox) | from user |
+| 2026-12-14 | GUI dev environment: Pardus (Debian 13) VM with system Python 3.13 + `python3-gi`; `.venv` on the dev machine for core/CLI only | from user; VM to be created later |
