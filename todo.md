@@ -101,6 +101,7 @@ src/pardus_gp/
     challenge.py  # Challenge, ChallengeKind, ChallengeHandler, prompt patterns
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     settings.py   # our own user settings (language, …)
+    keyring.py    # saved passwords via libsecret (optional; imported lazily)
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command (also dispatches --tui / --gui)
     tui/          # Textual full-screen terminal app; the core package never imports it
@@ -178,6 +179,19 @@ class Authentication(ABC):
   the GUI shows "Complete the login in your browser" while waiting. Login timeout is configurable.
 - Passing it: `GlobalProtect(auth=...)` sets the default; `connect(portal, auth=None)` can override it per call.
 - Secrets never leak: `__repr__` masks the password/passphrase; they never go into argv or logs.
+- **Saved passwords ("Remember password")** — stored in the system keyring, never in a file of ours:
+  - Secret Service API via **libsecret** (`gi.repository.Secret`, Debian `gir1.2-secret-1`). Pardus ships GNOME
+    or XFCE (never KDE); both use **GNOME Keyring** as the Secret Service provider. Reuses PyGObject, which the GUI
+    needs anyway; the core library stays dependency-free (`keyring.py` is imported only when used).
+  - Schema `org.pardus.gp.Password`, attributes `portal` + `username`; label "Pardus GP Client: <user>@<portal>".
+  - Stored: login passwords and certificate passphrases. **Never stored:** MFA/OTP codes.
+  - Opt-in: "Remember password" checkbox in the login dialog/screen, off by default; CLI `--remember`.
+    "Forget saved password" in GUI/TUI settings and CLI `pardus-gp forget --portal X`.
+  - If a saved password is rejected (`GPAuthError`), ask again and offer to update it.
+  - No Secret Service (SSH session, no keyring daemon) or locked and unlock refused → don't offer
+    "Remember", ask every time; never fall back to plaintext.
+  - `remove_user()` also offers to forget our saved passwords for that portal.
+  - Note: the dev machine runs KDE; test keyring behaviour with GNOME Keyring (installed) or in the VM.
 - Lives in `src/pardus_gp/auth.py`.
 - To verify against the real CLI-only client (M2): exact prompt texts, the name of the `--username` option,
   how `import-certificate` asks for the passphrase, and how `connect` behaves during a SAML browser login.
@@ -342,9 +356,11 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
   3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
 - **Distribution: pip and .deb.**
-  - pip: `pip install pardus-gp` (core), `pardus-gp[tui]` (adds Textual), `pardus-gp[gui]` (adds PyGObject).
+  - pip: `pip install pardus-gp` (core), `pardus-gp[tui]` (adds Textual), `pardus-gp[gui]` (adds PyGObject),
+    `pardus-gp[keyring]` (adds PyGObject for libsecret; system `gir1.2-secret-1` needed).
   - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
-    `gir1.2-ayatanaappindicator3-0.1`, `python3-textual`; no bundled interpreter, no pip-built PyGObject.
+    `gir1.2-ayatanaappindicator3-0.1`, `python3-textual`, `gir1.2-secret-1`;
+    Recommends `gnome-keyring`; no bundled interpreter, no pip-built PyGObject.
 - **Dependency versions: no loose dependencies.**
   - Core library: no third-party dependencies at all.
   - pip extras and dev tools: **exact pins** (`==`), e.g. `pardus-gp[tui]` → `textual==X.Y.Z`,
@@ -404,8 +420,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 
 - [ ] Status-change detection for notifications: poll `show --status` every N seconds, or watch GlobalProtect's
       log/event files (`pan_gp_event.log`)? (2026-12-14)
-- [ ] Saved passwords: offer "Remember password" via the system keyring (Secret Service: GNOME Keyring / KWallet;
-      new dependency), or never store passwords? (2026-12-14)
 - [ ] Autostart: start the tray app at login? Auto-connect to the last portal on start? (2026-12-14)
 - [ ] CLI `--json` machine-readable output? (2026-12-14)
 - [ ] API: sync only (frontends use threads), or also an `asyncio` API? (2026-12-14)
@@ -448,3 +462,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Notifications on state changes (GUI desktop notifications, TUI toasts; translated; can be turned off) | from user; mechanism proposed by Claude |
 | 2026-12-14 | Run alongside the official GlobalProtect UI; never stop/hide/replace it | from user |
 | 2026-12-14 | Minimum GlobalProtect client 6.2.8 (tested 6.2.8-1057); older → `GPUnsupportedVersion` | from user (installed version); new exception by Claude |
+| 2026-12-14 | Save passwords in the system keyring (Secret Service via libsecret / GNOME Keyring; Pardus ships GNOME or XFCE, never KDE); opt-in, never plaintext, MFA codes never stored | from user (keyring); libsecret + details proposed by Claude |
