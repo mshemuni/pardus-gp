@@ -5,7 +5,7 @@
 ### 1. Goal & scope
 - Wrap the Palo Alto GlobalProtect Linux CLI (`/usr/bin/globalprotect`) in a typed Python API,
   plus our own command-line tool (`pardus-gp`).
-- Phase 2: a desktop GUI built on the same API.
+- Phase 2: a desktop GUI built on the same API, using **GTK** (PyGObject).
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
 
 ### 2. Environment (observed on the dev machine, 2026-12-14)
@@ -50,7 +50,7 @@ parser    CLI text output → dataclasses
   ↓
 client    GlobalProtect class (public API)
   ↓
-frontends pardus-gp CLI (argparse) now · GUI later
+frontends pardus-gp CLI (argparse) now · GTK GUI later
 ```
 - A `Backend` Protocol sits between client and runner, so an openconnect backend can be added later.
 - The runner is injectable, so tests use a `FakeRunner`.
@@ -68,6 +68,7 @@ src/pardus_gp/
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command
+    gui/          # GTK app (phase 2); the core package never imports it
 tests/
     fixtures/     # captured CLI outputs
 ```
@@ -136,7 +137,12 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 ### 10. Tech stack
 - Python ≥ 3.11 (developed on 3.14); core uses only the standard library
 - pytest for tests, ruff for linting/formatting
-- GUI toolkit: TBD (see Open questions)
+- GUI toolkit: **GTK** via PyGObject (`gi`). The core stays GTK-free; GTK is an optional extra (`pardus-gp[gui]`).
+- GUI must not block the main loop: CLI calls run in a worker thread, results go back via `GLib.idle_add`.
+- Available on the dev machine (Pardus 23 / Debian 12): GTK 3.24, GTK 4.8, libadwaita 1.2,
+  Ayatana AppIndicator (GTK3 only), system `python3-gi` 3.42 for the system Python.
+- Note: the project `.venv` uses pyenv Python 3.14 without system site-packages, so it cannot import the
+  system `python3-gi`. See Open questions.
 
 ### 11. Testing
 - Unit tests: parser on captured output fixtures; client with `FakeRunner`
@@ -150,14 +156,16 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth` (verify prompts against the real client)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
-- [ ] M4 GUI
+- [ ] M4 GTK GUI
 - [ ] M5 Packaging (.deb for Pardus)
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
 - [ ] SAML: does our portal use it, and how does the CLI-only client handle the browser login? Add `SAMLAuth`? (2026-12-14)
-- [ ] GUI toolkit: GTK4/libadwaita (Pardus-native), Qt (PySide6), or tray-only? (2026-12-14)
+- [ ] GTK 3 or GTK 4 (+ libadwaita)? A tray icon needs AppIndicator, which only works with GTK 3. Do we need a tray icon? (2026-12-14)
+- [ ] Python environment for the GUI: install PyGObject from pip into the venv (needs build deps; newer PyGObject needs
+      girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python 3.11 + `python3-gi`? (2026-12-14)
 - [ ] Minimum supported Python version? (2026-12-14)
 - [ ] Distribution: pip, .deb, or both? License? (2026-12-14)
 - [ ] Is this a graduation project? Deadlines or required deliverables? (2026-12-14)
@@ -172,3 +180,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Backend: CLI-only GlobalProtect package (replaces the UI build); not log parsing, not openconnect | from user |
 | 2026-12-14 | Auth: `Authentication` base class with `UsernameAuth` and `CertificateAuth`; passed to `GlobalProtect` (default) and overridable in `connect()` | from user; SAML deferred to Open questions |
 | 2026-12-14 | Portals: no own config file; read GlobalProtect's `~/.GlobalProtect/pangpa.xml` read-only (tolerant parser, fail soft) | from user |
+| 2026-12-14 | GUI toolkit: GTK (PyGObject), not Qt; core stays GTK-free, GUI is an optional extra | from user; GTK version and GUI Python env moved to Open questions |
