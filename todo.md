@@ -9,7 +9,8 @@
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
 
 ### 2. Environment (observed on the dev machine, 2026-12-14)
-- OS: Pardus GNU/Linux 23.5 (yirmiuc). Dev Python: 3.14.2 (`.venv`).
+- **Target OS: Pardus based on Debian 13 (trixie)**, system Python 3.13.
+- Dev machine OS: Pardus GNU/Linux 23.5 (yirmiuc, Debian 12, system Python 3.11). Dev Python: 3.14.2 (`.venv`).
 - GlobalProtect package `globalprotect` 6.2.8-1057, installed in `/opt/paloaltonetworks/globalprotect/`.
 - Services: `gpd.service` (PanGPS, system daemon) and `gpa.service` (PanGPA, user agent), both running.
 - **The installed package is the UI build.** `globalprotect help` only offers:
@@ -135,7 +136,12 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   `--portal` reuse `LastUrl`?
 
 ### 10. Tech stack
-- Python ≥ 3.11 (developed on 3.14); core uses only the standard library
+- **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
+  3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
+- **Distribution: pip and .deb.**
+  - pip: `pip install pardus-gp` (core), `pardus-gp[gui]` (adds PyGObject).
+  - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
+    `gir1.2-ayatanaappindicator3-0.1`; no bundled interpreter, no pip-built PyGObject.
 - pytest for tests, ruff for linting/formatting
 - GUI toolkit: **GTK 3** via PyGObject (`gi`), tray icon via **Ayatana AppIndicator**
   (`gi.require_version('Gtk', '3.0')`, `AyatanaAppIndicator3` 0.1). GTK 4 is not used: it has no tray support.
@@ -161,16 +167,17 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
 - [ ] M4 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
-- [ ] M5 Packaging (.deb for Pardus)
+- [ ] M5 Packaging: PyPI package and .deb for Pardus (Debian 13)
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
 - [ ] SAML: does our portal use it, and how does the CLI-only client handle the browser login? Add `SAMLAuth`? (2026-12-14)
 - [ ] Python environment for the GUI: install PyGObject from pip into the venv (needs build deps; newer PyGObject needs
-      girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python 3.11 + `python3-gi`? (2026-12-14)
-- [ ] Minimum supported Python version? (2026-12-14)
-- [ ] Distribution: pip, .deb, or both? License? (2026-12-14)
+      girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python + `python3-gi`? (2026-12-14)
+      Note: the dev machine is Debian 12 (Python 3.11 < 3.13), so system Python can't run the project here;
+      a Debian 13 VM/container may be needed for .deb and GUI testing.
+- [ ] License? (2026-12-14)
 - [ ] Is this a graduation project? Deadlines or required deliverables? (2026-12-14)
 
 ## Change
@@ -185,3 +192,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Portals: no own config file; read GlobalProtect's `~/.GlobalProtect/pangpa.xml` read-only (tolerant parser, fail soft) | from user |
 | 2026-12-14 | GUI toolkit: GTK (PyGObject), not Qt; core stays GTK-free, GUI is an optional extra | from user; GTK version and GUI Python env moved to Open questions |
 | 2026-12-14 | GUI is a system tray app: GTK 3 + Ayatana AppIndicator (GTK 4 / libadwaita dropped, no tray support) | from user |
+| 2026-12-14 | Python ≥ 3.13 (Debian 13 system Python; tested on 3.13 and 3.14). Distribution: pip and .deb (.deb uses system `python3` + `python3-gi`) | from user; 3.14-only rejected because Debian 13 has no Python 3.14 |
