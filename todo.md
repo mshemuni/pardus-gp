@@ -450,14 +450,20 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - Manual integration test against the real client on the dev machine
 - **Hosting:** **GitHub is the main repo** (commits, issues, pull requests). **Bitbucket is a read-only mirror**,
   updated automatically from GitHub (push mirror on every push to `main` and tags).
-- **Now: tox, run locally.** `tox.ini` envs: `py313`, `py314` (tests), `lint` (ruff), `i18n` (`.pot` up to date,
-  `tr.po` complete). `tox` itself is a dev dependency, pinned exactly (§14). Python 3.13 and 3.14 come from pyenv.
+- **Now: tox, run locally.** `tox.ini` envs: `py313`, `py314` (tests + coverage), `lint` (ruff), `type` (mypy),
+  `i18n` (`.pot` up to date, `tr.po` complete). `tox` itself is a dev dependency, pinned exactly (§14). Python 3.13 and 3.14 come from pyenv.
+- **Type checking: mypy, `strict = true`** from day one, for all code. GTK: `pygobject-stubs` (pinned); if the stubs
+  cause trouble, `ignore_missing_imports` for `gi` only.
+- **Coverage: ≥ 90 % branch coverage** (`pytest-cov`, `--cov-branch --cov-fail-under=90`) for the core library, CLI
+  and TUI (TUI tested headless with Textual's `Pilot`).
+  GUI: GTK window code is **excluded from the gate**; the GUI keeps windows thin and puts all decisions in
+  plain Python view-model classes (no GTK imports), which *are* counted. GTK windows get a manual test checklist.
 - **Later: GitHub Actions** (main repo only) running the same tox envs, plus a .deb build check in a Debian 13
   container. Bitbucket runs no CI.
 
 ### 16. Milestones
 - [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text, gettext setup + `po/`)
-- [ ] M0 `tox.ini` (py313, py314, lint, i18n), run locally
+- [ ] M0 `tox.ini` (py313, py314, lint, type, i18n), run locally
 - [ ] M0 GitHub repo + Bitbucket mirror
 - [ ] Later: GitHub Actions running the tox envs
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
@@ -477,7 +483,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Code quality: strict type checking (mypy/pyright)? Minimum test coverage? (2026-12-14)
 - [ ] Releases: SemVer + CHANGELOG? (2026-12-14)
 - [ ] Docs: README/docs in English only or English + Turkish? Generated API docs (Sphinx)? (2026-12-14)
 
@@ -524,3 +529,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Logging to the systemd journal via stdlib `SysLogHandler` (ident `pardus-gp`); no own log file; level setting; secrets never logged; library adds no handlers | from user (journal); design proposed by Claude |
 | 2026-12-14 | Hosting: GitHub main repo, Bitbucket read-only mirror. CI: GitHub Actions only, Python 3.13 + 3.14 | from user |
 | 2026-12-14 | Tests run with tox locally for now (py313, py314, lint, i18n); GitHub Actions added later | from user; replaces "CI: GitHub Actions" for now |
+| 2026-12-14 | Code quality: mypy strict; ≥ 90 % branch coverage for core, CLI, TUI; GTK window code excluded (logic in counted view models) | from user (mypy, 90 %); scope proposed by Claude |
