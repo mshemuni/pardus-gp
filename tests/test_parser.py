@@ -3,10 +3,11 @@
 
 import pytest
 
-from fakes import fixture
+from fakes import CLI_BUILD, fixture
 from pardus_gp.errors import GPParseError
 from pardus_gp.models import CommandSpec, Version
 from pardus_gp.parser import (
+    clean_output,
     is_unavailable,
     parse_command_line,
     parse_commands,
@@ -14,11 +15,47 @@ from pardus_gp.parser import (
 )
 
 
+class TestCleanOutput:
+    def test_spinner_clear(self) -> None:
+        # Recorded bytes: "\r" + 71 spaces + "\r" before the text (#4).
+        raw = fixture("show--status", CLI_BUILD)
+        assert raw.startswith("\r" + " " * 71 + "\r")
+        assert clean_output(raw) == "GlobalProtect status: Disconnected\n"
+
+    def test_connect_transcript(self) -> None:
+        cleaned = clean_output(fixture("connect-untrusted-no", CLI_BUILD))
+        assert "\r" not in cleaned
+        assert cleaned.startswith("Retrieving configuration...\n\nThere is a problem")
+        assert cleaned.endswith("Do you want to continue(y/n)?n\n")
+
+    @pytest.mark.parametrize(
+        ("raw", "shown"),
+        [
+            ("", ""),
+            ("plain  \ntext\n", "plain  \ntext\n"),  # no "\r": unchanged, blanks kept
+            ("a\r\nb\r\n", "a\nb\n"),
+            ("old text\rnew", "new text"),  # overwrites only what is written
+            ("10%\r50%\r100%\n", "100%\n"),
+            ("done\r", "done"),
+            ("\r  \r\none\r\r\n", "\none\n"),
+        ],
+    )
+    def test_overwrites(self, raw: str, shown: str) -> None:
+        assert clean_output(raw) == shown
+
+    @pytest.mark.parametrize("name", ["show--status", "show--details", "show--version"])
+    def test_fixtures_have_no_carriage_return_left(self, name: str) -> None:
+        assert "\r" not in clean_output(fixture(name, CLI_BUILD))
+
+
 class TestParseVersion:
     def test_real_output(self) -> None:
         version = parse_version(fixture("show--version"))
         assert version == Version(6, 2, 8, 1057)
         assert version.raw == "6.2.8-1057"
+
+    def test_cli_build_version_after_cleaning(self) -> None:
+        assert parse_version(clean_output(fixture("show--version", CLI_BUILD))).raw == "6.2.8-1057"
 
     def test_without_build(self) -> None:
         assert parse_version("GlobalProtect: 6.3.0\n") == Version(6, 3, 0, 0)

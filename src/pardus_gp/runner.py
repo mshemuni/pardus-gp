@@ -29,6 +29,7 @@ from pardus_gp.challenge import PromptPatterns, Responder
 from pardus_gp.errors import GPNotInstalled, GPTimeout
 from pardus_gp.i18n import _
 from pardus_gp.models import CommandResult
+from pardus_gp.parser import clean_output
 from pardus_gp.utils import (
     GP_BINARY_NAME,
     GP_BINARY_PATH,
@@ -147,9 +148,6 @@ class SubprocessRunner:
                 argv,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
                 timeout=timeout,
                 check=False,
             )
@@ -166,8 +164,8 @@ class SubprocessRunner:
         return CommandResult(
             args=tuple(args),
             returncode=completed.returncode,
-            stdout=completed.stdout,
-            stderr=completed.stderr,
+            stdout=_decode(completed.stdout),
+            stderr=_decode(completed.stderr),
             duration=duration,
         )
 
@@ -286,7 +284,15 @@ class PtyRunner(SubprocessRunner):
             process.wait(timeout=remaining)
         except subprocess.TimeoutExpired as error:
             raise GPTimeout(command, timeout) from error
-        return "".join(transcript)
+        return clean_output("".join(transcript))
+
+
+def _decode(data: bytes) -> str:
+    r"""Decode CLI output as UTF-8 and remove carriage-return overwrites (see `clean_output`).
+
+    Decoded here rather than with ``text=True``, which would turn every ``\r`` into a new line.
+    """
+    return clean_output(data.decode("utf-8", errors="replace"))
 
 
 def _quiet_terminal(fd: int) -> None:

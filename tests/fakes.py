@@ -9,11 +9,12 @@ from pardus_gp.models import CommandResult
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 UI_BUILD = FIXTURES / "ui-6.2.8-1057"
+CLI_BUILD = FIXTURES / "cli-6.2.8-1057"
 
 
 def fixture(name: str, build: Path = UI_BUILD) -> str:
     """Return the recorded output `name` (e.g. ``"show--version"``)."""
-    return (build / f"{name}.txt").read_text(encoding="utf-8")
+    return (build / f"{name}.txt").read_bytes().decode("utf-8")  # keep "\r" as recorded
 
 
 class FakeRunner:

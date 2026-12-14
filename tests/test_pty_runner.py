@@ -76,6 +76,15 @@ def test_non_prompt_pause_is_not_answered(tmp_path: Path) -> None:
     assert result.stdout == "Connecting... ok\n"
 
 
+def test_spinner_clear_is_removed(tmp_path: Path) -> None:
+    # "\r" + spaces + "\r" before the text, split across reads (#4).
+    body = r'printf "\r      "; sleep 0.2; printf "\rRetrieving configuration...\nok\n"'
+    result = runner_for(tmp_path, body).run_interactive(
+        ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=10
+    )
+    assert result.stdout == "Retrieving configuration...\nok\n"
+
+
 def test_utf8_split_across_reads(tmp_path: Path) -> None:
     body = r"printf '\304'; sleep 0.3; printf '\261 Şifre ok\n'"  # "ı" split in two writes
     result = runner_for(tmp_path, body).run_interactive(

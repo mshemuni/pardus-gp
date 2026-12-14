@@ -9,6 +9,25 @@ from pardus_gp.models import CommandSpec, Version
 from pardus_gp.utils import GP_COMMAND_LINE_PATTERN, GP_UNAVAILABLE_MARKER, GP_VERSION_PATTERN
 
 
+def clean_output(text: str) -> str:
+    r"""Return `text` as a terminal would show it, without carriage-return overwrites.
+
+    ``\r\n`` becomes ``\n``. On each line, text after a ``\r`` overwrites the line from its
+    start, as on a terminal; such lines lose their trailing blanks. The CLI clears its progress
+    spinner this way (``\r`` + spaces + ``\r``) before most outputs (#4). Lines without ``\r`` are
+    unchanged.
+    """
+    lines = text.replace("\r\n", "\n").split("\n")
+    for index, line in enumerate(lines):
+        if "\r" not in line:
+            continue
+        shown = ""
+        for part in line.split("\r"):
+            shown = part + shown[len(part) :]
+        lines[index] = shown.rstrip()
+    return "\n".join(lines)
+
+
 def parse_version(output: str) -> Version:
     """Read the client version from ``show --version`` output.
 

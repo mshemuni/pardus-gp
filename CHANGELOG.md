@@ -32,3 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Runners refuse an empty argument list (`ValueError`): a bare `globalprotect` starts the CLI's interactive
   `>>` mode and waited until the timeout (#8).
+- Runner output no longer starts with the CLI's spinner clear (`\r` + spaces + `\r`): carriage-return
+  overwrites are resolved to the text a terminal would show (`parser.clean_output()`); `SubprocessRunner` no
+  longer turns each `\r` into a new line (#4).

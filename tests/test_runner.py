@@ -71,6 +71,15 @@ class TestSubprocessRunner:
         assert result.stderr == "err\n"
         assert result.duration >= 0
 
+    def test_spinner_clear_is_removed(self, tmp_path: Path) -> None:
+        # The CLI-only build clears its spinner with "\r" + spaces + "\r" (#4).
+        program = make_program(
+            tmp_path, r'printf "\r     \rstatus: Disconnected\r\n"; printf "\r  \rbad\n" >&2'
+        )
+        result = SubprocessRunner(program).run(["show", "--status"], timeout=5)
+        assert result.stdout == "status: Disconnected\n"
+        assert result.stderr == "bad\n"
+
     def test_stdin_is_closed(self, tmp_path: Path) -> None:
         program = make_program(tmp_path, 'read line; echo "read=$?"')
         assert SubprocessRunner(program).run(["show"], timeout=5).stdout == "read=1\n"
