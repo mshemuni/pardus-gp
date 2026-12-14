@@ -492,8 +492,14 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 - **Settings file:** `$XDG_CONFIG_HOME/pardus-gp/settings.ini` (default `~/.config/pardus-gp/settings.ini`),
   stdlib `configparser` (reads and writes, no dependency). Missing/broken file → defaults, never a crash.
   `[ui] language = system | en | tr`, `[ui] theme = system | light | dark` (§13). Only *our* preferences live here; portals stay in GlobalProtect's files (§11).
+- **Settings file rules (#24):** `settings.py` with `Settings` (values as written: `system`, `on`, …),
+  `load_settings()` never fails (missing/oversized/unparsable file → defaults; a wrong value → that key's
+  default; logged), `save_settings()` keeps unknown keys and sections, renames an unparsable file to
+  `settings.ini.broken` instead of overwriting it, and replaces the file atomically (temp file +
+  rename). Keys: `[ui] language`, `theme`, `notifications = on | off`, `[log] level`; CLI names
+  `language`, `theme`, `notifications`, `log-level`. `XDG_CONFIG_HOME` that is not absolute is ignored.
 - **Changing it:** GUI Settings window (language dropdown: System default / English / Türkçe); TUI Settings
-  screen; CLI `pardus-gp config set language tr`. Change applies on next start (the GUI/TUI offer a restart).
+  screen; CLI `pardus-gp config list | get NAME | set NAME VALUE`. Change applies on next start (the GUI/TUI offer a restart).
 - **What is translated:** every user-facing text: exception messages, CLI help/output, TUI and GUI labels,
   dialogs, tray menu, `.desktop` file (Name/Comment).
 - **What is not translated:** API names, enum values, log files, machine-readable output (`-m`).
@@ -631,7 +637,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [ ] verify the CLI-only client writes the same file
 - [ ] M3 `pardus-gp` command-line tool (§10a)
   - [x] command and the implemented commands, text + JSON output, `--lang`, Turkish (#23)
-  - [ ] settings and `config` (#24), journal logging (#25), keyring (#26), remaining commands (#27)
+  - [x] settings file and `config` (#24)
+  - [ ] journal logging (#25), keyring (#26), remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
@@ -714,3 +721,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `pardus-gp` built (#23): `output.py` with `format_result()` (text or JSON, `"schema": 1`, `"type"` key per result), `cli.py`, `python -m pardus_gp`; questions on `/dev/tty` through the file descriptor; usage errors in JSON too with `-m`; `Status` text shown in parentheses only when it says more than the English state name | Claude, during #23 |
 | 2026-12-14 | `show --error` `No error.` means no error (`last_error()` → None); connect steps in `show --status` (`Discovering network...`, and `Retrieving configuration...` as a guess) count as CONNECTING | #28, #29 |
 | 2026-12-14 | After a `connect()` that stops once the client started (`GPAuthError` family, `GPTimeout`, Ctrl-C), the library runs `disconnect` (best effort, no passcode asked, its failure only logged) and re-raises the original error; errors before the client starts skip it. Checked once on the VM (stopped at the username prompt, ended Disconnected); the OTP-stage case is covered by tests only | from user (#30) |
+| 2026-12-14 | Settings file (#24): `config list\|get\|set`, CLI names `language`/`theme`/`notifications`/`log-level`; reading never fails, writing keeps unknown keys, an unparsable file is kept as `settings.ini.broken`, atomic replace; CLI language order `--lang` > settings > system | Claude, during #24 |
