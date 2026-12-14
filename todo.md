@@ -109,13 +109,17 @@ class Authentication(ABC):
 |-------|--------|-----------|
 | `UsernameAuth` | `username`, `password` | adds `--username`; sends the password through stdin when prompted |
 | `CertificateAuth` | `cert_path`, `passphrase=None` | `prepare()` runs `globalprotect import-certificate`; answers the passphrase prompt |
-| `SAMLAuth` (later) | — | see Open questions |
+| `SAMLAuth` | `username=None` | the CLI opens the browser (Firefox) for the IdP login; we start `connect` and wait for the result |
 
+- **Scope rule:** we support exactly the auth methods the `globalprotect` CLI supports, no more, no less.
+  The portal decides which one is used. If the CLI adds a method, we add an `Authentication` subclass.
+- SAML needs Firefox on the machine (Palo Alto requirement for the CLI). The .deb `Recommends: firefox-esr`;
+  the GUI shows "Complete the login in your browser" while waiting. Login timeout is configurable.
 - Passing it: `GlobalProtect(auth=...)` sets the default; `connect(portal, auth=None)` can override it per call.
 - Secrets never leak: `__repr__` masks the password/passphrase; they never go into argv or logs.
 - Lives in `src/pardus_gp/auth.py`.
 - To verify against the real CLI-only client (M2): exact prompt texts, the name of the `--username` option,
-  and how `import-certificate` asks for the passphrase.
+  how `import-certificate` asks for the passphrase, and how `connect` behaves during a SAML browser login.
 
 ### 9. Portals
 We keep **no config file of our own** for portals. GlobalProtect already remembers them; we only read its files.
@@ -170,7 +174,7 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
-- [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth` (verify prompts against the real client)
+- [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` (verify prompts against the real client)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
 - [ ] M4 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
@@ -179,7 +183,6 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] SAML: does our portal use it, and how does the CLI-only client handle the browser login? Add `SAMLAuth`? (2026-12-14)
 - [ ] Python environment for the GUI: install PyGObject from pip into the venv (needs build deps; newer PyGObject needs
       girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python + `python3-gi`? (2026-12-14)
       Note: the dev machine is Debian 12 (Python 3.11 < 3.13), so system Python can't run the project here;
@@ -201,3 +204,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | License: GNU GPL v3 | from user; "only" vs "or later" moved to Open questions |
 | 2026-12-14 | License SPDX id: `GPL-3.0-or-later` | from user |
 | 2026-12-14 | Purpose: a working replacement for the broken official GlobalProtect UI on Pardus; not a graduation project, no external deadlines | from user |
+| 2026-12-14 | Auth scope: support every method the `globalprotect` CLI supports; adds `SAMLAuth` (browser login via Firefox) | from user |
