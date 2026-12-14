@@ -186,7 +186,9 @@ src/pardus_gp/
     keyring.py    # saved passwords via libsecret (optional; imported lazily)
     watcher.py    # StatusWatcher: adaptive status polling + event-log mtime trigger
     client.py     # GlobalProtect API
+    output.py     # format_result: results as translated text or JSON (CLI, scripts)
     cli.py        # pardus-gp command (also dispatches --tui / --gui)
+    __main__.py   # python -m pardus_gp
     tui/          # Textual full-screen terminal app; the core package never imports it
         utils.py  # TUI constants + Fixer/Checker inheriting from pardus_gp.utils
     gui/          # GTK 3 tray app; the core package never imports it
@@ -431,6 +433,12 @@ pardus-gp [-m|--machine-readable] [--lang en|tr] [--version] <command>
 - **Output:** translated text, state word colored on a TTY unless `NO_COLOR`; `-m` = one JSON object with
   `"schema": 1` (§3). `pardus_gp.format_result()` does both. Errors: stderr, or JSON on stdout with `-m`.
 - **Exit codes:** 0 ok, 1 GlobalProtect/OS error, 2 usage, 130 Ctrl-C.
+- Questions on the terminal use the tty's file descriptor (`os.open` + unbuffered `FileIO`): a tty cannot
+  seek, so text mode `r+` fails on it. Tried on the VM over `ssh -tt`: `remove-user` asks and `n` keeps
+  everything. `connect` over plain ssh (no tty) stops at the OTP with `GPChallengeRequired` and a hint.
+- Found while trying it on the VM: `show --error` prints `No error.` (#28); `show --status` prints progress
+  text such as `Discovering network...` (#29); a connect ended at a prompt leaves the agent in
+  `Discovering network...` until `disconnect` (#30).
 - Split over issues: #23 the command and implemented commands; #24 settings and `config`; #25 journal
   logging; #26 keyring; #27 the remaining §10 commands. `--tui`/`--gui` come with M4/M5.
 
@@ -617,7 +625,9 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [ ] verify against the real client (codes read from the tty or stdin; text after a wrong code)
 - [x] M2 `known_portals()` reader for `pangpa.xml` — works on the UI build's file
   - [ ] verify the CLI-only client writes the same file
-- [ ] M3 `pardus-gp` command-line tool
+- [ ] M3 `pardus-gp` command-line tool (§10a)
+  - [x] command and the implemented commands, text + JSON output, `--lang`, Turkish (#23)
+  - [ ] settings and `config` (#24), journal logging (#25), keyring (#26), remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
@@ -697,3 +707,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `connect(portal=X)` refuses with new `GPPortalChanged(GPError)`, code `portal_changed`, when X is not the last-used portal in `pangpa.xml`, because GlobalProtect would send that portal's saved password to X; `forget_saved=True` runs new `remove_user()` (`remove-user`, answered `y`) first. Gateway-only connects are not checked | #21 (user chose refuse unless asked) |
 | 2026-12-14 | `status() -> Status(state, text)` reads `show --status` (`GlobalProtect status: <state>`, any case; last line counts); unknown words → `UNKNOWN` with the text kept, no line → `GPParseError`; `OnDemand mode.` counts as DISCONNECTED. `connect()` raises `GPCommandFailed` unless the output has a `Connected` line; `disconnect()` unless it has a DISCONNECTED status line. Both still return `CommandResult` | #22 (Claude; on-demand mapping open to change) |
 | 2026-12-14 | CLI uses short verbs of its own (`status`, `connect`, `portals`, …), not `globalprotect`'s names; password by hidden prompt or `--password-stdin`, never argv; M3 split into issues #23–#27 | from user (#23) |
+| 2026-12-14 | `pardus-gp` built (#23): `output.py` with `format_result()` (text or JSON, `"schema": 1`, `"type"` key per result), `cli.py`, `python -m pardus_gp`; questions on `/dev/tty` through the file descriptor; usage errors in JSON too with `-m`; `Status` text shown in parentheses only when it says more than the English state name | Claude, during #23 |
