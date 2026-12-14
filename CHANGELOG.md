@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GlobalProtect.disconnect(*, reason=None, passcode=None, ticket=None, on_challenge=None)`: `reason` and
   `ticket` go to `--reason`/`--ticket`; the passcode, a secret, is never put on the command line and only
   answers the client's passcode prompt. Also `Checker.is_option_value()` (#13).
+- `GlobalProtect.last_error()`: the last error the client remembers (`show --error`), or None. It is
+  history, not the current connection state (#14).
 
 ### Fixed
 

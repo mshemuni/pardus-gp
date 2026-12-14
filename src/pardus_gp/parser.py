@@ -70,8 +70,8 @@ def find_error(output: str) -> str | None:
     """Return the message of the first ``Error: …`` line in `output`, or None if there is none.
 
     The CLI-only build exits with code 0 on errors and reports them only as text (#7), e.g.
-    ``Error: Cannot connect to GlobalProtect Portal.``. Not for ``show --error``, whose output is
-    the last error the client remembers.
+    ``Error: Cannot connect to GlobalProtect Portal.``. ``show --error`` prints the same kind of
+    line, but there it is data: the last error the client remembers (`GlobalProtect.last_error`).
     """
     match = GP_ERROR_LINE_PATTERN.search(clean_output(output))
     if match is None:

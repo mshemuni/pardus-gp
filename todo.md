@@ -68,7 +68,8 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   `Configuration was not downloaded, …` → `GPNotConnected(GPCommandFailed)` (#17).
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
 - `show --status` → `GlobalProtect status: Disconnected`; `--details`/`--statistics` print `Key: value`
-  lines with empty values when disconnected. `show --error` keeps the last error.
+  lines with empty values when disconnected. `show --error` keeps the last error, even after the attempt
+  ended and already on a fresh install (`Invalid portal address…`); it is history, not state (#14).
 - `connect` to an untrusted portal asks `Do you want to continue(y/n)?` after a multi-line warning; the CLI
   echoes the answer itself (`(y/n)?n`) even with terminal echo off. Answering `n` exits 0 with no error line;
   a non-GlobalProtect host gives `Error: Cannot connect to GlobalProtect Portal.`. A failed connect does not
@@ -94,7 +95,7 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
 - MFA during `connect`: answer SMS / authenticator-app challenges (`OTP:`, `Challenge:`, …) asked by the CLI at runtime
 - **Status-change detection** (`StatusWatcher`, used by GUI, TUI and notifications):
   - **Source of truth: `show --status`.** A change = the parsed `ConnectionState` differs from the last one;
-    then `on_change(old, new)` is called.
+    then `on_change(old, new)` is called. `show --error` never sets the state (it keeps old errors, #14).
   - **Adaptive polling:** every 1–2 s while CONNECTING/DISCONNECTING, every 10 s while CONNECTED/DISCONNECTED;
     immediately after our own actions (`connect()`, `disconnect()`, …). Intervals are settings.
   - **Event log as a doorbell only:** `os.stat()` the mtime of
@@ -106,7 +107,8 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
 - **Minimum GlobalProtect client: 6.2.8** (6.2.8-1057 is the tested version). Checked with `show --version`;
   older → `GPUnsupportedVersion`. Also covers SAML via CLI (needs ≥ 6.2.1).
 - **Notifications** on state changes: Connected, Disconnected, Connecting failed, Timeout, Auth failed,
-  MFA code required, errors. GUI: desktop notifications via `Gio.Application.send_notification`
+  MFA code required, errors. An error from `last_error()` is shown as "last error" and notified only when
+  it differs from the one seen before, never at start-up (#14). GUI: desktop notifications via `Gio.Application.send_notification`
   (no extra dependency). TUI: Textual toasts (`App.notify`). CLI: no notifications, it prints results.
   Notification texts are translated (§12). A settings switch `[ui] notifications = on | off`.
 - **Logging → systemd journal** (follow live with `journalctl --user -t pardus-gp -f`):
@@ -347,7 +349,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | `show --version` | | client version | `version() -> Version` |
 | `show --host-state` | | HIP host information | `host_state()` |
 | `show --notification` | | notifications | `notifications()` |
-| `show --error` | | client errors | `errors()` |
+| `show --error` | | last error the client remembers (history, not the current state, #14) | `last_error() -> str \| None` |
 | `show --manual-gateway` | ⚠`--name`? | list manual gateways | `manual_gateways()` |
 | `show --welcome-page` | | open the welcome page in the browser | `welcome_page()` |
 | `show` ⚠`--statistics` | | traffic statistics | `statistics()` |
@@ -639,3 +641,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Errors are detected from the output, since the CLI-only build always exits 0: `Error: …` → `GPCommandFailed(reason=…)`; usage messages → new `GPUsageError(GPCommandFailed)`; empty output of a `show` option → `GPCommandFailed`; `help` and `show --error` output is data | #7 |
 | 2026-12-14 | `disconnect` with nothing connected (`Configuration was not downloaded, …`) raises new `GPNotConnected(GPCommandFailed)`, code `not_connected`, client text as `reason`; not a success, but catchable on its own | #17 (user chose the subclass) |
 | 2026-12-14 | `disconnect(*, reason, passcode, ticket, on_challenge)`: reason/ticket as options (one line, not starting with `-`); the passcode is a secret and only answers a passcode prompt, never argv, even though the man page shows `--passcode`; with nothing connected it still raises `GPNotConnected` (#17), not "already disconnected" as #13 proposed | #13 (user chose prompt-only and to keep #17) |
+| 2026-12-14 | `show --error` is read by `last_error() -> str \| None` (replaces planned `errors()`): the last remembered error, never the current state; state comes only from `show --status`; frontends show it as "last error" and notify only when it changes; empty output = no error | #14 |

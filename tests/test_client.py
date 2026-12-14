@@ -194,6 +194,39 @@ class TestErrorText:
         assert client._run(*command.split()).stdout == output
 
 
+class TestLastError:
+    def test_recorded(self) -> None:
+        client = GlobalProtect(
+            FakeRunner({"show --error": clean_output(fixture("show--error", CLI_BUILD))})
+        )
+        assert client.last_error() == (
+            "The network connection is unreachable or the portal is unresponsive. "
+            "Check the network connection and reconnect."
+        )
+
+    def test_raw_output_with_spinner_clear(self) -> None:
+        output = "\r    \rError: Invalid portal address\n"
+        client = GlobalProtect(FakeRunner({"show --error": output}))
+        assert client.last_error() == "Invalid portal address"
+
+    @pytest.mark.parametrize("output", ["", "  \n"])
+    def test_none_remembered(self, output: str) -> None:
+        assert GlobalProtect(FakeRunner({"show --error": output})).last_error() is None
+
+    def test_text_without_prefix(self) -> None:
+        client = GlobalProtect(FakeRunner({"show --error": "  Something odd  \n"}))
+        assert client.last_error() == "Something odd"
+
+    def test_ui_build(self) -> None:
+        with pytest.raises(GPCommandUnavailable):
+            GlobalProtect(ui_build_runner()).last_error()
+
+    def test_exit_code(self) -> None:
+        result = CommandResult(("show", "--error"), returncode=2, stdout="")
+        with pytest.raises(GPCommandFailed):
+            GlobalProtect(FakeRunner({"show --error": result})).last_error()
+
+
 class TestCommands:
     def test_ui_build(self) -> None:
         client = GlobalProtect(ui_build_runner())

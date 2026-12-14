@@ -162,7 +162,12 @@ class GlobalProtect:
         if not_connected is not None:
             raise GPNotConnected(result.command, result.returncode, output, not_connected)
         reason = None if is_data else find_error(output)
-        if reason is None and result.args[:1] == ("show",) and not clean_output(output).strip():
+        if (
+            reason is None
+            and not is_data
+            and result.args[:1] == ("show",)
+            and not clean_output(output).strip()
+        ):
             reason = _("no output")
         if reason is not None or result.returncode != 0:
             raise GPCommandFailed(result.command, result.returncode, output, reason)
@@ -254,6 +259,27 @@ class GlobalProtect:
     def is_cli_build(self) -> bool:
         """Return True if this is the CLI-only build (it accepts ``connect``)."""
         return self.supports("connect")
+
+    # ------------------------------------------------------------ status
+
+    def last_error(self) -> str | None:
+        """Return the last error the client remembers (``show --error``), or None if it has none.
+
+        This is history, not the current state (#14): the client keeps the message after the
+        attempt has ended, and a fresh install already shows one (``Invalid portal address…``).
+        Read the connection state from ``show --status``; show this only as "last error", and
+        notify about it only when it changes. Empty output means no error is remembered.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --error`` (UI build).
+            GPCommandFailed: the command failed (non-zero exit code).
+
+        """
+        output = self._run("show", "--error").stdout
+        message = find_error(output)
+        if message is None:
+            message = clean_output(output).strip()
+        return message or None
 
     # ------------------------------------------------------------ portals
 
