@@ -51,10 +51,7 @@
 
 ### 3. Requirements
 **Functional**
-- Version info (`show --version`)
-- Connection status / details
-- Connect (portal, optional username) / disconnect
-- Import certificate, collect logs, launch UI
+- **Support every `globalprotect` subcommand and option** (see §10 Command reference)
 - MFA during `connect`: answer SMS / authenticator-app challenges (`OTP:`, `Challenge:`, …) asked by the CLI at runtime
 - Status polling / change notification (needed for the GUI)
 - Detect which commands the installed client supports (UI build vs CLI build)
@@ -104,7 +101,7 @@ tests/
 - `Status`: state, portal, gateway, user
 - `ConnectionDetails`: assigned IP, gateway IP, protocol, uptime, …
 - `KnownPortal`: address, remembered username (optional), is_last_used
-- `ChallengeKind` (enum): OTP, SMS, UNKNOWN
+- `ChallengeKind` (enum): OTP, SMS, CONFIRM (yes/no question), UNKNOWN
 - `Challenge`: kind, prompt (exact text, e.g. `Challenge:`), message (text printed before the prompt)
 
 ### 7. Errors
@@ -156,12 +153,12 @@ The prompt text varies (`OTP:`, `Challenge:`, …) and the CLI waits for input. 
 - Read output in chunks, not lines: prompts have no trailing newline.
 - A prompt = output stalls ending in something like `...:` while the process is still running.
 - Classify by a **configurable** regex list: username / password / passphrase / challenge
-  (`otp`, `challenge`, `token`, `code`, `sms`, …).
+  (`otp`, `challenge`, `token`, `code`, `sms`, …) / confirm (`(y/n)?`).
 - **Unknown prompt → treated as a challenge** (shown to the user), never a hard failure: text differs per portal/version.
 
 **API**
 ```python
-class ChallengeKind(Enum): OTP, SMS, UNKNOWN
+class ChallengeKind(Enum): OTP, SMS, CONFIRM, UNKNOWN
 
 @dataclass
 class Challenge:
@@ -177,6 +174,9 @@ gp.connect(portal, auth=UsernameAuth(...), on_challenge=handler)
 - The handler is called **for every challenge**: multi-step MFA and "wrong code, try again" work naturally.
 - Timeout per challenge. Cancel/timeout → kill the process, raise `GPChallengeCancelled` / `GPTimeout`.
 - No handler + a challenge appears → `GPChallengeRequired`.
+- **Yes/no prompts (`CONFIRM`):** a question the caller already answered by calling the method is answered
+  automatically (e.g. `remove_user()` → `y`). Security questions are always passed to `on_challenge`, never
+  auto-accepted: e.g. "trust this portal certificate?" on the first `connect`.
 - Codes are secrets: never logged, never in `repr`.
 
 **Frontends**
@@ -188,7 +188,47 @@ gp.connect(portal, auth=UsernameAuth(...), on_challenge=handler)
 **To verify against the real CLI-only client (M2):** exact prompt texts; whether codes are read from stdin or the tty;
 what is printed after a wrong code.
 
-### 10. Portals
+### 10. Command reference
+We support **every** subcommand and option of the `globalprotect` CLI. Sources: Palo Alto Linux user guide 6.2/6.3
+and option names found in the 6.2.8 binary. ⚠ = found only in the binary; which command it belongs to is a guess.
+All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<command> --help`).
+
+| CLI | Options | What it does | API method |
+|-----|---------|--------------|------------|
+| `connect` | `--portal`, `--gateway`, `--username`, ⚠`--ssl-only` | connect to a portal or a manual gateway; prompts for credentials/MFA | `connect(portal=None, *, gateway=None, auth=None, ssl_only=False, on_challenge=None)` |
+| `disconnect` | — | disconnect the tunnel | `disconnect()` |
+| `disable` | ⚠`--reason`, ⚠`--passcode`, ⚠`--ticket` | disable GlobalProtect (if the portal allows it) | `disable(reason=None, passcode=None, ticket=None)` |
+| `show --status` | | connection state | `status() -> Status` |
+| `show --details` | | assigned IP, gateway IP, protocol, uptime | `details() -> ConnectionDetails` |
+| `show --version` | | client version | `version() -> Version` |
+| `show --host-state` | | HIP host information | `host_state()` |
+| `show --notification` | | notifications | `notifications()` |
+| `show --error` | | client errors | `errors()` |
+| `show --manual-gateway` | ⚠`--name`? | list manual gateways | `manual_gateways()` |
+| `show --welcome-page` | | open the welcome page in the browser | `welcome_page()` |
+| `show` ⚠`--statistics` | | traffic statistics | `statistics()` |
+| `import-certificate` | `--location <file.p12>` | import a client cert; prompts `Please input passcode:` | `import_certificate(path, passcode=None)` |
+| `collect-log` | ⚠`--diag`? | write support archive (`~/.GlobalProtect/Collect.tgz`) | `collect_log() -> Path` |
+| `remove-user` | — | clear saved credentials and disconnect; asks `(y/n)?` | `remove_user()` |
+| `rediscover-network` | — | disconnect and reconnect | `rediscover_network()` |
+| `resubmit-hip` | — | resend the HIP report | `resubmit_hip()` |
+| `set-log` | ⚠`--level` | set the log level | `set_log(level)` |
+| `launch-ui` | `[--recover]` | show the official tray icon / UI | `launch_ui(recover=False)` |
+| `help` | — | list commands | used internally for `supported_commands()` |
+| `quit` | — | leave prompt mode | used internally |
+
+- Unknown/unverified options: ⚠`--gp-dir` (custom install path, 6.2.6+), ⚠`--help`.
+- **Two CLI modes:** one-shot (`globalprotect show --status`) and prompt mode (`globalprotect` → `>>` → commands → `quit`).
+  The runner uses one-shot first; prompt mode (one long-lived session, more detailed output) is a later option.
+- **Known prompts:** `username:`, `Password:`, `Please input passcode:`, `Do you want to continue(y/n)?`
+  (remove-user; untrusted portal certificate on first connect), plus MFA prompts (§9).
+- SAML via CLI needs client ≥ 6.2.1 and Firefox. CLI-only build is installed with `./gp_install.sh --cli-only`.
+- On the UI build only `collect-log`, `import-certificate`, `launch-ui`, `show --version` work; other methods raise
+  `GPCommandUnavailable`.
+- The `pardus-gp` CLI and the GTK app expose all of these too (GUI: the common ones in the tray menu,
+  the rest in an "Advanced" window).
+
+### 11. Portals
 We keep **no config file of our own** for portals. GlobalProtect already remembers them; we only read its files.
 
 | File | Owner | What it holds |
@@ -209,7 +249,7 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - To verify with the CLI-only client (M2): does it write the same `pangpa.xml`? Does `connect` without
   `--portal` reuse `LastUrl`?
 
-### 11. Tech stack
+### 12. Tech stack
 - **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
   3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
 - **Distribution: pip and .deb.**
@@ -233,17 +273,18 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   Python 3.13 + `python3-gi` (same as the .deb). The dev machine's `.venv` (pyenv Python 3.14, no system
   site-packages, cannot import `python3-gi`) is for core + CLI work only. No pip-built PyGObject.
 
-### 12. Testing
+### 13. Testing
 - Unit tests: parser on captured output fixtures; client with `FakeRunner`
 - MFA: `FakeRunner` replays scripted conversations (password → `Challenge:` → wrong code → `Challenge:` → connected),
   plus cancel, timeout, no-handler and unknown-prompt cases. No real portal needed.
 - Manual integration test against the real client on the dev machine
 
-### 13. Milestones
+### 14. Milestones
 - [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text)
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
+- [ ] M2 All other subcommands from §10 (verify options with `help` / `--help` first)
 - [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` (verify prompts against the real client)
 - [ ] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
@@ -277,3 +318,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | MFA: runner uses a pty and detects prompts; unknown prompts become challenges; `connect(on_challenge=...)` callback answers SMS/OTP codes; CLI uses getpass, GUI a dialog | from user |
 | 2026-12-14 | Names: product "Pardus GP Client"; PyPI/CLI `pardus-gp`, import `pardus_gp`; Debian `python3-pardus-gp` + `pardus-gp`; not-affiliated notice | from user; "Pardus Global Protect" dropped (trademark) |
 | 2026-12-14 | No user switching: pardus-gp always runs `globalprotect` as the invoking user (no `run_as`, no root-mode GUI) | from user; multi-user / sudo GUI idea rejected |
+| 2026-12-14 | Support every `globalprotect` subcommand and option (§10 Command reference); yes/no prompts handled as `CONFIRM` challenges, security questions never auto-accepted | from user |
