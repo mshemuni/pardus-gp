@@ -426,6 +426,9 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   0.52.1 vs 2.1.2; verify in the VM) so the .deb works with the system package.
 - **Documentation language: English only** (README, docs, docstrings, CHANGELOG). The *software* is still
   translated (§12); only the docs are English-only.
+- **Docs = `README.md` + docstrings.** No generated API site (no Sphinx). Every public module, class and
+  function has a docstring (args, return value, exceptions raised). README covers install (pip, .deb),
+  quick start for library/CLI/TUI/GUI, and the not-affiliated notice.
 - **Releases:**
   - **SemVer** `MAJOR.MINOR.PATCH`: PATCH = bug fixes, MINOR = new features (backward compatible),
     MAJOR = breaking API changes. Start at `0.1.0`; `1.0.0` when the API is stable. Before 1.0 anything may change.
@@ -493,7 +496,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Generated API docs (e.g. Sphinx from docstrings), or README + docstrings only? (2026-12-14)
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -541,3 +543,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Code quality: mypy strict; ≥ 90 % branch coverage for core, CLI, TUI; GTK window code excluded (logic in counted view models) | from user (mypy, 90 %); scope proposed by Claude |
 | 2026-12-14 | Releases: SemVer from `0.1.0`, `CHANGELOG.md` (Keep a Changelog), tags `vX.Y.Z`, .deb `X.Y.Z-N` | from user (approved Claude's recommendation) |
 | 2026-12-14 | Documentation in English only (software UI stays translated) | from user; API-docs tool still open |
+| 2026-12-14 | Docs: README + docstrings only, no generated API docs | from user |
