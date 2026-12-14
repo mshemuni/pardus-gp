@@ -68,7 +68,9 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   `Configuration was not downloaded, …` → `GPNotConnected(GPCommandFailed)` (#17).
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
 - `show --status` → `GlobalProtect status: Disconnected` (fresh install) or `GlobalProtect status: OnDemand mode.`
-  (after a connect and a disconnect); `status()` reads both as DISCONNECTED (#22); `--details`/`--statistics` print `Key: value`
+  (after a connect and a disconnect); `status()` reads both as DISCONNECTED (#22). During a connect it shows
+  the step: `Discovering network...` → CONNECTING (#29). `show --error` with nothing remembered prints
+  `No error.` → `last_error()` None (#28); `--details`/`--statistics` print `Key: value`
   lines with empty values when disconnected. `show --error` keeps the last error, even after the attempt
   ended and already on a fresh install (`Invalid portal address…`); it is history, not state (#14).
 - `connect` to an untrusted portal asks `Do you want to continue(y/n)?` after a multi-line warning; the CLI
@@ -708,3 +710,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `status() -> Status(state, text)` reads `show --status` (`GlobalProtect status: <state>`, any case; last line counts); unknown words → `UNKNOWN` with the text kept, no line → `GPParseError`; `OnDemand mode.` counts as DISCONNECTED. `connect()` raises `GPCommandFailed` unless the output has a `Connected` line; `disconnect()` unless it has a DISCONNECTED status line. Both still return `CommandResult` | #22 (Claude; on-demand mapping open to change) |
 | 2026-12-14 | CLI uses short verbs of its own (`status`, `connect`, `portals`, …), not `globalprotect`'s names; password by hidden prompt or `--password-stdin`, never argv; M3 split into issues #23–#27 | from user (#23) |
 | 2026-12-14 | `pardus-gp` built (#23): `output.py` with `format_result()` (text or JSON, `"schema": 1`, `"type"` key per result), `cli.py`, `python -m pardus_gp`; questions on `/dev/tty` through the file descriptor; usage errors in JSON too with `-m`; `Status` text shown in parentheses only when it says more than the English state name | Claude, during #23 |
+| 2026-12-14 | `show --error` `No error.` means no error (`last_error()` → None); connect steps in `show --status` (`Discovering network...`, and `Retrieving configuration...` as a guess) count as CONNECTING | #28, #29 |
