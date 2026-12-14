@@ -75,9 +75,12 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   `Configuration was not downloaded, cannot be disconnected.`
 - `PtyRunner` works against it: prompt found, answered, no processes left behind. The test suite passes on
   the VM's Python 3.13.5.
-- **Library gaps found** (to fix next): `parse_commands` reads `--` from `-- description` as an option, so
-  `supports("show", ["--status"])` is False; `is_unavailable` does not recognise `Cannot parse command line.`;
-  `connect(ssl_only=True)` passes a non-existent option; spinner clears are not stripped.
+- **Findings are filed as GitHub issues #1–#15** (mshemuni/pardus-gp); bugs and enhancements are fixed only
+  through issues, never directly. Bugs: #1 help `--` read as option, #2 `Cannot parse command line.`
+  not detected, #3 `connect --ssl-only` does not exist, #4 spinner clears, #5 ANSI codes, #7 errors only as
+  text, #8 bare `globalprotect` hangs, #9 declined certificate looks like success. Enhancements: #6 options
+  table, #11 record a real login, #12 `set_config()`, #13 `disconnect()` options, #14 stale `show --error`.
+  Question: #10 does the CLI echo secrets. Docs: #15 gettext.
 
 ### 3. Requirements
 **Functional**
@@ -525,7 +528,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     text `Cannot parse your input.` followed by the accepted commands (fixtures in
     `tests/fixtures/ui-6.2.8-1057/`). Non-zero exit codes still raise `GPCommandFailed`.
 - [x] M2 Install the CLI-only package (on the Pardus 25.2 VM); capture real output as fixtures (§2a)
-- [ ] M2 Fix the library gaps listed in §2a
+- [ ] M2 Work through issues #1–#15 (§2a)
 - [ ] M2 Status / connect / disconnect
   - `connect()` is wired (arguments, auth, prompts, MFA) and returns the transcript; still needed: read the
     result/state from the real CLI-only output.
@@ -604,3 +607,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `known_portals()` returns `KnownPortal(address, username, is_last_used)`, last-used first; read with regular expressions (file is not valid XML), read-only, fails soft to `()`; files over 1 MiB ignored; option-like names (leading `-`) skipped; test fixture is made-up, never a copy of a real file | Claude, during M2 |
 | 2026-12-14 | Replaces the official UI instead of running alongside it: the UI build's CLI cannot connect and both builds are the same `globalprotect` package. Users install the CLI-only package (`./gp_install.sh --cli-only`); on a UI build frontends show a clear "install the CLI-only package" error. Replaces the 2026-12-14 "runs alongside" decision | from user |
 | 2026-12-14 | Dev/test target for M2+ is a Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE, snapshot) with the CLI-only build installed; the dev machine keeps the UI build. Findings and library gaps recorded in §2a; fixtures in `tests/fixtures/cli-6.2.8-1057/` | from user |
+| 2026-12-14 | Bugs and enhancements are never fixed directly: every finding becomes a GitHub issue (created with `gh` as mshemuni on mshemuni/pardus-gp, existing labels); work happens per issue. VM findings filed as #1–#15 | from user |
