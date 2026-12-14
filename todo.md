@@ -6,9 +6,12 @@
 - **Why:** the official GlobalProtect UI on Linux is currently broken. pardus-gp gives Pardus users a working
   way to use GlobalProtect: a Python API, a command-line tool, and a tray app. It is a community tool,
   not a course/graduation project: no external deadlines or required deliverables.
-- Wrap the Palo Alto GlobalProtect Linux CLI (`/usr/bin/globalprotect`) in a typed Python API,
-  plus our own command-line tool (`pardus-gp`).
-- Phase 2: a desktop GUI built on the same API, using **GTK 3** (PyGObject) with a **system tray icon**.
+- Wrap the Palo Alto GlobalProtect Linux CLI (`/usr/bin/globalprotect`). **Four parts**, all on one core:
+  1. **Python library** `pardus_gp`: typed API (the core)
+  2. **CLI** `pardus-gp <command>`: one-shot commands for scripts and quick use
+  3. **TUI** `pardus-gp --tui`: full-screen interactive terminal app (menus, live status, keyboard navigation)
+  4. **GUI** `pardus-gp --gui`: GTK 3 desktop app with a **system tray icon**
+- CLI, TUI and GUI contain no GlobalProtect logic of their own: they only call the library.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
 - **Single user, no user switching:** library, CLI and GUI always run `globalprotect` as the user who started them.
   No `run_as`, no user picker, no sudo/pkexec helper, even when that user has root rights. Reason: the
@@ -22,9 +25,9 @@
 | Product / window / tray title | Pardus GP Client |
 | PyPI distribution | `pardus-gp` |
 | Python import package | `pardus_gp` |
-| Command-line tool | `pardus-gp` |
+| CLI / TUI / GUI launcher | `pardus-gp`, `pardus-gp --tui`, `pardus-gp --gui` |
 | Debian package: library | `python3-pardus-gp` |
-| Debian package: CLI + tray app | `pardus-gp` (depends on `python3-pardus-gp`) |
+| Debian package: CLI + TUI + GUI | `pardus-gp` (depends on `python3-pardus-gp`) |
 
 - "GlobalProtect" is a Palo Alto Networks trademark: the product name does not use it. README and About box
   say: *"Pardus GP Client is a client for Palo Alto Networks GlobalProtect. It is not affiliated with or
@@ -71,7 +74,7 @@ parser    CLI text output → dataclasses
   ↓
 client    GlobalProtect class (public API)
   ↓
-frontends pardus-gp CLI (argparse) now · GTK 3 tray app later
+frontends CLI (argparse) · TUI (full-screen terminal) · GUI (GTK 3 tray app)
 ```
 - A `Backend` Protocol sits between client and runner, so an openconnect backend can be added later.
 - The runner is injectable, so tests use a `FakeRunner`.
@@ -89,7 +92,8 @@ src/pardus_gp/
     challenge.py  # Challenge, ChallengeKind, ChallengeHandler, prompt patterns
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     client.py     # GlobalProtect API
-    cli.py        # pardus-gp command
+    cli.py        # pardus-gp command (also dispatches --tui / --gui)
+    tui/          # full-screen terminal app
     gui/          # GTK 3 tray app (phase 2); the core package never imports it
 tests/
     fixtures/     # captured CLI outputs
@@ -225,8 +229,8 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 - SAML via CLI needs client ≥ 6.2.1 and Firefox. CLI-only build is installed with `./gp_install.sh --cli-only`.
 - On the UI build only `collect-log`, `import-certificate`, `launch-ui`, `show --version` work; other methods raise
   `GPCommandUnavailable`.
-- The `pardus-gp` CLI and the GTK app expose all of these too (GUI: the common ones in the tray menu,
-  the rest in an "Advanced" window).
+- CLI, TUI and GUI expose all of these too (TUI/GUI: the common ones on the main screen / tray menu,
+  the rest in an "Advanced" screen/window).
 
 ### 11. Portals
 We keep **no config file of our own** for portals. GlobalProtect already remembers them; we only read its files.
@@ -289,13 +293,16 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - [ ] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
-- [ ] M4 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
-- [ ] M4 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
-- [ ] M5 Packaging: PyPI package and .deb for Pardus (Debian 13)
+- [ ] M4 TUI (full-screen terminal app: status, connect/disconnect, MFA prompts, advanced commands)
+- [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
+- [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
+- [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13)
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
+- [ ] TUI toolkit: `curses` (stdlib, no new dependency; more work, plainer) or Textual (nicer, faster to build;
+      new dependency, optional `pardus-gp[tui]`, check the Debian 13 package)? Suggested: `curses`. (2026-12-14)
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -319,3 +326,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Names: product "Pardus GP Client"; PyPI/CLI `pardus-gp`, import `pardus_gp`; Debian `python3-pardus-gp` + `pardus-gp`; not-affiliated notice | from user; "Pardus Global Protect" dropped (trademark) |
 | 2026-12-14 | No user switching: pardus-gp always runs `globalprotect` as the invoking user (no `run_as`, no root-mode GUI) | from user; multi-user / sudo GUI idea rejected |
 | 2026-12-14 | Support every `globalprotect` subcommand and option (§10 Command reference); yes/no prompts handled as `CONFIRM` challenges, security questions never auto-accepted | from user |
+| 2026-12-14 | Four parts: Python library, CLI, full-screen TUI (`--tui`) and GTK GUI (`--gui`); frontends only call the library | from user; TUI toolkit moved to Open questions |
