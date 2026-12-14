@@ -424,6 +424,14 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   `connect` and other blocking calls run in Textual workers (`@work(thread=True)`); MFA challenges open a modal
   screen (message + code input + Cancel). Minimum Textual version = the one in Debian 13 (listings disagree:
   0.52.1 vs 2.1.2; verify in the VM) so the .deb works with the system package.
+- **Releases:**
+  - **SemVer** `MAJOR.MINOR.PATCH`: PATCH = bug fixes, MINOR = new features (backward compatible),
+    MAJOR = breaking API changes. Start at `0.1.0`; `1.0.0` when the API is stable. Before 1.0 anything may change.
+  - **`CHANGELOG.md`** in Keep a Changelog format (Added / Changed / Fixed / Removed / Security), English,
+    `Unreleased` section at the top. Different from todo.md's **Change** table (design decisions vs. what shipped).
+  - **Git tag** per release: `vX.Y.Z`.
+  - **.deb** version = same number + Debian revision (`1.4.2-1`); `debian/changelog` is generated from the release.
+  - Single source of the version number: `pardus_gp.__version__` (read by `pyproject.toml`).
 - **License: GNU GPL v3 or later (`GPL-3.0-or-later`).** Full text in `LICENSE`; SPDX id in `pyproject.toml`
   (`license = "GPL-3.0-or-later"`) and `debian/copyright`; header `# SPDX-License-Identifier: GPL-3.0-or-later`
   in every source file.
@@ -483,7 +491,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Releases: SemVer + CHANGELOG? (2026-12-14)
 - [ ] Docs: README/docs in English only or English + Turkish? Generated API docs (Sphinx)? (2026-12-14)
 
 ## Change
@@ -530,3 +537,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Hosting: GitHub main repo, Bitbucket read-only mirror. CI: GitHub Actions only, Python 3.13 + 3.14 | from user |
 | 2026-12-14 | Tests run with tox locally for now (py313, py314, lint, i18n); GitHub Actions added later | from user; replaces "CI: GitHub Actions" for now |
 | 2026-12-14 | Code quality: mypy strict; ≥ 90 % branch coverage for core, CLI, TUI; GTK window code excluded (logic in counted view models) | from user (mypy, 90 %); scope proposed by Claude |
+| 2026-12-14 | Releases: SemVer from `0.1.0`, `CHANGELOG.md` (Keep a Changelog), tags `vX.Y.Z`, .deb `X.Y.Z-N` | from user (approved Claude's recommendation) |
