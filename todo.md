@@ -10,6 +10,10 @@
   plus our own command-line tool (`pardus-gp`).
 - Phase 2: a desktop GUI built on the same API, using **GTK 3** (PyGObject) with a **system tray icon**.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
+- **Single user, no user switching:** library, CLI and GUI always run `globalprotect` as the user who started them.
+  No `run_as`, no user picker, no sudo/pkexec helper, even when that user has root rights. Reason: the
+  GlobalProtect agent (`PanGPA`) is per-user and listens on the fixed port `127.0.0.1:4769`, one per machine.
+  Running pardus-gp as root is not supported.
 
 **Names**
 
@@ -272,3 +276,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | GUI dev environment: Pardus (Debian 13) VM with system Python 3.13 + `python3-gi`; `.venv` on the dev machine for core/CLI only | from user; VM to be created later |
 | 2026-12-14 | MFA: runner uses a pty and detects prompts; unknown prompts become challenges; `connect(on_challenge=...)` callback answers SMS/OTP codes; CLI uses getpass, GUI a dialog | from user |
 | 2026-12-14 | Names: product "Pardus GP Client"; PyPI/CLI `pardus-gp`, import `pardus_gp`; Debian `python3-pardus-gp` + `pardus-gp`; not-affiliated notice | from user; "Pardus Global Protect" dropped (trademark) |
+| 2026-12-14 | No user switching: pardus-gp always runs `globalprotect` as the invoking user (no `run_as`, no root-mode GUI) | from user; multi-user / sudo GUI idea rejected |
