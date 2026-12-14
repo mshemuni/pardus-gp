@@ -1,4 +1,4 @@
-# pardus-gp — Python wrapper for GlobalProtect CLI
+# Pardus GP Client (`pardus-gp`) — Python wrapper for the GlobalProtect CLI
 
 ## Software design
 
@@ -10,6 +10,21 @@
   plus our own command-line tool (`pardus-gp`).
 - Phase 2: a desktop GUI built on the same API, using **GTK 3** (PyGObject) with a **system tray icon**.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
+
+**Names**
+
+| What | Name |
+|------|------|
+| Product / window / tray title | Pardus GP Client |
+| PyPI distribution | `pardus-gp` |
+| Python import package | `pardus_gp` |
+| Command-line tool | `pardus-gp` |
+| Debian package: library | `python3-pardus-gp` |
+| Debian package: CLI + tray app | `pardus-gp` (depends on `python3-pardus-gp`) |
+
+- "GlobalProtect" is a Palo Alto Networks trademark: the product name does not use it. README and About box
+  say: *"Pardus GP Client is a client for Palo Alto Networks GlobalProtect. It is not affiliated with or
+  endorsed by Palo Alto Networks."*
 
 ### 2. Environment (observed on the dev machine, 2026-12-14)
 - **Target OS: Pardus based on Debian 13 (trixie)**, system Python 3.13.
@@ -256,3 +271,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Auth scope: support every method the `globalprotect` CLI supports; adds `SAMLAuth` (browser login via Firefox) | from user |
 | 2026-12-14 | GUI dev environment: Pardus (Debian 13) VM with system Python 3.13 + `python3-gi`; `.venv` on the dev machine for core/CLI only | from user; VM to be created later |
 | 2026-12-14 | MFA: runner uses a pty and detects prompts; unknown prompts become challenges; `connect(on_challenge=...)` callback answers SMS/OTP codes; CLI uses getpass, GUI a dialog | from user |
+| 2026-12-14 | Names: product "Pardus GP Client"; PyPI/CLI `pardus-gp`, import `pardus_gp`; Debian `python3-pardus-gp` + `pardus-gp`; not-affiliated notice | from user; "Pardus Global Protect" dropped (trademark) |
