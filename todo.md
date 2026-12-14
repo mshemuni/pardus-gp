@@ -91,6 +91,10 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   text, #8 bare `globalprotect` hangs, #9 declined certificate looks like success. Enhancements: #6 options
   table, #11 record a real login, #12 `set_config()`, #13 `disconnect()` options, #14 stale `show --error`.
   Question: #10 does the CLI echo secrets. Docs: #15 gettext.
+- Through `PtyRunner` the password is **not** echoed; the username and `y`/`n` are, by the CLI itself (#10).
+- After a login, `connect --portal <other>` sends the saved credentials of the remembered portal to the other
+  host without a prompt, even with `--username` (then the new name with the old password); `remove-user` (asks
+  `(y/n)?`, prints `Saved user credentials removed successfully.`) stops it (#21, probed with fake portals).
 
 ### 3. Requirements
 **Functional**
@@ -241,6 +245,7 @@ GPError                                  # base: `except GPError` catches all of
 ├── GPUnsupportedVersion  # GlobalProtect client older than 6.2.8
 ├── GPCommandFailed       # globalprotect reported an error (exit code or text, #7); keeps exit code, output, reason
 │   └── GPUsageError      # the client rejected the command's options ("Wrong usage", "Usage:", …)
+├── GPPortalChanged       # connect to a portal other than the remembered one, without forget_saved=True (#21)
 ├── GPParseError          # output not understood (client version changed?)
 └── GPAuthError           # login rejected
     ├── GPChallengeRequired   # MFA challenge appeared but no on_challenge handler was given
@@ -422,6 +427,13 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   changed file gives `()`); the GUI uses it for a portal dropdown.
 - **Read-only:** we never write to GlobalProtect's files. `connect(portal)` accepts any address;
   GlobalProtect itself remembers new portals after a connect.
+- **Saved credentials follow the portal name (#21):** after a login, `connect --portal <other>` sends the
+  remembered portal's saved username and password to the other host with no prompt; `--username` only replaces
+  the username (the old password still goes). Only `remove-user` stops it. So `connect(portal=X)` refuses with
+  `GPPortalChanged` when X differs (case-insensitive) from the last-used portal in `pangpa.xml`, unless the
+  caller passes `forget_saved=True`, which runs `remove_user()` first (it disconnects and clears the saved
+  credentials). No last-used portal (fresh install, unreadable file) = nothing to protect, connect goes on.
+  A `connect(gateway=…)` without a portal is not checked (not observed).
 - **Not valid XML:** element names like `<Settings\portal>` contain a backslash, so `xml.etree` rejects the file.
   Use a small tolerant (regex-based) reader.
 - **Fail soft:** missing/unreadable/changed file → empty list, never an exception. The format is undocumented
@@ -660,3 +672,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `set-config --ssl-only yes\|no` verified on the VM: the man page's bare toggle is rejected with the usage text. A failed set prints `Set ssl-only is failed, error is <reason>` (exit 0); `set_config()` reads it (`Not allowed from portal.` → `GPNotAllowed`, others → `GPCommandFailed`) and no longer reads `show --ssl-only` first. Success output still unrecorded (no portal that allows the change) | #12 |
 | 2026-12-14 | A credential asked twice is rejected only when the same host asks: the host comes from the last `<host> - … Enter login credentials` line (`parser.find_login_host()`), so the gateway may ask once more after the portal; no host named = one host. Refines the M2 rule | #19 |
 | 2026-12-14 | Prompts in the portal's language: the default `connect` prompt rules gain Turkish words (username, password, one-time/verification, code; SMS hints `telefon`, `kısa mesaj`); no `prompt_rules=` argument for now. Only `OTP Kodunu Giriniz:` is recorded; the other Turkish texts are guesses | #20 (user chose Turkish words only) |
+| 2026-12-14 | `connect(portal=X)` refuses with new `GPPortalChanged(GPError)`, code `portal_changed`, when X is not the last-used portal in `pangpa.xml`, because GlobalProtect would send that portal's saved password to X; `forget_saved=True` runs new `remove_user()` (`remove-user`, answered `y`) first. Gateway-only connects are not checked | #21 (user chose refuse unless asked) |
