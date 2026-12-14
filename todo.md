@@ -3,6 +3,9 @@
 ## Software design
 
 ### 1. Goal & scope
+- **Why:** the official GlobalProtect UI on Linux is currently broken. pardus-gp gives Pardus users a working
+  way to use GlobalProtect: a Python API, a command-line tool, and a tray app. It is a community tool,
+  not a course/graduation project: no external deadlines or required deliverables.
 - Wrap the Palo Alto GlobalProtect Linux CLI (`/usr/bin/globalprotect`) in a typed Python API,
   plus our own command-line tool (`pardus-gp`).
 - Phase 2: a desktop GUI built on the same API, using **GTK 3** (PyGObject) with a **system tray icon**.
@@ -181,7 +184,6 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
       girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python + `python3-gi`? (2026-12-14)
       Note: the dev machine is Debian 12 (Python 3.11 < 3.13), so system Python can't run the project here;
       a Debian 13 VM/container may be needed for .deb and GUI testing.
-- [ ] Is this a graduation project? Deadlines or required deliverables? (2026-12-14)
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -198,3 +200,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Python ≥ 3.13 (Debian 13 system Python; tested on 3.13 and 3.14). Distribution: pip and .deb (.deb uses system `python3` + `python3-gi`) | from user; 3.14-only rejected because Debian 13 has no Python 3.14 |
 | 2026-12-14 | License: GNU GPL v3 | from user; "only" vs "or later" moved to Open questions |
 | 2026-12-14 | License SPDX id: `GPL-3.0-or-later` | from user |
+| 2026-12-14 | Purpose: a working replacement for the broken official GlobalProtect UI on Pardus; not a graduation project, no external deadlines | from user |
