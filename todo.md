@@ -65,6 +65,8 @@
   MFA code required, errors. GUI: desktop notifications via `Gio.Application.send_notification`
   (no extra dependency). TUI: Textual toasts (`App.notify`). CLI: no notifications, it prints results.
   Notification texts are translated (§12). A settings switch `[ui] notifications = on | off`.
+- **No autostart:** the tray app never starts at login by itself (no `~/.config/autostart` entry, no systemd
+  user unit), and nothing auto-connects on start. Users start it from the app menu or `pardus-gp --gui`.
 - **Runs alongside the official GlobalProtect UI** (`PanGPUI` tray icon). We are a wrapper for the CLI and
   never stop, hide or replace the official app; `launch_ui()` is only called when the user asks.
 
@@ -420,7 +422,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 
 - [ ] Status-change detection for notifications: poll `show --status` every N seconds, or watch GlobalProtect's
       log/event files (`pan_gp_event.log`)? (2026-12-14)
-- [ ] Autostart: start the tray app at login? Auto-connect to the last portal on start? (2026-12-14)
 - [ ] CLI `--json` machine-readable output? (2026-12-14)
 - [ ] API: sync only (frontends use threads), or also an `asyncio` API? (2026-12-14)
 - [ ] Logging: own log file (e.g. `~/.local/state/pardus-gp/pardus-gp.log`), level, rotation? (2026-12-14)
@@ -463,3 +464,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Run alongside the official GlobalProtect UI; never stop/hide/replace it | from user |
 | 2026-12-14 | Minimum GlobalProtect client 6.2.8 (tested 6.2.8-1057); older → `GPUnsupportedVersion` | from user (installed version); new exception by Claude |
 | 2026-12-14 | Save passwords in the system keyring (Secret Service via libsecret / GNOME Keyring; Pardus ships GNOME or XFCE, never KDE); opt-in, never plaintext, MFA codes never stored | from user (keyring); libsecret + details proposed by Claude |
+| 2026-12-14 | No autostart: tray app not started at login, no auto-connect on start | from user |
