@@ -48,6 +48,8 @@ and a `.deb` package for Pardus.
 pardus-gp status                         # Status: Disconnected
 pardus-gp connect vpn.example.com -u ali # asks for the password and MFA code
 pardus-gp connect                        # the last-used portal
+pardus-gp connect -u ali --remember      # save the password in the system keyring
+pardus-gp forget                         # remove it again
 pardus-gp disconnect
 pardus-gp portals                        # portals GlobalProtect remembers
 pardus-gp -m status                      # JSON: {"schema": 1, "type": "status", ...}

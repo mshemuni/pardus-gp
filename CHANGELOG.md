@@ -79,6 +79,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--log-level warning|info|debug` or the `log-level` setting (default info); without a journal it writes
   to stderr only when `--log-level` is given. The library logs connect, disconnect and other changes at
   info, commands and timings at debug, failures with their `code`; never passwords, codes or answers (#25).
+- Saved passwords in the system keyring (GNOME Keyring, through libsecret; needs `python3-gi` and
+  `gir1.2-secret-1`, imported only when used): `pardus_gp.keyring.PasswordKeyring` (`lookup`, `save`,
+  `forget`) and `GPKeyringUnavailable` (code `keyring_unavailable`). A locked or missing keyring counts as
+  unavailable: no unlock dialog that would hang over SSH, and never a file instead. CLI: `connect
+  --remember`; a saved password is used for the password prompt; if it is rejected it is asked again, the
+  connect tried once more, and saving the new one offered. `pardus-gp forget [PORTAL] [-u USER]`;
+  `remove-user` also removes our saved passwords for the last-used portal (#26).
 
 ### Changed
 

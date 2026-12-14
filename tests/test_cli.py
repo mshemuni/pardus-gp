@@ -18,9 +18,11 @@ from pardus_gp.challenge import Prompt, PromptKind
 from pardus_gp.cli import TerminalAuth, TtyTerminal, main
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPChallengeCancelled, GPChallengeRequired
+from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult
 from pardus_gp.parser import clean_output
 from pardus_gp.settings import Settings, load_settings, save_settings, settings_path
+from test_keyring import MemoryStore
 
 CLI_HELP = (
     "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  remove-user\n"
@@ -85,11 +87,13 @@ def run(
     *argv: str,
     client: GlobalProtect | None = None,
     terminal: FakeTerminal | None = None,
+    keyring: PasswordKeyring | None = None,
 ) -> tuple[int, str, str]:
     code = main(
         list(argv),
         client=make_client() if client is None else client,
         terminal=FakeTerminal() if terminal is None else terminal,
+        keyring=keyring,
     )
     out, err = capsys.readouterr()
     return code, out, err
@@ -264,6 +268,7 @@ class TestConnect:
             "type": "done",
             "action": "connect",
             "target": "gw.example.com",
+            "remembered": False,
         }
         assert scripted(client).calls[0][0] == ("connect", "--gateway", "gw.example.com")
 
@@ -613,6 +618,309 @@ class TestConfig:
         client = make_client({"show --status": fixture("show--status", CLI_BUILD)})
         run(capsys, "--lang", "en", "status", client=client)
         assert get_language() == "en"
+
+
+class Scripts(ScriptedInteractiveRunner):
+    """Plays a different script for each run of a command (the last one repeats)."""
+
+    def __init__(self, scripts: dict[str, list[tuple[list[str], str]]]) -> None:
+        super().__init__([])
+        self.scripts = scripts
+        self.runs: dict[str, int] = {}
+
+    def run_interactive(self, args, **kwargs):  # type: ignore[no-untyped-def]
+        name = args[0]
+        index = self.runs.get(name, 0)
+        self.runs[name] = index + 1
+        scripts = self.scripts[name]
+        self.by_command[name] = scripts[min(index, len(scripts) - 1)]
+        return super().run_interactive(args, **kwargs)
+
+
+LOGIN = (["username: ", "Password: ", "OTP: "], CONNECTED)
+
+
+class TestKeyring:
+    def keyring(self, available: bool = True) -> PasswordKeyring:
+        return PasswordKeyring(MemoryStore(available))
+
+    def test_remember(self, capsys: pytest.CaptureFixture[str]) -> None:
+        keyring = self.keyring()
+        client = make_client(steps=LOGIN[0])
+        terminal = FakeTerminal("ali", "s3cret", "123456")
+        code, out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "--remember",
+            client=client,
+            terminal=terminal,
+            keyring=keyring,
+        )
+        assert code == 0
+        assert out == "Connected to vpn.example.com\nPassword saved in the system keyring.\n"
+        assert keyring.lookup("vpn.example.com", "ali") == "s3cret"
+
+    def test_remember_json(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client(steps=LOGIN[0])
+        terminal = FakeTerminal("ali", "s3cret", "123456")
+        _code, out, _err = run(
+            capsys,
+            "-m",
+            "connect",
+            "vpn.example.com",
+            "--remember",
+            client=client,
+            terminal=terminal,
+            keyring=self.keyring(),
+        )
+        assert json.loads(out)["remembered"] is True
+
+    def test_saved_password_is_used(self, capsys: pytest.CaptureFixture[str]) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "s3cret")
+        client = make_client(steps=LOGIN[0])
+        terminal = FakeTerminal("123456")
+        code, _out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            client=client,
+            terminal=terminal,
+            keyring=keyring,
+        )
+        assert code == 0
+        assert terminal.asked == [("OTP: ", True)]
+        assert scripted(client).answers == ["ali", "s3cret", "123456"]
+
+    def test_remember_already_saved(self, capsys: pytest.CaptureFixture[str]) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "s3cret")
+        client = make_client(steps=LOGIN[0])
+        code, out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            "--remember",
+            client=client,
+            terminal=FakeTerminal("123456"),
+            keyring=keyring,
+        )
+        assert (code, out.splitlines()[1]) == (0, "The password was already saved.")
+
+    def test_remember_without_password(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client(steps=["OTP: "])
+        code, out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "--remember",
+            client=client,
+            terminal=FakeTerminal("123456"),
+            keyring=self.keyring(),
+        )
+        assert (code, out.splitlines()[1]) == (0, "No password was asked, so none was saved.")
+
+    def test_remember_without_keyring(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client(steps=LOGIN[0])
+        code, out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "--remember",
+            client=client,
+            terminal=FakeTerminal("ali", "s3cret", "123456"),
+            keyring=self.keyring(available=False),
+        )
+        assert code == 0
+        assert out.splitlines()[1] == "The password was not saved: no keyring here"
+
+    def test_lookup_without_keyring_asks(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client(steps=LOGIN[0])
+        terminal = FakeTerminal("s3cret", "123456")
+        code, _out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            client=client,
+            terminal=terminal,
+            keyring=self.keyring(available=False),
+        )
+        assert code == 0
+        assert terminal.asked[0] == ("Password: ", True)
+
+    def rejected_then_ok(self) -> GlobalProtect:
+        runner = Scripts(
+            {
+                "connect": [(["username: ", "Password: ", "Password: "], ""), LOGIN],
+                "disconnect": [([], "GlobalProtect Status: Disconnected\n")],
+            }
+        )
+        return GlobalProtect(FakeRunner({"help": CLI_HELP}), interactive_runner=runner)
+
+    @pytest.mark.parametrize(("answer", "saved"), [("y", "new"), ("n", "old")])
+    def test_rejected_saved_password(
+        self, capsys: pytest.CaptureFixture[str], answer: str, saved: str
+    ) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "old")
+        client = self.rejected_then_ok()
+        terminal = FakeTerminal("new", "123456", answer)
+        code, _out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            client=client,
+            terminal=terminal,
+            keyring=keyring,
+        )
+        assert code == 0
+        assert "The saved password was rejected; type it again." in terminal.said
+        assert terminal.asked[-1] == ("Save the new password in the keyring? [y/N] ", False)
+        assert keyring.lookup("vpn.example.com", "ali") == saved
+        runner = client.interactive_runner
+        assert isinstance(runner, Scripts)
+        assert runner.runs == {"connect": 2, "disconnect": 1}
+
+    def test_rejected_with_remember_updates(self, capsys: pytest.CaptureFixture[str]) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "old")
+        terminal = FakeTerminal("new", "123456")
+        code, out, _err = run(
+            capsys,
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            "--remember",
+            client=self.rejected_then_ok(),
+            terminal=terminal,
+            keyring=keyring,
+        )
+        assert code == 0
+        assert "Password saved" in out
+        assert keyring.lookup("vpn.example.com", "ali") == "new"
+
+    def test_rejected_typed_password_is_not_retried(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        client = self.rejected_then_ok()
+        code, out, _err = run(
+            capsys,
+            "-m",
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            client=client,
+            terminal=FakeTerminal("wrong"),
+            keyring=self.keyring(),
+        )
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "auth_failed"
+
+    def test_cancel_with_saved_password_is_not_retried(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "s3cret")
+        client = make_client(steps=LOGIN[0])
+        code, out, _err = run(
+            capsys,
+            "-m",
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            client=client,
+            terminal=FakeTerminal(None),
+            keyring=keyring,
+        )
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "challenge_cancelled"
+
+    def test_rejected_without_terminal(self, capsys: pytest.CaptureFixture[str]) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "old")
+        code, out, _err = run(
+            capsys,
+            "-m",
+            "connect",
+            "vpn.example.com",
+            "-u",
+            "ali",
+            client=self.rejected_then_ok(),
+            terminal=FakeTerminal(available=False),
+            keyring=keyring,
+        )
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "challenge_required"
+
+    def test_forget(self, capsys: pytest.CaptureFixture[str]) -> None:
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "pw")
+        keyring.save("vpn.example.com", "veli", "pw")
+        code, out, _err = run(capsys, "forget", "vpn.example.com", "-u", "ali", keyring=keyring)
+        assert (code, out) == (0, "Saved password removed.\n")
+        assert keyring.lookup("vpn.example.com", "veli") == "pw"
+        code, out, _err = run(capsys, "-m", "forget", "vpn.example.com", keyring=keyring)
+        assert json.loads(out)["removed"] is True
+        code, out, _err = run(capsys, "forget", "vpn.example.com", keyring=keyring)
+        assert (code, out) == (0, "No saved password found.\n")
+
+    def test_forget_last_used_portal(self, capsys: pytest.CaptureFixture[str]) -> None:
+        remember("vpn.example.com")
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "pw")
+        assert run(capsys, "forget", keyring=keyring)[0] == 0
+        assert keyring.lookup("vpn.example.com", "ali") is None
+
+    def test_forget_no_portal(self, capsys: pytest.CaptureFixture[str]) -> None:
+        assert run(capsys, "forget", keyring=self.keyring())[0] == 2
+
+    def test_forget_without_keyring(self, capsys: pytest.CaptureFixture[str]) -> None:
+        code, out, _err = run(
+            capsys, "-m", "forget", "vpn.example.com", keyring=self.keyring(available=False)
+        )
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "keyring_unavailable"
+
+    def remove_user_client(self) -> GlobalProtect:
+        steps, final = conversation(fixture("remove-user-yes", CLI_BUILD), "(y/n)?")
+        return make_client(steps=steps, final=final)
+
+    def test_remove_user_forgets_ours(self, capsys: pytest.CaptureFixture[str]) -> None:
+        remember("vpn.example.com")
+        keyring = self.keyring()
+        keyring.save("vpn.example.com", "ali", "pw")
+        code, _out, _err = run(
+            capsys, "remove-user", "-y", client=self.remove_user_client(), keyring=keyring
+        )
+        assert code == 0
+        assert keyring.lookup("vpn.example.com", "ali") is None
+
+    @pytest.mark.parametrize("remembered", [True, False])
+    def test_remove_user_without_keyring(
+        self, capsys: pytest.CaptureFixture[str], remembered: bool
+    ) -> None:
+        if remembered:
+            remember("vpn.example.com")
+        code, _out, _err = run(
+            capsys,
+            "remove-user",
+            "-y",
+            client=self.remove_user_client(),
+            keyring=self.keyring(available=False),
+        )
+        assert code == 0
 
 
 class TestTerminalAuth:

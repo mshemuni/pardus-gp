@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:02+0300\n"
+"POT-Creation-Date: 2026-12-14 15:09+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -20,12 +20,12 @@ msgstr ""
 msgid "{name} must be a string"
 msgstr "{name} bir metin olmalı"
 
-#: src/pardus_gp/auth.py
+#: src/pardus_gp/auth.py src/pardus_gp/keyring.py
 #, python-brace-format
 msgid "{name} must not be empty"
 msgstr "{name} boş olamaz"
 
-#: src/pardus_gp/auth.py src/pardus_gp/client.py
+#: src/pardus_gp/auth.py src/pardus_gp/client.py src/pardus_gp/keyring.py
 msgid "An answer must be a single line"
 msgstr "Yanıt tek satır olmalı"
 
@@ -52,7 +52,8 @@ msgstr "bu çalıştırmada çıktının dili"
 #: src/pardus_gp/cli.py
 msgid ""
 "how much to log to the journal for this run (journalctl --user -t pardus-gp)"
-msgstr "bu çalıştırmada günlüğe ne kadar yazılacağı (journalctl --user -t pardus-gp)"
+msgstr ""
+"bu çalıştırmada günlüğe ne kadar yazılacağı (journalctl --user -t pardus-gp)"
 
 #: src/pardus_gp/cli.py
 msgid "COMMAND"
@@ -85,6 +86,10 @@ msgstr "parolayı standart girdinin ilk satırından oku (--username gerekir)"
 #: src/pardus_gp/cli.py
 msgid "clear the saved credentials first when the portal changes"
 msgstr "portal değişirse önce kayıtlı kimlik bilgilerini sil"
+
+#: src/pardus_gp/cli.py
+msgid "save the password in the system keyring after a successful login"
+msgstr "başarılı bir girişten sonra parolayı sistem anahtarlığına kaydet"
 
 #: src/pardus_gp/cli.py
 msgid "disconnect and disable the VPN"
@@ -125,6 +130,18 @@ msgstr "kayıtlı kimlik bilgilerini sil ve bağlantıyı kes"
 #: src/pardus_gp/cli.py
 msgid "do not ask first"
 msgstr "önce sorma"
+
+#: src/pardus_gp/cli.py
+msgid "remove a password saved in the system keyring"
+msgstr "sistem anahtarlığına kaydedilmiş bir parolayı sil"
+
+#: src/pardus_gp/cli.py
+msgid "its portal (default: the last-used portal)"
+msgstr "portalı (varsayılan: son kullanılan portal)"
+
+#: src/pardus_gp/cli.py
+msgid "only this user's password (default: every user)"
+msgstr "yalnızca bu kullanıcının parolası (varsayılan: tüm kullanıcılar)"
 
 #: src/pardus_gp/cli.py
 msgid "import a client certificate (.p12)"
@@ -175,9 +192,42 @@ msgid "no portal given and none remembered; name a portal"
 msgstr "portal verilmedi ve hatırlanan bir portal yok; bir portal adı verin"
 
 #: src/pardus_gp/cli.py
+msgid "The saved password was rejected; type it again."
+msgstr "Kayıtlı parola kabul edilmedi; yeniden yazın."
+
+#: src/pardus_gp/cli.py
+msgid "Save the new password in the keyring? [y/N] "
+msgstr "Yeni parola anahtarlığa kaydedilsin mi? (evet için y) [y/N] "
+
+#: src/pardus_gp/cli.py
 #, python-brace-format
 msgid "Connected to {host}"
 msgstr "{host} adresine bağlanıldı"
+
+#: src/pardus_gp/cli.py
+msgid "The password was already saved."
+msgstr "Parola zaten kayıtlı."
+
+#: src/pardus_gp/cli.py
+msgid "No password was asked, so none was saved."
+msgstr "Parola sorulmadı, bu yüzden kaydedilmedi."
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "The password was not saved: {reason}"
+msgstr "Parola kaydedilmedi: {reason}"
+
+#: src/pardus_gp/cli.py
+msgid "Password saved in the system keyring."
+msgstr "Parola sistem anahtarlığına kaydedildi."
+
+#: src/pardus_gp/cli.py
+msgid "Saved password removed."
+msgstr "Kayıtlı parola silindi."
+
+#: src/pardus_gp/cli.py
+msgid "No saved password found."
+msgstr "Kayıtlı parola bulunamadı."
 
 #: src/pardus_gp/cli.py src/pardus_gp/output.py
 msgid "Disconnected"
@@ -261,7 +311,7 @@ msgstr "Sertifika dosyası bulunamadı: {path}"
 msgid "Give a portal or a gateway to connect to"
 msgstr "Bağlanmak için bir portal ya da ağ geçidi verin"
 
-#: src/pardus_gp/client.py
+#: src/pardus_gp/client.py src/pardus_gp/keyring.py
 msgid "Not a valid host name: {host!r}"
 msgstr "Geçerli bir sunucu adı değil: {host!r}"
 
@@ -312,6 +362,11 @@ msgstr "GlobalProtect bağlı değil; '{command}' hiçbir şey yapmadı: {reason
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
+msgid "The system keyring cannot be used: {reason}"
+msgstr "Sistem anahtarlığı kullanılamıyor: {reason}"
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
 msgid "The GlobalProtect portal does not allow changing '{setting}'"
 msgstr ""
 "GlobalProtect portalı '{setting}' ayarının değiştirilmesine izin vermiyor"
@@ -355,6 +410,26 @@ msgstr "'{prompt}' adımında iptal edildi"
 #: src/pardus_gp/journal.py
 msgid "Not a log level: {name!r} (choose from {choices})"
 msgstr "Geçerli bir günlük düzeyi değil: {name!r} (seçenekler: {choices})"
+
+#: src/pardus_gp/keyring.py
+msgid "PyGObject with libsecret is not installed (python3-gi, gir1.2-secret-1)"
+msgstr "libsecret ile PyGObject kurulu değil (python3-gi, gir1.2-secret-1)"
+
+#: src/pardus_gp/keyring.py
+msgid "no Secret Service is running"
+msgstr "çalışan bir Secret Service yok"
+
+#: src/pardus_gp/keyring.py
+msgid "the Secret Service refused the request"
+msgstr "Secret Service isteği reddetti"
+
+#: src/pardus_gp/keyring.py
+msgid "there is no default keyring"
+msgstr "varsayılan anahtarlık yok"
+
+#: src/pardus_gp/keyring.py
+msgid "the default keyring is locked"
+msgstr "varsayılan anahtarlık kilitli"
 
 #: src/pardus_gp/output.py
 msgid "Connected"

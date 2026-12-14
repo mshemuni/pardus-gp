@@ -119,3 +119,8 @@ strict = true
 files = ["src", "tests", "tools"]
 mypy_path = "src:tests"
 warn_unreachable = true
+
+# PyGObject (`gi`) is an optional runtime dependency, not installed in the dev env (todo.md §15).
+[[tool.mypy.overrides]]
+module = ["gi", "gi.*"]
+ignore_missing_imports = true

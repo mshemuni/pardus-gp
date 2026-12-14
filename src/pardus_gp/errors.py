@@ -154,6 +154,22 @@ class GPNotConnected(GPCommandFailed):
         )
 
 
+class GPKeyringUnavailable(GPError):
+    """No unlocked system keyring to keep a password in (#26).
+
+    No Secret Service (an SSH session, no keyring daemon), no PyGObject/libsecret, no default
+    keyring, or a locked one. Passwords are then asked every time; they are never written to a
+    file instead.
+    """
+
+    code: ClassVar[str] = "keyring_unavailable"
+
+    def __init__(self, reason: str) -> None:
+        """Build the message with the (translated) `reason`."""
+        super().__init__(_("The system keyring cannot be used: {reason}").format(reason=reason))
+        self.reason = reason
+
+
 class GPNotAllowed(GPError, PermissionError):
     """The portal does not allow changing this setting (e.g. ``show --ssl-only`` says so)."""
 

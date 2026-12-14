@@ -33,6 +33,8 @@ def _no_real_settings(
     monkeypatch.setenv("LANGUAGE", "en")
     # Nor write to the real journal (#25).
     monkeypatch.setattr("pardus_gp.journal.JOURNAL_SOCKET", Path("/nonexistent/pardus-gp-test-log"))
+    # Nor use the real keyring (#26): `import gi` fails; keyring tests bring their own fake.
+    monkeypatch.setitem(sys.modules, "gi", None)
 
 
 @pytest.fixture(scope="session")

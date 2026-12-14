@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:02+0300\n"
+"POT-Creation-Date: 2026-12-14 15:09+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,12 +22,12 @@ msgstr ""
 msgid "{name} must be a string"
 msgstr ""
 
-#: src/pardus_gp/auth.py
+#: src/pardus_gp/auth.py src/pardus_gp/keyring.py
 #, python-brace-format
 msgid "{name} must not be empty"
 msgstr ""
 
-#: src/pardus_gp/auth.py src/pardus_gp/client.py
+#: src/pardus_gp/auth.py src/pardus_gp/client.py src/pardus_gp/keyring.py
 msgid "An answer must be a single line"
 msgstr ""
 
@@ -89,6 +89,10 @@ msgid "clear the saved credentials first when the portal changes"
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid "save the password in the system keyring after a successful login"
+msgstr ""
+
+#: src/pardus_gp/cli.py
 msgid "disconnect and disable the VPN"
 msgstr ""
 
@@ -126,6 +130,18 @@ msgstr ""
 
 #: src/pardus_gp/cli.py
 msgid "do not ask first"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "remove a password saved in the system keyring"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "its portal (default: the last-used portal)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "only this user's password (default: every user)"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -177,8 +193,41 @@ msgid "no portal given and none remembered; name a portal"
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid "The saved password was rejected; type it again."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Save the new password in the keyring? [y/N] "
+msgstr ""
+
+#: src/pardus_gp/cli.py
 #, python-brace-format
 msgid "Connected to {host}"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "The password was already saved."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "No password was asked, so none was saved."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "The password was not saved: {reason}"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Password saved in the system keyring."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Saved password removed."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "No saved password found."
 msgstr ""
 
 #: src/pardus_gp/cli.py src/pardus_gp/output.py
@@ -261,7 +310,7 @@ msgstr ""
 msgid "Give a portal or a gateway to connect to"
 msgstr ""
 
-#: src/pardus_gp/client.py
+#: src/pardus_gp/client.py src/pardus_gp/keyring.py
 msgid "Not a valid host name: {host!r}"
 msgstr ""
 
@@ -308,6 +357,11 @@ msgstr ""
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
+msgid "The system keyring cannot be used: {reason}"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
 msgid "The GlobalProtect portal does not allow changing '{setting}'"
 msgstr ""
 
@@ -345,6 +399,26 @@ msgstr ""
 
 #: src/pardus_gp/journal.py
 msgid "Not a log level: {name!r} (choose from {choices})"
+msgstr ""
+
+#: src/pardus_gp/keyring.py
+msgid "PyGObject with libsecret is not installed (python3-gi, gir1.2-secret-1)"
+msgstr ""
+
+#: src/pardus_gp/keyring.py
+msgid "no Secret Service is running"
+msgstr ""
+
+#: src/pardus_gp/keyring.py
+msgid "the Secret Service refused the request"
+msgstr ""
+
+#: src/pardus_gp/keyring.py
+msgid "there is no default keyring"
+msgstr ""
+
+#: src/pardus_gp/keyring.py
+msgid "the default keyring is locked"
 msgstr ""
 
 #: src/pardus_gp/output.py

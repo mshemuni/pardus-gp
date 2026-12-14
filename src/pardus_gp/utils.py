@@ -245,6 +245,16 @@ JOURNAL_IDENT: Final = "pardus-gp[{pid}]: "
 JOURNAL_FORMAT: Final = "%(name)s: %(message)s"
 STDERR_LOG_FORMAT: Final = "pardus-gp: %(levelname)s: %(name)s: %(message)s"
 
+# ---------------------------------------------------------------- saved passwords (todo.md §8)
+
+# Secret Service schema of the passwords we save; attributes portal and username.
+KEYRING_SCHEMA_NAME: Final = "org.pardus.gp.Password"
+KEYRING_PORTAL_ATTRIBUTE: Final = "portal"
+KEYRING_USERNAME_ATTRIBUTE: Final = "username"
+KEYRING_LABEL: Final = "Pardus GP Client: {username}@{portal}"
+# The Secret Service alias of the keyring new passwords go to ("login" on GNOME Keyring).
+KEYRING_COLLECTION_ALIAS: Final = "default"
+
 # ---------------------------------------------------------------- our own settings (todo.md §12)
 
 # `$XDG_CONFIG_HOME/pardus-gp/settings.ini`, or `~/.config/pardus-gp/settings.ini` when the

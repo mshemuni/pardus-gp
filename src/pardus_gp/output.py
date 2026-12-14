@@ -14,7 +14,7 @@ Example::
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -32,12 +32,14 @@ class ActionDone:
         action: what was done, a stable English name (``"connect"``).
         message: what to tell a person (translated).
         target: what it was done to (portal, gateway, file), if anything.
+        details: more facts for programs (``{"remembered": True}``), added to the JSON.
 
     """
 
     action: str
     message: str
     target: str | None = None
+    details: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -129,8 +131,8 @@ def to_data(result: Result) -> dict[str, Any]:
             data = {"type": "status", "state": state.value, "text": text}
         case SslOnlySetting(enabled=enabled, changeable=changeable):
             data = {"type": "ssl_only", "enabled": enabled, "changeable": changeable}
-        case ActionDone(action=action, target=target):
-            data = {"type": "done", "action": action, "target": target}
+        case ActionDone(action=action, target=target, details=details):
+            data = {**details, "type": "done", "action": action, "target": target}
         case LastError(message=message):
             data = {"type": "last_error", "message": message}
         case VersionReport(client=client, pardus_gp=own):
