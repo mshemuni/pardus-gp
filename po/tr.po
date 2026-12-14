@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:34+0300\n"
+"POT-Creation-Date: 2026-12-14 14:55+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -130,6 +130,34 @@ msgid "the certificate file"
 msgstr "sertifika dosyası"
 
 #: src/pardus_gp/cli.py
+msgid "show or change Pardus GP Client's settings"
+msgstr "Pardus GP İstemcisi ayarlarını göster ya da değiştir"
+
+#: src/pardus_gp/cli.py
+msgid "ACTION"
+msgstr "EYLEM"
+
+#: src/pardus_gp/cli.py
+msgid "show all settings and the settings file"
+msgstr "tüm ayarları ve ayar dosyasını göster"
+
+#: src/pardus_gp/cli.py
+msgid "show one setting"
+msgstr "bir ayarı göster"
+
+#: src/pardus_gp/cli.py
+msgid "the setting"
+msgstr "ayar"
+
+#: src/pardus_gp/cli.py
+msgid "change one setting"
+msgstr "bir ayarı değiştir"
+
+#: src/pardus_gp/cli.py
+msgid "its new value"
+msgstr "yeni değeri"
+
+#: src/pardus_gp/cli.py
 msgid "--password-stdin: no password on stdin"
 msgstr "--password-stdin: standart girdide parola yok"
 
@@ -164,7 +192,9 @@ msgstr "terminal olmadan onay sorulamıyor; --yes kullanın"
 
 #: src/pardus_gp/cli.py
 msgid "Clear the saved credentials and disconnect? [y/N] "
-msgstr "Kayıtlı kimlik bilgileri silinsin ve bağlantı kesilsin mi? (evet için y) [y/N] "
+msgstr ""
+"Kayıtlı kimlik bilgileri silinsin ve bağlantı kesilsin mi? (evet için y) [y/"
+"N] "
 
 #: src/pardus_gp/cli.py
 msgid "Nothing changed."
@@ -177,6 +207,11 @@ msgstr "Kayıtlı kimlik bilgileri silindi."
 #: src/pardus_gp/cli.py
 msgid "Certificate imported."
 msgstr "Sertifika içe aktarıldı."
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "{name} set to {value}; it applies from the next run."
+msgstr "{name} artık {value}; bir sonraki çalıştırmada geçerli olur."
 
 #: src/pardus_gp/cli.py
 msgid "Run the connect again with --forget-saved to clear them."
@@ -374,7 +409,14 @@ msgstr "Hatırlanan bir hata yok."
 msgid ""
 "GlobalProtect {client}\n"
 "Pardus GP Client {own}"
-msgstr "GlobalProtect {client}\nPardus GP İstemcisi {own}"
+msgstr ""
+"GlobalProtect {client}\n"
+"Pardus GP İstemcisi {own}"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "(file: {path})"
+msgstr "(dosya: {path})"
 
 #: src/pardus_gp/output.py
 msgid "No known portals."
@@ -392,6 +434,14 @@ msgstr "Komut argümanları metinlerden oluşan bir liste olmalı"
 #: src/pardus_gp/runner.py
 msgid "Command arguments must not be empty"
 msgstr "Komut argümanları boş olamaz"
+
+#: src/pardus_gp/settings.py
+msgid "Not a valid value for {name}: {value!r} (choose from {choices})"
+msgstr "{name} için geçerli bir değer değil: {value!r} (seçenekler: {choices})"
+
+#: src/pardus_gp/settings.py
+msgid "No setting called {name!r} (choose from {names})"
+msgstr "{name!r} adında bir ayar yok (seçenekler: {names})"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"

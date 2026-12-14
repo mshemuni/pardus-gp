@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:34+0300\n"
+"POT-Creation-Date: 2026-12-14 14:55+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -132,6 +132,34 @@ msgid "the certificate file"
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid "show or change Pardus GP Client's settings"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "ACTION"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show all settings and the settings file"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show one setting"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "the setting"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "change one setting"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "its new value"
+msgstr ""
+
+#: src/pardus_gp/cli.py
 msgid "--password-stdin: no password on stdin"
 msgstr ""
 
@@ -178,6 +206,11 @@ msgstr ""
 
 #: src/pardus_gp/cli.py
 msgid "Certificate imported."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "{name} set to {value}; it applies from the next run."
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -370,6 +403,11 @@ msgid ""
 msgstr ""
 
 #: src/pardus_gp/output.py
+#, python-brace-format
+msgid "(file: {path})"
+msgstr ""
+
+#: src/pardus_gp/output.py
 msgid "No known portals."
 msgstr ""
 
@@ -384,6 +422,14 @@ msgstr ""
 
 #: src/pardus_gp/runner.py
 msgid "Command arguments must not be empty"
+msgstr ""
+
+#: src/pardus_gp/settings.py
+msgid "Not a valid value for {name}: {value!r} (choose from {choices})"
+msgstr ""
+
+#: src/pardus_gp/settings.py
+msgid "No setting called {name!r} (choose from {names})"
 msgstr ""
 
 #: src/pardus_gp/utils.py

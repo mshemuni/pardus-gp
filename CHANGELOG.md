@@ -69,6 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (#23).
 - `pardus_gp.format_result(result, machine_readable=False, color=False)`: a result as translated text or as
   JSON (#23).
+- Settings file `$XDG_CONFIG_HOME/pardus-gp/settings.ini` (`~/.config/…` by default): `language`, `theme`,
+  `notifications`, `log-level`. `pardus_gp.Settings`, `load_settings()` (never fails: a missing, broken or
+  wrong value gives the default), `save_settings()` (keeps unknown keys, keeps an unparsable file as
+  `settings.ini.broken`, replaces the file in one step) and `settings_path()`. CLI: `pardus-gp config
+  list|get|set`; the language order is now `--lang` > settings > system > English (#24).
 
 ### Changed
 

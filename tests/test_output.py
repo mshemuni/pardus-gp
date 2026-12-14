@@ -2,13 +2,23 @@
 """Tests for pardus_gp.output (format_result)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
 from pardus_gp import format_result
 from pardus_gp.errors import GPNotAllowed
 from pardus_gp.models import ConnectionState, KnownPortal, SslOnlySetting, Status, Version
-from pardus_gp.output import ActionDone, ErrorReport, LastError, VersionReport, to_data, to_text
+from pardus_gp.output import (
+    ActionDone,
+    ErrorReport,
+    LastError,
+    SettingsReport,
+    SettingValue,
+    VersionReport,
+    to_data,
+    to_text,
+)
 from pardus_gp.utils import ANSI_RESET
 
 VERSION = Version(6, 2, 8, 1057)
@@ -48,6 +58,11 @@ PORTALS = (
         (ErrorReport("usage", "bad"), "bad"),
         (PORTALS, "* vpn.example.com (user ali)\n  other.example.com"),
         ((), "No known portals."),
+        (
+            SettingsReport(Path("/s.ini"), {"theme": "dark", "language": "tr"}),
+            "theme = dark\nlanguage = tr\n(file: /s.ini)",
+        ),
+        (SettingValue("theme", "dark"), "dark"),
     ],
 )
 def test_text(result: object, text: str) -> None:
@@ -89,6 +104,14 @@ def test_text(result: object, text: str) -> None:
             },
         ),
         ([], {"type": "portals", "portals": []}),
+        (
+            SettingsReport(Path("/s.ini"), {"theme": "dark"}),
+            {"type": "settings", "path": "/s.ini", "settings": {"theme": "dark"}},
+        ),
+        (
+            SettingValue("theme", "dark"),
+            {"type": "setting", "name": "theme", "value": "dark"},
+        ),
     ],
 )
 def test_machine_readable(result: object, data: dict[str, object]) -> None:

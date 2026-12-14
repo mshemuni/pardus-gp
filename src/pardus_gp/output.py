@@ -13,8 +13,9 @@ Example::
 """
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from pardus_gp.errors import GPError
@@ -55,6 +56,22 @@ class VersionReport:
 
 
 @dataclass(frozen=True)
+class SettingsReport:
+    """All settings (``pardus-gp config list``) and the file they come from."""
+
+    path: Path
+    values: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class SettingValue:
+    """One setting (``pardus-gp config get``)."""
+
+    name: str
+    value: str
+
+
+@dataclass(frozen=True)
 class ErrorReport:
     """A failure to report: a stable `code` and a translated `message`."""
 
@@ -74,6 +91,8 @@ type Result = (
     | ActionDone
     | LastError
     | VersionReport
+    | SettingsReport
+    | SettingValue
     | ErrorReport
 )
 
@@ -116,6 +135,10 @@ def to_data(result: Result) -> dict[str, Any]:
             data = {"type": "last_error", "message": message}
         case VersionReport(client=client, pardus_gp=own):
             data = {"type": "version", "client": str(client), "pardus_gp": own}
+        case SettingsReport(path=path, values=values):
+            data = {"type": "settings", "path": str(path), "settings": dict(values)}
+        case SettingValue(name=name, value=value):
+            data = {"type": "setting", "name": name, "value": value}
         case ErrorReport(code=code, message=message):
             data = {"type": "error", "error": {"code": code, "message": message}}
         case [*items] if all(isinstance(item, KnownPortal) for item in items):
@@ -167,6 +190,11 @@ def to_text(result: Result, *, color: bool = False) -> str:
             return _("GlobalProtect {client}\nPardus GP Client {own}").format(
                 client=client, own=own
             )
+        case SettingsReport(path=path, values=values):
+            lines = [f"{name} = {value}" for name, value in values.items()]
+            return "\n".join([*lines, _("(file: {path})").format(path=path)])
+        case SettingValue(value=value):
+            return value
         case ErrorReport(message=message):
             return message
         case [*items] if all(isinstance(item, KnownPortal) for item in items):

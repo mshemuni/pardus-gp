@@ -26,8 +26,11 @@ def _english() -> Iterator[None]:
 def _no_real_settings(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Point HOME at an empty folder, so no test reads the real ``~/.GlobalProtect`` (#21)."""
+    """Point HOME at an empty folder, so no test reads the real ``~/.GlobalProtect`` or settings."""
     monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)  # nor ~/.config/pardus-gp (#24)
+    # The CLI follows the system language unless told otherwise (#24): make that English.
+    monkeypatch.setenv("LANGUAGE", "en")
 
 
 @pytest.fixture(scope="session")

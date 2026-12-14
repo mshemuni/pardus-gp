@@ -43,6 +43,7 @@ from pardus_gp.models import (
 )
 from pardus_gp.output import format_result
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
+from pardus_gp.settings import Settings, load_settings, save_settings, settings_path
 
 __version__ = "0.1.0.dev0"
 
@@ -78,6 +79,7 @@ __all__ = [
     "PtyRunner",
     "Runner",
     "SAMLAuth",
+    "Settings",
     "SslOnlySetting",
     "Status",
     "SubprocessRunner",
@@ -86,5 +88,8 @@ __all__ = [
     "__version__",
     "format_result",
     "get_language",
+    "load_settings",
+    "save_settings",
     "set_language",
+    "settings_path",
 ]

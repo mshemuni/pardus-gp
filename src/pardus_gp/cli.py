@@ -26,8 +26,18 @@ from pardus_gp.output import (
     ErrorReport,
     LastError,
     Result,
+    SettingsReport,
+    SettingValue,
     VersionReport,
     format_result,
+)
+from pardus_gp.settings import (
+    SETTINGS_SPECS,
+    load_settings,
+    resolve_language,
+    save_settings,
+    setting_names,
+    settings_path,
 )
 from pardus_gp.utils import (
     CLI_INTERRUPTED_CODE,
@@ -253,6 +263,24 @@ def build_parser() -> argparse.ArgumentParser:
         "import-certificate", help=_("import a client certificate (.p12)")
     )
     certificate.add_argument("file", type=Path, help=_("the certificate file"))
+
+    config = commands.add_parser("config", help=_("show or change Pardus GP Client's settings"))
+    config_commands = config.add_subparsers(
+        dest="config_command", metavar=_("ACTION"), required=True
+    )
+    config_commands.add_parser("list", help=_("show all settings and the settings file"))
+    config_get = config_commands.add_parser("get", help=_("show one setting"))
+    config_get.add_argument("name", choices=setting_names(), help=_("the setting"))
+    config_set = config_commands.add_parser(
+        "set",
+        help=_("change one setting"),
+        description="\n".join(
+            f"{spec.name}: {' | '.join(spec.choices)}" for spec in SETTINGS_SPECS
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    config_set.add_argument("name", choices=setting_names(), help=_("the setting"))
+    config_set.add_argument("value", help=_("its new value"))
     return parser
 
 
@@ -331,6 +359,26 @@ def _import_certificate(
     return ActionDone("import_certificate", _("Certificate imported."), str(args.file))
 
 
+def _config(args: argparse.Namespace) -> Result:
+    """Run ``config list|get|set`` on the settings file."""
+    path = settings_path()
+    settings = load_settings(path)
+    if args.config_command == "list":
+        return SettingsReport(path, settings.as_dict())
+    if args.config_command == "get":
+        return SettingValue(args.name, settings.get(args.name))
+    changed = settings.with_value(args.name, args.value)
+    save_settings(changed, path)
+    value = changed.get(args.name)
+    return ActionDone(
+        "config_set",
+        _("{name} set to {value}; it applies from the next run.").format(
+            name=args.name, value=value
+        ),
+        args.name,
+    )
+
+
 def run_command(
     args: argparse.Namespace, client: GlobalProtect, terminal: Terminal, stdin: TextIO
 ) -> Result:
@@ -345,6 +393,7 @@ def run_command(
         "ssl-only": lambda: _ssl_only(args, client),
         "remove-user": lambda: _remove_user(args, client, terminal),
         "import-certificate": lambda: _import_certificate(args, client, terminal),
+        "config": lambda: _config(args),
     }
     return commands[args.command]()
 
@@ -393,8 +442,7 @@ def main(
     try:
         early = _pre_parse(argv)
         machine_readable = machine_readable or early.machine_readable
-        if early.lang is not None:
-            set_language(early.lang)
+        set_language(resolve_language(early.lang, load_settings()))
         args = build_parser().parse_args(argv)
         result = run_command(
             args,

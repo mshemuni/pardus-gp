@@ -18,6 +18,7 @@ from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPChallengeCancelled, GPChallengeRequired
 from pardus_gp.models import CommandResult
 from pardus_gp.parser import clean_output
+from pardus_gp.settings import Settings, load_settings, save_settings, settings_path
 
 CLI_HELP = (
     "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  remove-user\n"
@@ -542,6 +543,74 @@ class TestCommandLine:
         with pytest.raises(SystemExit) as info:
             runpy.run_module("pardus_gp", run_name="__main__")
         assert info.value.code == 0
+
+
+class TestConfig:
+    def test_list_defaults(self, capsys: pytest.CaptureFixture[str]) -> None:
+        code, out, _err = run(capsys, "config", "list")
+        assert code == 0
+        assert out.splitlines()[:4] == [
+            "language = system",
+            "theme = system",
+            "notifications = on",
+            "log-level = info",
+        ]
+        assert str(settings_path()) in out
+
+    def test_set_then_get(self, capsys: pytest.CaptureFixture[str]) -> None:
+        code, out, _err = run(capsys, "config", "set", "theme", "Dark")
+        assert (code, out) == (0, "theme set to dark; it applies from the next run.\n")
+        assert run(capsys, "config", "get", "theme") == (0, "dark\n", "")
+        assert load_settings().theme == "dark"
+
+    def test_json(self, capsys: pytest.CaptureFixture[str]) -> None:
+        run(capsys, "config", "set", "log-level", "debug")
+        code, out, _err = run(capsys, "-m", "config", "list")
+        assert code == 0
+        data = json.loads(out)
+        assert data["type"] == "settings"
+        assert data["settings"]["log-level"] == "debug"
+        assert data["path"] == str(settings_path())
+        code, out, _err = run(capsys, "-m", "config", "get", "log-level")
+        assert json.loads(out) == {
+            "schema": 1,
+            "type": "setting",
+            "name": "log-level",
+            "value": "debug",
+        }
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["config", "set", "theme", "blue"],
+            ["config", "set", "colour", "red"],
+            ["config", "get", "colour"],
+            ["config"],
+        ],
+    )
+    def test_wrong(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:
+        code, _out, err = run(capsys, *argv)
+        assert code == 2
+        assert err.startswith("pardus-gp: error: ")
+        assert not settings_path().exists()
+
+    def test_cannot_write(self, capsys: pytest.CaptureFixture[str]) -> None:
+        settings_path().parent.parent.mkdir(parents=True)
+        settings_path().parent.write_text("")  # a file where the folder should be
+        code, _out, _err = run(capsys, "config", "set", "theme", "dark")
+        assert code == 1
+
+    def test_language_from_settings(self, capsys: pytest.CaptureFixture[str]) -> None:
+        save_settings(Settings(language="tr"))
+        client = make_client({"show --status": fixture("show--status", CLI_BUILD)})
+        run(capsys, "status", client=client)
+        assert get_language() == "tr"
+
+    def test_lang_beats_settings(self, capsys: pytest.CaptureFixture[str]) -> None:
+        save_settings(Settings(language="tr"))
+        client = make_client({"show --status": fixture("show--status", CLI_BUILD)})
+        run(capsys, "--lang", "en", "status", client=client)
+        assert get_language() == "en"
 
 
 class TestTerminalAuth:

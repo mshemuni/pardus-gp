@@ -235,6 +235,26 @@ STATE_COLORS: Final[Mapping[ConnectionState, str]] = {
 # `ssl-only on|off`.
 SSL_ONLY_CHOICES: Final[Mapping[str, bool]] = {"on": True, "off": False}
 
+# ---------------------------------------------------------------- our own settings (todo.md §12)
+
+# `$XDG_CONFIG_HOME/pardus-gp/settings.ini`, or `~/.config/pardus-gp/settings.ini` when the
+# variable is unset, empty or not an absolute path (XDG Base Directory spec).
+XDG_CONFIG_HOME_ENV: Final = "XDG_CONFIG_HOME"
+XDG_CONFIG_HOME_DEFAULT: Final = Path(".config")  # under the home folder
+SETTINGS_DIR_NAME: Final = "pardus-gp"
+SETTINGS_FILE_NAME: Final = "settings.ini"
+# A file that cannot be parsed is kept under this suffix when new settings are saved.
+SETTINGS_BROKEN_SUFFIX: Final = ".broken"
+# Larger files are not read (a settings file is a few lines).
+SETTINGS_MAX_BYTES: Final = 64 * 1024
+# "Follow the system" for language and theme.
+SETTING_SYSTEM: Final = "system"
+THEMES: Final = ("system", "light", "dark")
+LOG_LEVELS: Final = ("warning", "info", "debug")
+ON_OFF: Final[Mapping[str, bool]] = {"on": True, "off": False}
+DEFAULT_NOTIFICATIONS: Final = "on"
+DEFAULT_LOG_LEVEL: Final = "info"
+
 # ---------------------------------------------------------------- languages (i18n)
 
 GETTEXT_DOMAIN: Final = "pardus-gp"

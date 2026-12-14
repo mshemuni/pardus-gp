@@ -51,6 +51,8 @@ pardus-gp connect                        # the last-used portal
 pardus-gp disconnect
 pardus-gp portals                        # portals GlobalProtect remembers
 pardus-gp -m status                      # JSON: {"schema": 1, "type": "status", ...}
+pardus-gp config set language tr         # settings: ~/.config/pardus-gp/settings.ini
+pardus-gp config list
 ```
 
 Passwords are asked with a hidden prompt (or read with `--password-stdin`), never taken from the
