@@ -35,3 +35,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Runner output no longer starts with the CLI's spinner clear (`\r` + spaces + `\r`): carriage-return
   overwrites are resolved to the text a terminal would show (`parser.clean_output()`); `SubprocessRunner` no
   longer turns each `\r` into a new line (#4).
+- Runner output no longer contains terminal escape sequences (ANSI colors, underline), which the CLI prints
+  even into a pipe, e.g. in `help`; `parser.clean_output()` removes them (#5).

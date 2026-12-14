@@ -80,6 +80,15 @@ class TestSubprocessRunner:
         assert result.stdout == "status: Disconnected\n"
         assert result.stderr == "bad\n"
 
+    def test_escape_codes_are_removed(self, tmp_path: Path) -> None:
+        # The CLI-only build underlines words in "help" even into a pipe (#5).
+        program = make_program(
+            tmp_path, r'printf "Usage: \033[4mCOMMAND\033[0m\n"; printf "\033[31mbad\033[0m\n" >&2'
+        )
+        result = SubprocessRunner(program).run(["help"], timeout=5)
+        assert result.stdout == "Usage: COMMAND\n"
+        assert result.stderr == "bad\n"
+
     def test_stdin_is_closed(self, tmp_path: Path) -> None:
         program = make_program(tmp_path, 'read line; echo "read=$?"')
         assert SubprocessRunner(program).run(["show"], timeout=5).stdout == "read=1\n"

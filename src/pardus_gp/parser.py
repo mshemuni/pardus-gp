@@ -6,17 +6,24 @@ Parsers never run anything; they only read text. Real outputs are kept in ``test
 
 from pardus_gp.errors import GPParseError
 from pardus_gp.models import CommandSpec, Version
-from pardus_gp.utils import GP_COMMAND_LINE_PATTERN, GP_UNAVAILABLE_MARKER, GP_VERSION_PATTERN
+from pardus_gp.utils import (
+    ANSI_ESCAPE_PATTERN,
+    GP_COMMAND_LINE_PATTERN,
+    GP_UNAVAILABLE_MARKER,
+    GP_VERSION_PATTERN,
+)
 
 
 def clean_output(text: str) -> str:
-    r"""Return `text` as a terminal would show it, without carriage-return overwrites.
+    r"""Return `text` as a terminal would show it: plain text, no escape codes or overwrites.
 
-    ``\r\n`` becomes ``\n``. On each line, text after a ``\r`` overwrites the line from its
-    start, as on a terminal; such lines lose their trailing blanks. The CLI clears its progress
-    spinner this way (``\r`` + spaces + ``\r``) before most outputs (#4). Lines without ``\r`` are
-    unchanged.
+    Terminal escape sequences (colors, underline, ...) are removed first; the CLI prints them even
+    when its output is not a terminal (#5). Then ``\r\n`` becomes ``\n``, and on each line, text
+    after a ``\r`` overwrites the line from its start, as on a terminal; such lines lose their
+    trailing blanks. The CLI clears its progress spinner this way (``\r`` + spaces + ``\r``) before
+    most outputs (#4). Lines without escapes or ``\r`` are unchanged.
     """
+    text = ANSI_ESCAPE_PATTERN.sub("", text)
     lines = text.replace("\r\n", "\n").split("\n")
     for index, line in enumerate(lines):
         if "\r" not in line:

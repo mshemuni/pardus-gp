@@ -85,6 +85,15 @@ def test_spinner_clear_is_removed(tmp_path: Path) -> None:
     assert result.stdout == "Retrieving configuration...\nok\n"
 
 
+def test_escape_codes_are_removed(tmp_path: Path) -> None:
+    # An escape sequence split across reads (#5).
+    body = r'printf "\033["; sleep 0.2; printf "4mWarning\033[0m: untrusted\n"'
+    result = runner_for(tmp_path, body).run_interactive(
+        ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=10
+    )
+    assert result.stdout == "Warning: untrusted\n"
+
+
 def test_utf8_split_across_reads(tmp_path: Path) -> None:
     body = r"printf '\304'; sleep 0.3; printf '\261 Şifre ok\n'"  # "ı" split in two writes
     result = runner_for(tmp_path, body).run_interactive(

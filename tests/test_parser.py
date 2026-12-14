@@ -47,6 +47,33 @@ class TestCleanOutput:
     def test_fixtures_have_no_carriage_return_left(self, name: str) -> None:
         assert "\r" not in clean_output(fixture(name, CLI_BUILD))
 
+    def test_help_underline(self) -> None:
+        # Recorded: "help" underlines words with ESC[4m … ESC[0m even into a pipe (#5).
+        raw = fixture("help", CLI_BUILD)
+        assert "\x1b[4mCOMMAND\x1b[0m" in raw
+        cleaned = clean_output(raw)
+        assert "\x1b" not in cleaned
+        assert cleaned.startswith("Usage: globalprotect [COMMAND] [OPTIONS] [args...] \n")
+        assert "\nCOMMAND: Specifies the action to perform." in cleaned
+
+    @pytest.mark.parametrize(
+        ("raw", "shown"),
+        [
+            ("\x1b[1;31mError\x1b[m: x\n", "Error: x\n"),  # CSI with parameters, empty reset
+            ("\x1b[2K\rdone\n", "done\n"),  # erase line, then carriage return
+            ("\x1b]0;title\x07text", "text"),  # OSC ended by BEL
+            ("\x1b]8;;http://x\x1b\\link\x1b]8;;\x1b\\", "link"),  # OSC ended by ST
+            ("\x1b(Bplain\x1b=", "plain"),  # two-byte escapes
+            ("50%\r\x1b[32m100%\x1b[0m\n", "100%\n"),  # escapes take no columns
+        ],
+    )
+    def test_escape_sequences(self, raw: str, shown: str) -> None:
+        assert clean_output(raw) == shown
+
+    @pytest.mark.parametrize("name", ["help", "man", "show--details", "connect-untrusted-no"])
+    def test_fixtures_have_no_escape_left(self, name: str) -> None:
+        assert "\x1b" not in clean_output(fixture(name, CLI_BUILD))
+
 
 class TestParseVersion:
     def test_real_output(self) -> None:

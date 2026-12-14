@@ -49,6 +49,13 @@ GP_PORTAL_SECTION_PATTERN: Final = re.compile(
     r"<Settings\\(?P<portal>[^>\s]+)>(?P<body>.*?)</Settings\\(?P=portal)>", re.DOTALL
 )
 GP_PORTAL_USERNAME_PATTERN: Final = re.compile(r"<username>\s*([^<]*?)\s*</username>")
+# Terminal escape sequences, which the CLI prints even into a pipe (`help` underlines words, #5):
+# CSI ("ESC[4m"), OSC ("ESC]…BEL" or "ESC]…ESC\"), and two-byte escapes ("ESC=", "ESC(B").
+ANSI_ESCAPE_PATTERN: Final = re.compile(
+    r"\x1b\[[0-?]*[ -/]*[@-~]"  # CSI: parameters, intermediates, final byte
+    r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"  # OSC: up to BEL or ST
+    r"|\x1b[ -/]*[0-~]"  # other escapes: optional intermediates, final byte
+)
 # `import-certificate` success text (from Palo Alto docs; verify on the CLI-only client, M2).
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
 
