@@ -67,7 +67,8 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   `Usage: globalprotect`) and `show --error` (prints `Error: …`) are data: only rejection and exit code count.
   `Configuration was not downloaded, …` → `GPNotConnected(GPCommandFailed)` (#17).
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
-- `show --status` → `GlobalProtect status: Disconnected`; `--details`/`--statistics` print `Key: value`
+- `show --status` → `GlobalProtect status: Disconnected` (fresh install) or `GlobalProtect status: OnDemand mode.`
+  (after a connect and a disconnect); `status()` reads both as DISCONNECTED (#22); `--details`/`--statistics` print `Key: value`
   lines with empty values when disconnected. `show --error` keeps the last error, even after the attempt
   ended and already on a fresh install (`Invalid portal address…`); it is history, not state (#14).
 - `connect` to an untrusted portal asks `Do you want to continue(y/n)?` after a multi-line warning; the CLI
@@ -217,7 +218,8 @@ tests/
 ### 6. Data model
 - `ConnectionState` (enum): DISCONNECTED, CONNECTING, CONNECTED, DISCONNECTING, ERROR, UNKNOWN
 - `Version`: client version string, build
-- `Status`: state, portal, gateway, user
+- `Status`: state, text (the client's words after `GlobalProtect status:`); `show --status` names no portal,
+  gateway or user, so those come later from other commands (#22)
 - `ConnectionDetails`: assigned IP, gateway IP, protocol, uptime, …
 - `KnownPortal`: address, remembered username (optional), is_last_used
 - `ChallengeKind` (enum): OTP, SMS, CONFIRM (yes/no question), UNKNOWN
@@ -360,7 +362,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 |-----|---------|--------------|------------|
 | `connect` | `--portal`, `--gateway`, `--username` | connect to a portal or a manual gateway; prompts for credentials/MFA | `connect(portal=None, *, gateway=None, auth=None, on_challenge=None)` |
 | `disconnect` | `--reason`, `--passcode`, `--ticket` | disconnect the tunnel and disable the app; an administrator may require a reason, passcode or ticket. The passcode is answered at a prompt, never put in argv (#13; prompt text unverified, #18) | `disconnect(*, reason=None, passcode=None, ticket=None, on_challenge=None)` |
-| `show --status` | | connection state | `status() -> Status` |
+| `show --status` | | connection state: `GlobalProtect status: <state>`; recorded `Disconnected` and `OnDemand mode.` (both → DISCONNECTED), connected text not yet recorded (#22) | `status() -> Status` |
 | `show --details` | | assigned IP, gateway IP, protocol, uptime | `details() -> ConnectionDetails` |
 | `show --version` | | client version | `version() -> Version` |
 | `show --host-state` | | HIP host information | `host_state()` |
@@ -585,8 +587,9 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - [x] M2 Install the CLI-only package (on the Pardus 25.2 VM); capture real output as fixtures (§2a)
 - [ ] M2 Work through issues #1–#15 (§2a)
 - [ ] M2 Status / connect / disconnect
-  - `connect()` is wired (arguments, auth, prompts, MFA) and returns the transcript; still needed: read the
-    result/state from the real CLI-only output.
+  - `connect()` is wired (arguments, auth, prompts, MFA) and checks for the `Connected` line; `disconnect()`
+    checks for `GlobalProtect Status: Disconnected`; `status()` reads `show --status` (#22). Still needed: the
+    connected `show --status` text, and `show --details` while connected.
 - [ ] M2 All other subcommands from §10 (verify options with `help` / `--help` first)
 - [x] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` — built and tested with fakes
   - [ ] verify prompt texts and `import-certificate` success text against the real client
@@ -673,3 +676,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | A credential asked twice is rejected only when the same host asks: the host comes from the last `<host> - … Enter login credentials` line (`parser.find_login_host()`), so the gateway may ask once more after the portal; no host named = one host. Refines the M2 rule | #19 |
 | 2026-12-14 | Prompts in the portal's language: the default `connect` prompt rules gain Turkish words (username, password, one-time/verification, code; SMS hints `telefon`, `kısa mesaj`); no `prompt_rules=` argument for now. Only `OTP Kodunu Giriniz:` is recorded; the other Turkish texts are guesses | #20 (user chose Turkish words only) |
 | 2026-12-14 | `connect(portal=X)` refuses with new `GPPortalChanged(GPError)`, code `portal_changed`, when X is not the last-used portal in `pangpa.xml`, because GlobalProtect would send that portal's saved password to X; `forget_saved=True` runs new `remove_user()` (`remove-user`, answered `y`) first. Gateway-only connects are not checked | #21 (user chose refuse unless asked) |
+| 2026-12-14 | `status() -> Status(state, text)` reads `show --status` (`GlobalProtect status: <state>`, any case; last line counts); unknown words → `UNKNOWN` with the text kept, no line → `GPParseError`; `OnDemand mode.` counts as DISCONNECTED. `connect()` raises `GPCommandFailed` unless the output has a `Connected` line; `disconnect()` unless it has a DISCONNECTED status line. Both still return `CommandResult` | #22 (Claude; on-demand mapping open to change) |
