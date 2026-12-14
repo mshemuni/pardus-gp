@@ -42,3 +42,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   True there (#1).
 - On the CLI-only build, a rejected command (`Cannot parse command line.`) now raises
   `GPCommandUnavailable` (with an empty `supported` list) instead of returning as a success (#2).
+- `GlobalProtect.connect()` no longer takes `ssl_only`: it passed `--ssl-only`, which `connect` does not
+  have. SSL-only is a separate setting (`set-config --ssl-only`, see #12) (#3).

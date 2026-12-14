@@ -104,16 +104,15 @@ class TestConnect:
         client.connect("vpn.example.com", on_challenge=handler)
         assert handler.challenges[0].kind is ChallengeKind.UNKNOWN
 
-    def test_default_auth_and_gateway_and_ssl_only(self) -> None:
+    def test_default_auth_and_gateway(self) -> None:
         client = cli_client(["username: "], auth=SAMLAuth("ali"))
-        client.connect(gateway="gw.example.com", ssl_only=True)
+        client.connect(gateway="gw.example.com")
         assert scripted(client).calls[0][0] == (
             "connect",
             "--gateway",
             "gw.example.com",
             "--username",
             "ali",
-            "--ssl-only",
         )
 
     def test_portal_and_gateway(self) -> None:

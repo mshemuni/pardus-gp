@@ -295,7 +295,6 @@ class GlobalProtect:
         *,
         gateway: str | None = None,
         auth: Authentication | None = None,
-        ssl_only: bool = False,
         on_challenge: ChallengeHandler | None = None,
     ) -> CommandResult:
         """Connect to `portal` (or straight to `gateway`): ``globalprotect connect``.
@@ -328,8 +327,6 @@ class GlobalProtect:
             args += ["--gateway", gateway]
         if auth is not None:
             args += auth.connect_args()
-        if ssl_only:
-            args.append("--ssl-only")
         return self._interact(
             args,
             auth=auth,

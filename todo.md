@@ -333,7 +333,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 
 | CLI | Options | What it does | API method |
 |-----|---------|--------------|------------|
-| `connect` | `--portal`, `--gateway`, `--username`, ⚠`--ssl-only` | connect to a portal or a manual gateway; prompts for credentials/MFA | `connect(portal=None, *, gateway=None, auth=None, ssl_only=False, on_challenge=None)` |
+| `connect` | `--portal`, `--gateway`, `--username` | connect to a portal or a manual gateway; prompts for credentials/MFA | `connect(portal=None, *, gateway=None, auth=None, on_challenge=None)` |
 | `disconnect` | — | disconnect the tunnel | `disconnect()` |
 | `disable` | ⚠`--reason`, ⚠`--passcode`, ⚠`--ticket` | disable GlobalProtect (if the portal allows it) | `disable(reason=None, passcode=None, ticket=None)` |
 | `show --status` | | connection state | `status() -> Status` |
