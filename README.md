@@ -51,7 +51,12 @@ python -m venv .venv
 ```
 
 Tests need Python 3.13 and 3.14 on `PATH` (for example via pyenv) and GNU gettext
-(`xgettext`, `msgfmt`, `msgmerge`).
+from the Debian `gettext` package (`xgettext`, `msgfmt`, `msgmerge`). Install it before
+running the tests or `tox -e i18n`:
+
+```bash
+sudo apt install gettext
+```
 
 Translation workflow:
 
