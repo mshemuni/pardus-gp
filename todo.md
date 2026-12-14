@@ -274,7 +274,7 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   frontends resolve the order above and call `set_language()`.
 - **Settings file:** `$XDG_CONFIG_HOME/pardus-gp/settings.ini` (default `~/.config/pardus-gp/settings.ini`),
   stdlib `configparser` (reads and writes, no dependency). Missing/broken file → defaults, never a crash.
-  `[ui] language = system | en | tr`. Only *our* preferences live here; portals stay in GlobalProtect's files (§11).
+  `[ui] language = system | en | tr`, `[ui] theme = system | light | dark` (§13). Only *our* preferences live here; portals stay in GlobalProtect's files (§11).
 - **Changing it:** GUI Settings window (language dropdown: System default / English / Türkçe); TUI Settings
   screen; CLI `pardus-gp config set language tr`. Change applies on next start (the GUI/TUI offer a restart).
 - **What is translated:** every user-facing text: exception messages, CLI help/output, TUI and GUI labels,
@@ -292,7 +292,24 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   `I`→`ı`, `i`→`İ`). Prompt matching uses `re.IGNORECASE` on the CLI's own (ASCII) output only.
 - **Adding a language later** = add `po/<lang>.po`; no code changes.
 
-### 13. Tech stack
+### 13. Appearance (dark / light mode)
+TUI and GUI support **dark and light mode**. Setting `[ui] theme = system | light | dark` (default `system`),
+override per run with `--theme system|light|dark`. Same order as language: `--theme` > settings > system > light.
+
+- **System preference:** read from the XDG desktop portal (`org.freedesktop.appearance` / `color-scheme`
+  over D-Bus: 1 = dark, 2 = light, 0 = no preference → light). Works on KDE and GNOME. Unavailable → light.
+  Watch the portal's `SettingChanged` signal so `system` follows the desktop live.
+- **GUI (GTK 3):** set `Gtk.Settings.gtk-application-prefer-dark-theme`; the GTK theme's own dark variant
+  is used (Adwaita has one). Our icons are symbolic so they recolor with the theme. Tray icon has light and
+  dark variants; the panel decides which looks right. Switching applies live, no restart.
+- **TUI (Textual):** switch between Textual's built-in light and dark themes (API differs by Textual version:
+  `App.dark` in old versions, `App.theme` in new ones; check against the Debian 13 version). Applies live.
+  `system` uses the portal when a desktop session exists, otherwise light.
+- **CLI:** no themes. Colors only on a TTY, and never when `NO_COLOR` is set.
+- **Settings UI:** GUI Settings window and TUI Settings screen get a theme dropdown (System / Light / Dark);
+  CLI `pardus-gp config set theme dark`.
+
+### 14. Tech stack
 - **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
   3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
 - **Distribution: pip and .deb.**
@@ -329,7 +346,7 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   Python 3.13 + `python3-gi` (same as the .deb). The dev machine's `.venv` (pyenv Python 3.14, no system
   site-packages, cannot import `python3-gi`) is for core + CLI work only. No pip-built PyGObject.
 
-### 14. Testing
+### 15. Testing
 - Unit tests: parser on captured output fixtures; client with `FakeRunner`
 - i18n: `.pot` is up to date with the source; `tr.po` has no untranslated/fuzzy entries; placeholders match;
   smoke test of CLI/TUI under `LANG=tr_TR.UTF-8` and `LANG=en_US.UTF-8`.
@@ -337,7 +354,7 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   plus cancel, timeout, no-handler and unknown-prompt cases. No real portal needed.
 - Manual integration test against the real client on the dev machine
 
-### 15. Milestones
+### 16. Milestones
 - [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text, gettext setup + `po/`)
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
@@ -347,9 +364,9 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 - [ ] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
-- [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands)
+- [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
-- [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
+- [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
@@ -385,3 +402,4 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 | 2026-12-14 | Dependency versions: core has none; pip extras + dev tools pinned exactly (`==`, Debian 13 versions); .deb uses tight ranges (`>= ver, << next minor`); bumps logged here | from user |
 | 2026-12-14 | Multi-language support in library, CLI, TUI and GUI via gettext; English + Turkish now; stable error `code`s; `--lang` / `set_language()` override | from user (requirement); gettext design proposed by Claude |
 | 2026-12-14 | Language order: `--lang` > settings file > system locale > English. Own settings file `~/.config/pardus-gp/settings.ini` (configparser); set from GUI, TUI or CLI | from user (order, settings); file path/format proposed by Claude |
+| 2026-12-14 | Dark/light mode for TUI and GUI: `[ui] theme = system|light|dark`, `--theme`; system preference from the XDG desktop portal; live switching | from user (requirement); portal/live-switch design proposed by Claude |
