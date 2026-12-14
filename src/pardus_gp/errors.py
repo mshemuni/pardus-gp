@@ -80,20 +80,56 @@ class GPCommandUnavailable(GPError):
 
 
 class GPCommandFailed(GPError):
-    """``globalprotect`` reported an error; keeps its exit code and output."""
+    """``globalprotect`` reported an error; keeps its exit code, output and the client's reason.
+
+    The CLI-only build exits with code 0 on errors too (#7), so `returncode` may be 0; `reason`
+    is then the client's own (untranslated) error text, e.g. ``Cannot connect to GlobalProtect
+    Portal.``.
+    """
 
     code: ClassVar[str] = "command_failed"
 
-    def __init__(self, command: str, returncode: int, output: str) -> None:
-        """Build the message for `command` that failed with `returncode` and `output`."""
-        super().__init__(
-            _("GlobalProtect command '{command}' failed (exit code {returncode})").format(
-                command=command, returncode=returncode
-            )
-        )
+    def __init__(
+        self, command: str, returncode: int, output: str, reason: str | None = None
+    ) -> None:
+        """Build the message for `command` that failed with `returncode`, `output` and `reason`."""
+        super().__init__(self._describe(command, returncode, reason))
         self.command = command
         self.returncode = returncode
         self.output = output
+        self.reason = reason
+
+    @staticmethod
+    def _describe(command: str, returncode: int, reason: str | None) -> str:
+        """Return the translated message; subclasses word it differently."""
+        if reason:
+            return _("GlobalProtect command '{command}' failed: {reason}").format(
+                command=command, reason=reason
+            )
+        return _("GlobalProtect command '{command}' failed (exit code {returncode})").format(
+            command=command, returncode=returncode
+        )
+
+
+class GPUsageError(GPCommandFailed):
+    """``globalprotect`` rejected the options of a command or their values (#7).
+
+    The command itself is accepted (unlike `GPCommandUnavailable`), but the client printed e.g.
+    ``Wrong usage, …`` or ``Usage: …``.
+    """
+
+    code: ClassVar[str] = "wrong_usage"
+
+    def __init__(self, command: str, returncode: int, output: str, reason: str) -> None:
+        """Build the message for `command` whose options were rejected with `reason`."""
+        super().__init__(command, returncode, output, reason)
+
+    @staticmethod
+    def _describe(command: str, returncode: int, reason: str | None) -> str:
+        """Return the translated message."""
+        return _("GlobalProtect rejected the options of '{command}': {reason}").format(
+            command=command, reason=reason
+        )
 
 
 class GPParseError(GPError):

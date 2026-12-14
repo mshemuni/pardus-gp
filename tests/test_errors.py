@@ -14,6 +14,7 @@ from pardus_gp.errors import (
     GPParseError,
     GPTimeout,
     GPUnsupportedVersion,
+    GPUsageError,
 )
 from pardus_gp.models import CommandSpec, Version
 
@@ -24,6 +25,7 @@ ALL = [
     GPCommandFailed("disconnect", 3, "boom"),
     GPParseError("show --version", "???"),
     GPUnsupportedVersion(Version(6, 1, 0), Version(6, 2, 8)),
+    GPUsageError("set-config", 0, "Usage: x", "Usage: x"),
 ]
 
 
@@ -58,6 +60,23 @@ def test_details_are_kept() -> None:
     assert (failed.returncode, failed.output) == (3, "boom")
     old = GPUnsupportedVersion(Version(6, 1, 0), Version(6, 2, 8))
     assert str(old) == "GlobalProtect 6.1.0 is too old: version 6.2.8 or newer is required"
+
+
+def test_failed_with_reason() -> None:
+    # The CLI-only build exits with 0 on errors; the client's own text is the reason (#7).
+    failed = GPCommandFailed("connect", 0, "out", "Cannot connect to GlobalProtect Portal.")
+    assert str(failed) == (
+        "GlobalProtect command 'connect' failed: Cannot connect to GlobalProtect Portal."
+    )
+    assert (failed.returncode, failed.output, failed.reason) == (0, "out", failed.reason)
+    assert GPCommandFailed("disconnect", 3, "boom").reason is None
+
+
+def test_usage_error_is_command_failed() -> None:
+    error = GPUsageError("set-config", 0, "Usage: set-config", "Usage: set-config")
+    assert isinstance(error, GPCommandFailed)
+    assert str(error) == "GlobalProtect rejected the options of 'set-config': Usage: set-config"
+    assert error.reason == "Usage: set-config"
 
 
 def test_messages_are_translated(locale_dir: Path) -> None:

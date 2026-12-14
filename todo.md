@@ -62,6 +62,9 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   lists **no options**. Options come from `man globalprotect`, kept as a per-release table (§10, #6).
 - **Exit code is always 0**, also on errors. Errors are text: `Error: …`, `Cannot parse command line.` (unknown
   command, differs from the UI build), `Wrong usage, …`, `Usage: …`, or **empty output** (`show --bogus`).
+  `_check` reads them (#7): `Error: …` → `GPCommandFailed` (with `reason`); `Wrong usage`/`Usage:`/
+  `Unknown debug level.` → `GPUsageError`; empty `show --x` output → `GPCommandFailed`. `help` (starts with
+  `Usage: globalprotect`) and `show --error` (prints `Error: …`) are data: only rejection and exit code count.
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
 - `show --status` → `GlobalProtect status: Disconnected`; `--details`/`--statistics` print `Key: value`
   lines with empty values when disconnected. `show --error` keeps the last error.
@@ -228,7 +231,8 @@ GPError                                  # base: `except GPError` catches all of
 ├── GPTimeout(GPError, TimeoutError)            # command or challenge took too long
 ├── GPCommandUnavailable  # command not supported by this client build (e.g. UI build)
 ├── GPUnsupportedVersion  # GlobalProtect client older than 6.2.8
-├── GPCommandFailed       # globalprotect exited with an error; keeps exit code + output
+├── GPCommandFailed       # globalprotect reported an error (exit code or text, #7); keeps exit code, output, reason
+│   └── GPUsageError      # the client rejected the command's options ("Wrong usage", "Usage:", …)
 ├── GPParseError          # output not understood (client version changed?)
 └── GPAuthError           # login rejected
     ├── GPChallengeRequired   # MFA challenge appeared but no on_challenge handler was given
@@ -630,3 +634,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Dev/test target for M2+ is a Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE, snapshot) with the CLI-only build installed; the dev machine keeps the UI build. Findings and library gaps recorded in §2a; fixtures in `tests/fixtures/cli-6.2.8-1057/` | from user |
 | 2026-12-14 | Bugs and enhancements are never fixed directly: every finding becomes a GitHub issue (created with `gh` as mshemuni on mshemuni/pardus-gp, existing labels); work happens per issue. VM findings filed as #1–#15 | from user |
 | 2026-12-14 | `supports(cmd, options)` takes options from a per-release table copied from `man globalprotect` (§10) when `help` lists none; the man page is never parsed at runtime | #6 |
+| 2026-12-14 | Errors are detected from the output, since the CLI-only build always exits 0: `Error: …` → `GPCommandFailed(reason=…)`; usage messages → new `GPUsageError(GPCommandFailed)`; empty output of a `show` option → `GPCommandFailed`; `help` and `show --error` output is data | #7 |

@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `GlobalProtect.known_options()` and `utils.GP_KNOWN_OPTIONS`: the options each command accepts, per client
   release, from `man globalprotect` (6.2.8) (#6).
+- `GPUsageError` (a `GPCommandFailed`, code `wrong_usage`): the client rejected a command's options; and
+  `GPCommandFailed.reason`, the client's own error text (#7).
 
 ### Fixed
 
@@ -50,3 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GlobalProtect.supports(command, options)` checks options on the CLI-only build too: its `help` lists none,
   so any option was accepted (`supports("show", ["--bogus"])` was True). Options now come from the known-options
   table (#6).
+- On the CLI-only build, which exits with code 0 on errors too, failures are read from the text: an
+  `Error: …` line raises `GPCommandFailed` (e.g. `connect` to a host that is not a GlobalProtect portal),
+  `Wrong usage, …`, `Usage: …` and `Unknown debug level. …` raise `GPUsageError`, and empty output from a
+  `show` option raises `GPCommandFailed`. The output of `help` and `show --error` is data and not checked (#7).

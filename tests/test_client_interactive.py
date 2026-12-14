@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from fakes import FakeRunner, ScriptedInteractiveRunner, fixture, ui_build_runner
+from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture, ui_build_runner
 from pardus_gp.auth import CertificateAuth, SAMLAuth, UsernameAuth
 from pardus_gp.challenge import CONNECT_PROMPTS, Challenge, ChallengeKind
 from pardus_gp.client import GlobalProtect
@@ -159,6 +159,17 @@ class TestConnect:
             client.connect("vpn.example.com")
         assert info.value.command == "connect"
         assert scripted(client).calls == []
+
+    def test_error_text_fails(self) -> None:
+        # Recorded: the host is not a GlobalProtect portal; exit code 0, error only as text (#7).
+        transcript = fixture("connect-untrusted-yes-not-gp", CLI_BUILD)
+        question, rest = transcript.split("(y/n)?", 1)
+        client = cli_client([question + "(y/n)?"], final=rest)
+        with pytest.raises(GPCommandFailed) as info:
+            client.connect("vpn.example.com", on_challenge=Handler("y"))
+        assert info.value.returncode == 0
+        assert info.value.reason == "Cannot connect to GlobalProtect Portal."
+        assert scripted(client).answers == ["y"]
 
     def test_rejected_by_client(self) -> None:
         client = cli_client([], final=fixture("help"))

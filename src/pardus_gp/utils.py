@@ -39,6 +39,15 @@ GP_VERSION_PATTERN: Final = re.compile(
 # A rejected command prints one of these and still exits with code 0. The UI build then lists the
 # accepted commands; the CLI-only build prints only its line (#2).
 GP_UNAVAILABLE_MARKERS: Final = ("Cannot parse your input.", "Cannot parse command line.")
+# The CLI-only build reports errors only as text, also with exit code 0 (#7). A line
+# "Error: <message>" means the command failed.
+GP_ERROR_LINE_PATTERN: Final = re.compile(r"^Error:[ \t]*(?P<message>.*?)[ \t]*$", re.MULTILINE)
+# Output that starts with one of these: the client rejected the options or their values, e.g.
+# "Wrong usage, …" (`connect --help`), "Usage: …" (`set-config`), "Unknown debug level. …".
+GP_USAGE_ERROR_MARKERS: Final = ("Wrong usage", "Usage:", "Unknown debug level.")
+# Commands whose output looks like an error but is data: `help` starts with "Usage: globalprotect …"
+# and `show --error` prints the client's last error ("Error: …").
+GP_DATA_OUTPUT_ARGS: Final = (("help",), ("show", "--error"))
 # One command per line in the help list, e.g. " launch-ui [--recover]".
 GP_COMMAND_LINE_PATTERN: Final = re.compile(r"^\s*[a-z][a-z-]*(?:\s|$)")
 # Options each command accepts, per client release (major, minor, patch), from `man globalprotect`

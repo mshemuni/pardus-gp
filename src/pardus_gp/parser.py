@@ -9,7 +9,9 @@ from pardus_gp.models import CommandSpec, Version
 from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
+    GP_ERROR_LINE_PATTERN,
     GP_UNAVAILABLE_MARKERS,
+    GP_USAGE_ERROR_MARKERS,
     GP_VERSION_PATTERN,
 )
 
@@ -61,6 +63,31 @@ def is_unavailable(output: str) -> bool:
     prints only ``Cannot parse command line.`` (#2).
     """
     return output.lstrip().startswith(GP_UNAVAILABLE_MARKERS)
+
+
+def find_error(output: str) -> str | None:
+    """Return the message of the first ``Error: …`` line in `output`, or None if there is none.
+
+    The CLI-only build exits with code 0 on errors and reports them only as text (#7), e.g.
+    ``Error: Cannot connect to GlobalProtect Portal.``. Not for ``show --error``, whose output is
+    the last error the client remembers.
+    """
+    match = GP_ERROR_LINE_PATTERN.search(clean_output(output))
+    if match is None:
+        return None
+    return match["message"] or match.group(0).strip()
+
+
+def find_usage_error(output: str) -> str | None:
+    """Return the first line of `output` if the client rejected the command's options, else None.
+
+    The CLI-only build prints e.g. ``Wrong usage, no value following the option, …`` or
+    ``Usage: set-config --ssl-only [yes|no]`` and still exits with code 0 (#7).
+    """
+    text = clean_output(output).strip()
+    if not text.startswith(GP_USAGE_ERROR_MARKERS):
+        return None
+    return text.splitlines()[0].strip()
 
 
 def parse_command_line(line: str) -> CommandSpec:

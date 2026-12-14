@@ -8,6 +8,8 @@ from pardus_gp.errors import GPParseError
 from pardus_gp.models import CommandSpec, Version
 from pardus_gp.parser import (
     clean_output,
+    find_error,
+    find_usage_error,
     is_unavailable,
     parse_command_line,
     parse_commands,
@@ -110,6 +112,49 @@ class TestIsUnavailable:
     @pytest.mark.parametrize("name", ["show--version", "show"])
     def test_normal_output(self, name: str) -> None:
         assert is_unavailable(fixture(name)) is False
+
+
+class TestFindError:
+    # The CLI-only build exits with code 0 on errors; only the text tells (#7).
+    def test_connect_error(self) -> None:
+        output = fixture("connect-untrusted-yes-not-gp", CLI_BUILD)
+        assert find_error(output) == "Cannot connect to GlobalProtect Portal."
+
+    def test_error_after_spinner_clear(self) -> None:
+        assert find_error(fixture("show--error", CLI_BUILD)).startswith(  # type: ignore[union-attr]
+            "The network connection is unreachable"
+        )
+
+    def test_bare_error_line(self) -> None:
+        assert find_error("Error:\n") == "Error:"
+
+    @pytest.mark.parametrize(
+        "name", ["show--status", "show--details", "disconnect", "connect-untrusted-no"]
+    )
+    def test_no_error(self, name: str) -> None:
+        # "Error details:" in the certificate warning is not an error line.
+        assert find_error(fixture(name, CLI_BUILD)) is None
+
+
+class TestFindUsageError:
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("connect--help", "Wrong usage, no value following the option, please try again..."),
+            ("set-config", "Usage: set-config --ssl-only [yes|no]"),
+            ("set-log--help", "Unknown debug level. Please choose one from [debug|dump]."),
+        ],
+    )
+    def test_usage_error(self, name: str, expected: str) -> None:
+        assert find_usage_error(fixture(name, CLI_BUILD)) == expected
+
+    @pytest.mark.parametrize("name", ["show--status", "show--bogus", "show--error"])
+    def test_no_usage_error(self, name: str) -> None:
+        assert find_usage_error(fixture(name, CLI_BUILD)) is None
+
+    def test_help_looks_like_one(self) -> None:
+        # Why `_check` treats `help` output as data (GP_DATA_OUTPUT_ARGS).
+        assert find_usage_error(fixture("help", CLI_BUILD)).startswith("Usage: globalprotect")  # type: ignore[union-attr]
 
 
 class TestParseCommands:

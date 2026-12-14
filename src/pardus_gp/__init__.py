@@ -26,6 +26,7 @@ from pardus_gp.errors import (
     GPParseError,
     GPTimeout,
     GPUnsupportedVersion,
+    GPUsageError,
 )
 from pardus_gp.i18n import get_language, set_language
 from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, Version
@@ -51,6 +52,7 @@ __all__ = [
     "GPParseError",
     "GPTimeout",
     "GPUnsupportedVersion",
+    "GPUsageError",
     "GlobalProtect",
     "InteractiveRunner",
     "KnownPortal",

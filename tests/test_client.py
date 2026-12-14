@@ -11,6 +11,7 @@ from pardus_gp.errors import (
     GPNotInstalled,
     GPParseError,
     GPUnsupportedVersion,
+    GPUsageError,
 )
 from pardus_gp.models import CommandResult, Version
 from pardus_gp.parser import clean_output
@@ -103,6 +104,79 @@ class TestRun:
         with pytest.raises(GPCommandFailed) as info:
             client._run("disconnect")
         assert (info.value.returncode, info.value.output) == (2, "out\nerr\n")
+
+
+class TestErrorText:
+    """The CLI-only build exits with code 0 on errors; `_check` reads the text (#7)."""
+
+    @pytest.mark.parametrize(
+        ("command", "name"),
+        [
+            ("connect --help", "connect--help"),
+            ("set-config", "set-config"),
+            ("set-log --help", "set-log--help"),
+        ],
+    )
+    def test_wrong_usage(self, command: str, name: str) -> None:
+        output = clean_output(fixture(name, CLI_BUILD))
+        client = GlobalProtect(FakeRunner({command: output}))
+        with pytest.raises(GPUsageError) as info:
+            client._run(*command.split())
+        assert info.value.code == "wrong_usage"
+        assert info.value.reason == output.strip()
+        assert (info.value.command, info.value.returncode) == (command, 0)
+
+    def test_error_line(self) -> None:
+        output = "Retrieving configuration...\nError: Cannot connect to GlobalProtect Portal.\n"
+        client = GlobalProtect(FakeRunner({"disconnect": output}))
+        with pytest.raises(GPCommandFailed) as info:
+            client._run("disconnect")
+        assert info.value.reason == "Cannot connect to GlobalProtect Portal."
+        assert (info.value.returncode, info.value.output) == (0, output)
+
+    def test_error_line_with_exit_code(self) -> None:
+        result = CommandResult(("disconnect",), returncode=4, stdout="", stderr="Error: boom\n")
+        client = GlobalProtect(FakeRunner({"disconnect": result}))
+        with pytest.raises(GPCommandFailed) as info:
+            client._run("disconnect")
+        assert (info.value.returncode, info.value.reason) == (4, "boom")
+
+    def test_show_error_reports_an_error(self) -> None:
+        # The output of `show --error` is the last error: data, not a failure.
+        output = clean_output(fixture("show--error", CLI_BUILD))
+        client = GlobalProtect(FakeRunner({"show --error": output}))
+        assert client._run("show", "--error").stdout == output
+
+    def test_help_is_data(self) -> None:
+        # `help` starts with "Usage: globalprotect …"; that is not a usage error.
+        output = clean_output(fixture("help", CLI_BUILD))
+        client = GlobalProtect(FakeRunner({"help": output}))
+        assert client._run("help").stdout == output
+
+    def test_data_output_still_checks_exit_code(self) -> None:
+        result = CommandResult(("show", "--error"), returncode=1, stdout="Error: x\n")
+        client = GlobalProtect(FakeRunner({"show --error": result}))
+        with pytest.raises(GPCommandFailed) as info:
+            client._run("show", "--error")
+        assert (info.value.returncode, info.value.reason) == (1, None)
+
+    def test_empty_show_output(self) -> None:
+        output = clean_output(fixture("show--bogus", CLI_BUILD))
+        client = GlobalProtect(FakeRunner({"show --bogus": output}))
+        with pytest.raises(GPCommandFailed) as info:
+            client._run("show", "--bogus")
+        assert info.value.reason == "no output"
+
+    def test_empty_output_of_other_commands_is_fine(self) -> None:
+        client = GlobalProtect(FakeRunner({"resubmit-hip": ""}))
+        assert client._run("resubmit-hip").stdout == ""
+
+    @pytest.mark.parametrize("name", ["show--status", "show--details", "disconnect"])
+    def test_normal_output(self, name: str) -> None:
+        output = clean_output(fixture(name, CLI_BUILD))
+        command = name.replace("--", " --")
+        client = GlobalProtect(FakeRunner({command: output}))
+        assert client._run(*command.split()).stdout == output
 
 
 class TestCommands:

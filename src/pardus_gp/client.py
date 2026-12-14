@@ -41,16 +41,25 @@ from pardus_gp.errors import (
     GPError,
     GPParseError,
     GPUnsupportedVersion,
+    GPUsageError,
 )
 from pardus_gp.i18n import _
 from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, Version
-from pardus_gp.parser import is_unavailable, parse_commands, parse_version
+from pardus_gp.parser import (
+    clean_output,
+    find_error,
+    find_usage_error,
+    is_unavailable,
+    parse_commands,
+    parse_version,
+)
 from pardus_gp.portals import read_known_portals
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 from pardus_gp.utils import (
     CONFIRM_YES,
     CONNECT_TIMEOUT,
     DEFAULT_TIMEOUT,
+    GP_DATA_OUTPUT_ARGS,
     GP_IMPORT_CERTIFICATE_OK,
     GP_KNOWN_OPTIONS,
     MIN_GP_VERSION,
@@ -105,14 +114,21 @@ class GlobalProtect:
 
         Raises:
             GPCommandUnavailable: the client rejected the command.
-            GPCommandFailed: the command exited with a non-zero code.
+            GPUsageError: the client rejected the command's options.
+            GPCommandFailed: the command failed (see `_check`).
 
         """
         return self._check(self.runner.run(args, timeout=self.timeout))
 
     @staticmethod
     def _check(result: CommandResult) -> CommandResult:
-        """Return `result` if the command was accepted and succeeded; raise otherwise."""
+        """Return `result` if the command was accepted and succeeded; raise otherwise.
+
+        The CLI-only build exits with code 0 on errors too (#7), so the output decides: a
+        rejection, a usage message, an ``Error: …`` line, empty output from a ``show`` option, or a
+        non-zero exit code. The output of ``help`` and ``show --error`` looks like an error but is
+        data, so only the rejection and the exit code count there.
+        """
         if is_unavailable(result.stdout):
             # Only the UI build lists the accepted commands after its rejection (#2).
             try:
@@ -120,8 +136,16 @@ class GlobalProtect:
             except GPParseError:
                 supported = ()
             raise GPCommandUnavailable(result.command, supported)
-        if result.returncode != 0:
-            raise GPCommandFailed(result.command, result.returncode, result.stdout + result.stderr)
+        output = result.stdout + result.stderr
+        is_data = result.args in GP_DATA_OUTPUT_ARGS
+        usage = None if is_data else find_usage_error(output)
+        if usage is not None:
+            raise GPUsageError(result.command, result.returncode, output, usage)
+        reason = None if is_data else find_error(output)
+        if reason is None and result.args[:1] == ("show",) and not clean_output(output).strip():
+            reason = _("no output")
+        if reason is not None or result.returncode != 0:
+            raise GPCommandFailed(result.command, result.returncode, output, reason)
         return result
 
     def refresh(self) -> None:
