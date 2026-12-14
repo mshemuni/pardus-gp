@@ -59,6 +59,14 @@
 - MFA during `connect`: answer SMS / authenticator-app challenges (`OTP:`, `Challenge:`, …) asked by the CLI at runtime
 - Status polling / change notification (needed for the GUI)
 - Detect which commands the installed client supports (UI build vs CLI build)
+- **Minimum GlobalProtect client: 6.2.8** (6.2.8-1057 is the tested version). Checked with `show --version`;
+  older → `GPUnsupportedVersion`. Also covers SAML via CLI (needs ≥ 6.2.1).
+- **Notifications** on state changes: Connected, Disconnected, Connecting failed, Timeout, Auth failed,
+  MFA code required, errors. GUI: desktop notifications via `Gio.Application.send_notification`
+  (no extra dependency). TUI: Textual toasts (`App.notify`). CLI: no notifications, it prints results.
+  Notification texts are translated (§12). A settings switch `[ui] notifications = on | off`.
+- **Runs alongside the official GlobalProtect UI** (`PanGPUI` tray icon). We are a wrapper for the CLI and
+  never stop, hide or replace the official app; `launch_ui()` is only called when the user asks.
 
 **Non-functional**
 - Never use `shell=True`; arguments passed as a list
@@ -133,6 +141,7 @@ GPError                                  # base: `except GPError` catches all of
 ├── GPNotInstalled(GPError, FileNotFoundError)  # `globalprotect` binary not found
 ├── GPTimeout(GPError, TimeoutError)            # command or challenge took too long
 ├── GPCommandUnavailable  # command not supported by this client build (e.g. UI build)
+├── GPUnsupportedVersion  # GlobalProtect client older than 6.2.8
 ├── GPCommandFailed       # globalprotect exited with an error; keeps exit code + output
 ├── GPParseError          # output not understood (client version changed?)
 └── GPAuthError           # login rejected
@@ -252,7 +261,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
   The runner uses one-shot first; prompt mode (one long-lived session, more detailed output) is a later option.
 - **Known prompts:** `username:`, `Password:`, `Please input passcode:`, `Do you want to continue(y/n)?`
   (remove-user; untrusted portal certificate on first connect), plus MFA prompts (§9).
-- SAML via CLI needs client ≥ 6.2.1 and Firefox. CLI-only build is installed with `./gp_install.sh --cli-only`.
+- SAML via CLI needs client ≥ 6.2.1 (we require 6.2.8) and Firefox. CLI-only build is installed with `./gp_install.sh --cli-only`.
 - On the UI build only `collect-log`, `import-certificate`, `launch-ui`, `show --version` work; other methods raise
   `GPCommandUnavailable`.
 - CLI, TUI and GUI expose all of these too (TUI/GUI: the common ones on the main screen / tray menu,
@@ -393,6 +402,18 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
+- [ ] Status-change detection for notifications: poll `show --status` every N seconds, or watch GlobalProtect's
+      log/event files (`pan_gp_event.log`)? (2026-12-14)
+- [ ] Saved passwords: offer "Remember password" via the system keyring (Secret Service: GNOME Keyring / KWallet;
+      new dependency), or never store passwords? (2026-12-14)
+- [ ] Autostart: start the tray app at login? Auto-connect to the last portal on start? (2026-12-14)
+- [ ] CLI `--json` machine-readable output? (2026-12-14)
+- [ ] API: sync only (frontends use threads), or also an `asyncio` API? (2026-12-14)
+- [ ] Logging: own log file (e.g. `~/.local/state/pardus-gp/pardus-gp.log`), level, rotation? (2026-12-14)
+- [ ] Hosting and CI: where is the repo (GitHub, Pardus GitLab, …)? CI on Python 3.13 + 3.14? (2026-12-14)
+- [ ] Code quality: strict type checking (mypy/pyright)? Minimum test coverage? (2026-12-14)
+- [ ] Releases: SemVer + CHANGELOG? (2026-12-14)
+- [ ] Docs: README/docs in English only or English + Turkish? Generated API docs (Sphinx)? (2026-12-14)
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -424,3 +445,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Language order: `--lang` > settings file > system locale > English. Own settings file `~/.config/pardus-gp/settings.ini` (configparser); set from GUI, TUI or CLI | from user (order, settings); file path/format proposed by Claude |
 | 2026-12-14 | Dark/light mode for TUI and GUI: `[ui] theme = system \| light \| dark`, `--theme`; system preference from the XDG desktop portal; live switching | from user (requirement); portal/live-switch design proposed by Claude |
 | 2026-12-14 | Errors: raise Python built-ins when one fits (`ValueError`, `FileNotFoundError`, …); own `GPError` subclasses only otherwise; dual inheritance where both apply (`GPNotInstalled` + `FileNotFoundError`, `GPTimeout` + `TimeoutError`); added `GPCommandFailed` | from user (rule); class details proposed by Claude |
+| 2026-12-14 | Notifications on state changes (GUI desktop notifications, TUI toasts; translated; can be turned off) | from user; mechanism proposed by Claude |
+| 2026-12-14 | Run alongside the official GlobalProtect UI; never stop/hide/replace it | from user |
+| 2026-12-14 | Minimum GlobalProtect client 6.2.8 (tested 6.2.8-1057); older → `GPUnsupportedVersion` | from user (installed version); new exception by Claude |
