@@ -210,7 +210,12 @@ class TestLastError:
         client = GlobalProtect(FakeRunner({"show --error": output}))
         assert client.last_error() == "Invalid portal address"
 
-    @pytest.mark.parametrize("output", ["", "  \n"])
+    def test_no_error_recorded(self) -> None:
+        # Recorded on the VM after a connect and a disconnect (#28).
+        output = fixture("show--error-none", CLI_BUILD)
+        assert GlobalProtect(FakeRunner({"show --error": output})).last_error() is None
+
+    @pytest.mark.parametrize("output", ["", "  \n", "No error\n", "NO ERROR.\n"])
     def test_none_remembered(self, output: str) -> None:
         assert GlobalProtect(FakeRunner({"show --error": output})).last_error() is None
 

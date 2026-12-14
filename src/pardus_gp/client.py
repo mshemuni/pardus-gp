@@ -82,6 +82,7 @@ from pardus_gp.utils import (
     GP_DATA_OUTPUT_ARGS,
     GP_IMPORT_CERTIFICATE_OK,
     GP_KNOWN_OPTIONS,
+    GP_NO_ERROR_TEXTS,
     GP_REMOVE_USER_OK,
     GP_SET_NOT_ALLOWED,
     GP_SSL_ONLY_VALUES,
@@ -299,7 +300,8 @@ class GlobalProtect:
         This is history, not the current state (#14): the client keeps the message after the
         attempt has ended, and a fresh install already shows one (``Invalid portal address…``).
         Read the connection state from ``show --status``; show this only as "last error", and
-        notify about it only when it changes. Empty output means no error is remembered.
+        notify about it only when it changes. Empty output and ``No error.`` (#28) mean no error is
+        remembered.
 
         Raises:
             GPCommandUnavailable: the client does not accept ``show --error`` (UI build).
@@ -310,6 +312,8 @@ class GlobalProtect:
         message = find_error(output)
         if message is None:
             message = clean_output(output).strip()
+        if message.rstrip(".").strip().casefold() in GP_NO_ERROR_TEXTS:
+            return None
         return message or None
 
     # ------------------------------------------------------------ settings

@@ -49,6 +49,9 @@ GP_USAGE_ERROR_MARKERS: Final = ("Wrong usage", "Usage:", "Unknown debug level."
 # Output that starts with one of these: there is no connection to act on, e.g. `disconnect` with
 # nothing connected prints "Configuration was not downloaded, cannot be disconnected." (#17).
 GP_NOT_CONNECTED_MARKERS: Final = ("Configuration was not downloaded",)
+# `show --error` with no error remembered prints "No error." (seen after a connect and a
+# disconnect, #28); compared case-folded, without trailing dots.
+GP_NO_ERROR_TEXTS: Final = ("no error",)
 # Commands whose output looks like an error but is data: `help` starts with "Usage: globalprotect …"
 # and `show --error` prints the client's last error ("Error: …").
 GP_DATA_OUTPUT_ARGS: Final = (("help",), ("show", "--error"))

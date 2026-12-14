@@ -78,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `last_error()` returns None for `No error.`, which `show --error` prints when no error is remembered;
+  `pardus-gp last-error` showed it as if it were the last error (#28).
 - Runners refuse an empty argument list (`ValueError`): a bare `globalprotect` starts the CLI's interactive
   `>>` mode and waited until the timeout (#8).
 - Runner output no longer starts with the CLI's spinner clear (`\r` + spaces + `\r`): carriage-return

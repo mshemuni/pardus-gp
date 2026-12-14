@@ -25,6 +25,8 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
   `y` is echoed by the CLI itself.
 - `show--status-ondemand.txt`: `show --status` over ssh after a real connect and a successful
   `disconnect` (portal connects on demand): `GlobalProtect status: OnDemand mode.` (#22). Raw bytes.
+- `show--error-none.txt`: `show --error` over ssh after a connect and a disconnect: `No error.`
+  (#28). Raw bytes.
 - `man.txt`: `man globalprotect` (MANWIDTH=100, `col -b`).
 - `help.txt` contains ANSI underline codes (`ESC[4m`), even without a terminal.
 
