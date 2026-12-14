@@ -94,7 +94,7 @@ src/pardus_gp/
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command (also dispatches --tui / --gui)
-    tui/          # full-screen terminal app
+    tui/          # Textual full-screen terminal app; the core package never imports it
     gui/          # GTK 3 tray app (phase 2); the core package never imports it
 tests/
     fixtures/     # captured CLI outputs
@@ -258,9 +258,13 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
   3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
 - **Distribution: pip and .deb.**
-  - pip: `pip install pardus-gp` (core), `pardus-gp[gui]` (adds PyGObject).
+  - pip: `pip install pardus-gp` (core), `pardus-gp[tui]` (adds Textual), `pardus-gp[gui]` (adds PyGObject).
   - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
-    `gir1.2-ayatanaappindicator3-0.1`; no bundled interpreter, no pip-built PyGObject.
+    `gir1.2-ayatanaappindicator3-0.1`, `python3-textual`; no bundled interpreter, no pip-built PyGObject.
+- **TUI toolkit: Textual.** Clickable widgets, focus, scrolling and keyboard navigation built in.
+  `connect` and other blocking calls run in Textual workers (`@work(thread=True)`); MFA challenges open a modal
+  screen (message + code input + Cancel). Minimum Textual version = the one in Debian 13 (listings disagree:
+  0.52.1 vs 2.1.2; verify in the VM) so the .deb works with the system package.
 - **License: GNU GPL v3 or later (`GPL-3.0-or-later`).** Full text in `LICENSE`; SPDX id in `pyproject.toml`
   (`license = "GPL-3.0-or-later"`) and `debian/copyright`; header `# SPDX-License-Identifier: GPL-3.0-or-later`
   in every source file.
@@ -302,9 +306,6 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] TUI toolkit (must support mouse clicks): `curses` (stdlib, no new dependency; mouse via `curses.mousemask`/
-      `KEY_MOUSE` = raw click coordinates, we map them to our own widgets by hand) or Textual (clickable widgets
-      built in; new dependency: optional `pardus-gp[tui]`, Debian 13 has `python3-textual`)? (2026-12-14)
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -330,3 +331,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Support every `globalprotect` subcommand and option (§10 Command reference); yes/no prompts handled as `CONFIRM` challenges, security questions never auto-accepted | from user |
 | 2026-12-14 | Four parts: Python library, CLI, full-screen TUI (`--tui`) and GTK GUI (`--gui`); frontends only call the library | from user; TUI toolkit moved to Open questions |
 | 2026-12-14 | TUI must support mouse clicks (and stay fully usable by keyboard) | from user |
+| 2026-12-14 | TUI toolkit: Textual (optional `pardus-gp[tui]`; .deb depends on `python3-textual`) | from user; chosen over curses for built-in mouse support |
