@@ -5,7 +5,9 @@ import io
 import json
 import os
 import runpy
+import select
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -639,6 +641,17 @@ class TestTerminalAuth:
         assert "ali" in text
 
 
+def read_until(fd: int, wanted: bytes, timeout: float = 2.0) -> bytes:
+    """Read from `fd` until `wanted` arrives or `timeout` passes; a pty may split output (#31)."""
+    shown = b""
+    deadline = time.monotonic() + timeout
+    while wanted not in shown and time.monotonic() < deadline:
+        ready, _w, _x = select.select([fd], [], [], max(deadline - time.monotonic(), 0))
+        if ready:
+            shown += os.read(fd, 1024)
+    return shown
+
+
 class TestTtyTerminal:
     def test_missing(self, tmp_path: Path) -> None:
         assert TtyTerminal(tmp_path / "none").available() is False
@@ -651,7 +664,7 @@ class TestTtyTerminal:
             assert terminal.available() is True
             assert terminal.ask("Username: ", secret=False) == "ali"
             terminal.say("hello")
-            shown = os.read(main_fd, 1024)
+            shown = read_until(main_fd, b"hello")
             assert b"Username: " in shown
             assert b"hello" in shown
         finally:
