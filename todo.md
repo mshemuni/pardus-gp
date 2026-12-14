@@ -92,6 +92,7 @@ src/pardus_gp/
     auth.py       # Authentication base class + UsernameAuth, CertificateAuth, SAMLAuth
     challenge.py  # Challenge, ChallengeKind, ChallengeHandler, prompt patterns
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
+    settings.py   # our own user settings (language, …)
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command (also dispatches --tui / --gui)
     tui/          # Textual full-screen terminal app; the core package never imports it
@@ -264,8 +265,18 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 - **gettext** (stdlib `gettext`), one domain: `pardus-gp`. Core stays dependency-free.
   Mark strings with `_()`, plurals with `ngettext()`. No string concatenation for sentences: use named
   placeholders (`_("Connected to {portal}").format(portal=...)`) so Turkish word order works.
-- **Language selection:** from the environment (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`), fallback English.
-  Override: CLI/TUI/GUI `--lang tr|en`; library `pardus_gp.set_language("tr")`.
+- **Language selection, first match wins:**
+  1. `--lang tr|en` on the command line (CLI, TUI, GUI), for this run only
+  2. `language` in our settings file, if not `system`
+  3. system locale (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`), if we have that language
+  4. English
+  Library: `pardus_gp.set_language("tr")`; the library never reads the settings file by itself,
+  frontends resolve the order above and call `set_language()`.
+- **Settings file:** `$XDG_CONFIG_HOME/pardus-gp/settings.ini` (default `~/.config/pardus-gp/settings.ini`),
+  stdlib `configparser` (reads and writes, no dependency). Missing/broken file → defaults, never a crash.
+  `[ui] language = system | en | tr`. Only *our* preferences live here; portals stay in GlobalProtect's files (§11).
+- **Changing it:** GUI Settings window (language dropdown: System default / English / Türkçe); TUI Settings
+  screen; CLI `pardus-gp config set language tr`. Change applies on next start (the GUI/TUI offer a restart).
 - **What is translated:** every user-facing text: exception messages, CLI help/output, TUI and GUI labels,
   dialogs, tray menu, `.desktop` file (Name/Comment).
 - **What is not translated:** API names, enum values, log files, machine-readable output (`--json`).
@@ -373,3 +384,4 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 | 2026-12-14 | TUI toolkit: Textual (optional `pardus-gp[tui]`; .deb depends on `python3-textual`) | from user; chosen over curses for built-in mouse support |
 | 2026-12-14 | Dependency versions: core has none; pip extras + dev tools pinned exactly (`==`, Debian 13 versions); .deb uses tight ranges (`>= ver, << next minor`); bumps logged here | from user |
 | 2026-12-14 | Multi-language support in library, CLI, TUI and GUI via gettext; English + Turkish now; stable error `code`s; `--lang` / `set_language()` override | from user (requirement); gettext design proposed by Claude |
+| 2026-12-14 | Language order: `--lang` > settings file > system locale > English. Own settings file `~/.config/pardus-gp/settings.ini` (configparser); set from GUI, TUI or CLI | from user (order, settings); file path/format proposed by Claude |
