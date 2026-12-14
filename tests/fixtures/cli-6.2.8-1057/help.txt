@@ -1,0 +1,29 @@
+Usage: globalprotect [4m[COMMAND][0m [[4mOPTIONS[0m] [[4margs[0m...] 
+
+[4mCOMMAND[0m: Specifies the action to perform. It can be one of the following:
+  collect-log            -- collect log information 
+  connect                -- connect to server 
+  disconnect             -- disconnect
+  import-certificate     -- import client certificate file
+  launch-ui              -- display or relaunch UI (GUI mode only)
+  rediscover-network     -- network rediscovery
+  remove-user            -- clear credential 
+  report-issue           -- report issue and diagnostics 
+  resubmit-hip           -- resubmit HIP information
+  set-config             -- set SSL only
+  set-log                -- set debug level
+  set-preferred-gateway  -- set preferred gateway
+  show                   -- show information
+  quit                   -- quit from prompt mode
+
+[4mOPTIONS[0m: Specifies options for the selected command.
+  Input a command and then press tab to get options for the selected command.
+  Read more details in man globalprotect.
+
+[4mEXAMPLES[0m:
+  Connect to portal with user id:
+  >> connect --portal gp.acme.com --username test
+
+  Show current status:
+  >> show --status
+

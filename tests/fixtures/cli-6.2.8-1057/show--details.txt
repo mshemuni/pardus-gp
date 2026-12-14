@@ -1,0 +1,7 @@
+                                                                       Gateway Name: 
+Gateway Description: 
+Assigned IP Address: 
+Gateway IP Address: 
+Gateway Location: 
+Protocol: 
+Uptime(sec): 

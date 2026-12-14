@@ -1,0 +1,2 @@
+Usage: set-config --ssl-only [yes|no]
+

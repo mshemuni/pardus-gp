@@ -1,0 +1,9 @@
+                                                                       Retrieving configuration...
+
+There is a problem with the security certificate, so the identity of vpn.example.com cannot be verified. Please contact the Help Desk for your organization to have the issue rectified.
+Warning: The communication with vpn.example.com may have been compromised. We recommend that you do not continue with this connection.
+Error details:
+
+Do you want to continue(y/n)?y
+                                                                       Retrieving configuration...
+Error: Cannot connect to GlobalProtect Portal.

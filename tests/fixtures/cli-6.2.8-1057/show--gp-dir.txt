@@ -1,0 +1,2 @@
+GlobalProtect Working Directory: /opt/paloaltonetworks/globalprotect/
+GlobalProtect User Directory:    /home/pardus/.GlobalProtect

@@ -1,0 +1,132 @@
+GLOBALPROTECT(1)			   User Commands			   GLOBALPROTECT(1)
+
+NAME
+       globalprotect - Palo Alto Networks VPN command-line client
+
+SYNOPSIS
+       globalprotect [command] [options] [args ...]
+
+DESCRIPTION
+       globalprotect  is  the  command-line client used to issue commands to the Palo Alto Networks
+       VPN. It can run in two modes:
+
+       It runs in Interactive command mode when [command] is not provided.  In this mode, it  waits
+       for  user  to input command and potential argument(s).  Then it executes the command, prints
+       the result and waits for the next command.  It remains active until the user inputs the quit
+       command.
+
+       It runs in Single command mode when [command] is provided.  In this mode,  it  executes	the
+       command, waits for completion, prints the result and then exits.
+
+COMMANDS
+       GlobalProtect accepts the following commands.
+
+       collect-log
+	      Package	GP   log  files	 and  other  useful  information  and  store  them  in	the
+	      /home/<user>/.GlobalProtect directory.  You can then use	the  logs  to  troubleshoot
+	      issues or forward them to support.
+
+       connect [options]
+	      Connect  to  the	GlobalProtect  portal  or  gateway using the IP address or FQDN and
+	      optionally the port of the host.	Supply an optional username to use to log into	the
+	      portal  or  gateway.   If	 you  do  not specify a username, GlobalProtect attempts to
+	      locate a username in  the	 local	configuration.	 If  GlobalProtect  cannot  find  a
+	      username,	 it  prompts  you  to  provide	one.   It accepts the following options and
+	      arguments.
+
+		  -p|--portal <HOST>:<PORT>
+		  -g|--gateway <HOST>:<PORT>
+		  -u|--username <USERNAME>
+
+       disconnect [--reason <REASON>] [--passcode <PASSCODE>] [--ticket <TICKET>]
+	      Disconnect the  tunnel  and  disable  the	 GlobalProtect	app  for  Linux.   If  your
+	      administrator  requires,	you  need  enter  a  reason for disabling, a passcode, or a
+	      ticket number.
+
+       import-certificate --location <LOCATION>
+	      Import a client certificate to  the  location  used  by  the  GlobalProtect  app	for
+	      authentication with the GlobalProtect portal or gateways.
+
+       launch-ui --recover
+	      Display  the  GlobalProtect  Main	 Panel UI. If the [--recover] option is provided it
+	      will relaunch GUI and display. Available in GUI mode only.
+
+       quit   Quit from this command-line client.
+
+       rediscover-network
+	      Disconnect the tunnel and	 perform  a  network  rediscovery  to  determine  the  best
+	      available gateway in which to connect.  Supported in user-logon mode only.
+
+       remove-user
+	      Clear  the  credentials  used to authenticate with the portal and gateways. After you
+	      confirm GlobalProtect to clear your credentials, GlobalProtect disconnects the tunnel
+	      and will require you to enter your credentials the next time you connect.
+
+       report-issue [--diag]
+	      Initiate a report with option [--diag] for diagnostics.
+
+       resubmit-hip
+	      Resubmit host information about the endpoint to the gateway.  If a HIP-based security
+	      policy prevents you from accessing resources, you can fix the compliance issue on the
+	      endpoint and then resubmit the HIP using this command.
+
+       set-config [--ssl-only]
+	      Toggle SSL only configuration.  If the ssl-only option is present	 then  set  to	SSL
+	      only mode and clear if not present.
+
+       set-log [-l|--level] [debug|dump]
+
+	      Set the log level preference.
+
+	      • debug - Debug messages
+
+	      • dump  - Log trace information.
+
+       set-preferred-gateway [--name <GATEWAY>]
+	      Set preferred gateway.
+
+       show [option]
+	      Query information by the provided option as following:
+	      --details
+		Display details about the connection including IP addresses, protocol, and uptime.
+	      --error
+		Display warnings and error messages.
+	      --gp-dir
+		Display GlobalProtect Working and User Directory locations.
+	      --help
+		Display the location of the GlobalProtect help.
+	      --host-state [hip-interval | generate-time | host-info | antivirus]
+		Display	 the  host  state  information	collected  by the GlobalProtect app.  If no
+		parameter is specified, GlobalProtect displays all  of	the  collected	host  state
+		information.
+	      --manual-gateway
+		Display all manual gateways to which the GlobalProtect app can connect in on-demand
+		mode.
+	      --notification
+		Display notifications.
+	      --ssl-only
+		Display SSL only setting status.
+	      --statistics
+		Display	 connection  statistics such as the number of bytes and packets inbound and
+		outbound.  Also displays any inbound or outbound packet errors.
+	      --status
+		Display	 the  status  of  the  GlobalProtect  connection.    Examples:	 Connected,
+		Disconnected and Internal.
+	      --welcome-page
+		Display the Welcome Page.
+	      --version
+		Show the version of the GlobalProtect app for Linux.
+EXAMPLES
+       Connect to portal:
+       $ globalProtect connect --portal gp.acme.com --username test
+
+       Show current status:
+       $ globalProtect show --status
+
+REPORTING BUGS
+       Please contact Palo Alto Networks Support.
+
+COPYRIGHT
+       Copyright 2009-2025 Palo Alto Networks, Inc.  All rights reserved.
+
+globalprotect				   February 2025			   GLOBALPROTECT(1)

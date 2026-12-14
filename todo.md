@@ -53,6 +53,32 @@
 - `globalprotect-openconnect` 2.5.1 (`gpclient`) is also installed. It is a possible alternative backend.
 - Possible status sources: `PanGPS.log`, `pan_gp_event.log`, `pangps.xml` in the install dir.
 
+### 2a. CLI-only build, as recorded (2026-12-14, Pardus 25.2 VM)
+Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect` transcripts).
+- Install: `apt install ./GlobalProtect_deb-6.2.8.1-1057.deb`; package `globalprotect`, the same name as the
+  UI build (confirmed). Starts `gpd` (PanGPS, root) and `gpa` (PanGPA, user).
+- `globalprotect` with no command enters an **interactive prompt mode** and waits: never run it bare.
+- `help` lists 14 commands as `  name  -- description`, with ANSI underline codes even without a terminal; it
+  lists **no options**. Options come from `man globalprotect` (§10).
+- **Exit code is always 0**, also on errors. Errors are text: `Error: …`, `Cannot parse command line.` (unknown
+  command, differs from the UI build), `Wrong usage, …`, `Usage: …`, or **empty output** (`show --bogus`).
+- Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
+- `show --status` → `GlobalProtect status: Disconnected`; `--details`/`--statistics` print `Key: value`
+  lines with empty values when disconnected. `show --error` keeps the last error.
+- `connect` to an untrusted portal asks `Do you want to continue(y/n)?` after a multi-line warning; the CLI
+  echoes the answer itself (`(y/n)?n`) even with terminal echo off. Answering `n` exits 0 with no error line;
+  a non-GlobalProtect host gives `Error: Cannot connect to GlobalProtect Portal.`. A failed connect does not
+  write `pangpa.xml`.
+- `connect` has **no `--ssl-only`**; SSL-only is `set-config --ssl-only [yes|no]` (usage text; the man page says
+  a toggle). `show --ssl-only` → `no(Not allowed to change)`.
+- `disconnect` takes `--reason`, `--passcode`, `--ticket`; without a configuration it prints
+  `Configuration was not downloaded, cannot be disconnected.`
+- `PtyRunner` works against it: prompt found, answered, no processes left behind. The test suite passes on
+  the VM's Python 3.13.5.
+- **Library gaps found** (to fix next): `parse_commands` reads `--` from `-- description` as an option, so
+  `supports("show", ["--status"])` is False; `is_unavailable` does not recognise `Cannot parse command line.`;
+  `connect(ssl_only=True)` passes a non-existent option; spinner clears are not stripped.
+
 ### 3. Requirements
 **Functional**
 - **Support every `globalprotect` subcommand and option** (see §10 Command reference)
@@ -498,7 +524,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - Finding: `globalprotect` exits with **code 0 even for rejected commands**. Rejection is detected from the
     text `Cannot parse your input.` followed by the accepted commands (fixtures in
     `tests/fixtures/ui-6.2.8-1057/`). Non-zero exit codes still raise `GPCommandFailed`.
-- [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
+- [x] M2 Install the CLI-only package (on the Pardus 25.2 VM); capture real output as fixtures (§2a)
+- [ ] M2 Fix the library gaps listed in §2a
 - [ ] M2 Status / connect / disconnect
   - `connect()` is wired (arguments, auth, prompts, MFA) and returns the transcript; still needed: read the
     result/state from the real CLI-only output.
@@ -576,3 +603,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `Checker.is_number` is typed `TypeIs[int \| float]` so callers need no second `isinstance` | from user's review |
 | 2026-12-14 | `known_portals()` returns `KnownPortal(address, username, is_last_used)`, last-used first; read with regular expressions (file is not valid XML), read-only, fails soft to `()`; files over 1 MiB ignored; option-like names (leading `-`) skipped; test fixture is made-up, never a copy of a real file | Claude, during M2 |
 | 2026-12-14 | Replaces the official UI instead of running alongside it: the UI build's CLI cannot connect and both builds are the same `globalprotect` package. Users install the CLI-only package (`./gp_install.sh --cli-only`); on a UI build frontends show a clear "install the CLI-only package" error. Replaces the 2026-12-14 "runs alongside" decision | from user |
+| 2026-12-14 | Dev/test target for M2+ is a Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE, snapshot) with the CLI-only build installed; the dev machine keeps the UI build. Findings and library gaps recorded in §2a; fixtures in `tests/fixtures/cli-6.2.8-1057/` | from user |

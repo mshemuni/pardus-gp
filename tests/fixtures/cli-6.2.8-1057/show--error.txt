@@ -1,0 +1,2 @@
+                                                                       Error: The network connection is unreachable or the portal is unresponsive. Check the network connection and reconnect.
+
