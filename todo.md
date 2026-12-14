@@ -36,6 +36,7 @@
 - Connection status / details
 - Connect (portal, optional username) / disconnect
 - Import certificate, collect logs, launch UI
+- MFA during `connect`: answer SMS / authenticator-app challenges (`OTP:`, `Challenge:`, …) asked by the CLI at runtime
 - Status polling / change notification (needed for the GUI)
 - Detect which commands the installed client supports (UI build vs CLI build)
 
@@ -48,7 +49,7 @@
 
 ### 4. Architecture
 ```
-runner    subprocess execution, timeout, stdin for interactive prompts
+runner    subprocess in a pseudo-terminal (pty), timeout, prompt detection + answers
   ↓
 parser    CLI text output → dataclasses
   ↓
@@ -68,7 +69,8 @@ src/pardus_gp/
     parser.py     # output parsing
     models.py     # dataclasses / enums
     errors.py     # exception hierarchy
-    auth.py       # Authentication base class + UsernameAuth, CertificateAuth
+    auth.py       # Authentication base class + UsernameAuth, CertificateAuth, SAMLAuth
+    challenge.py  # Challenge, ChallengeKind, ChallengeHandler, prompt patterns
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command
@@ -83,6 +85,8 @@ tests/
 - `Status`: state, portal, gateway, user
 - `ConnectionDetails`: assigned IP, gateway IP, protocol, uptime, …
 - `KnownPortal`: address, remembered username (optional), is_last_used
+- `ChallengeKind` (enum): OTP, SMS, UNKNOWN
+- `Challenge`: kind, prompt (exact text, e.g. `Challenge:`), message (text printed before the prompt)
 
 ### 7. Errors
 ```
@@ -92,6 +96,8 @@ GPError
 ├── GPTimeout
 ├── GPParseError
 └── GPAuthError
+    ├── GPChallengeRequired   # MFA challenge appeared but no on_challenge handler was given
+    └── GPChallengeCancelled  # user cancelled the challenge (handler returned None)
 ```
 
 ### 8. Authentication
@@ -121,7 +127,49 @@ class Authentication(ABC):
 - To verify against the real CLI-only client (M2): exact prompt texts, the name of the `--username` option,
   how `import-certificate` asks for the passphrase, and how `connect` behaves during a SAML browser login.
 
-### 9. Portals
+### 9. MFA challenges
+The portal may ask for a second factor during `connect`: an SMS code or an authenticator-app code.
+The prompt text varies (`OTP:`, `Challenge:`, …) and the CLI waits for input. A person must answer at runtime.
+
+**Prompt detection (runner)**
+- Run `globalprotect` in a **pseudo-terminal** (stdlib `pty` + `selectors`): CLIs often read secrets from the
+  terminal, not stdin. Core stays stdlib-only (no pexpect).
+- Read output in chunks, not lines: prompts have no trailing newline.
+- A prompt = output stalls ending in something like `...:` while the process is still running.
+- Classify by a **configurable** regex list: username / password / passphrase / challenge
+  (`otp`, `challenge`, `token`, `code`, `sms`, …).
+- **Unknown prompt → treated as a challenge** (shown to the user), never a hard failure: text differs per portal/version.
+
+**API**
+```python
+class ChallengeKind(Enum): OTP, SMS, UNKNOWN
+
+@dataclass
+class Challenge:
+    kind: ChallengeKind
+    prompt: str    # e.g. "Challenge:"
+    message: str   # e.g. "Enter the code sent to +90***12"
+
+ChallengeHandler = Callable[[Challenge], str | None]   # None = cancelled
+
+gp.connect(portal, auth=UsernameAuth(...), on_challenge=handler)
+```
+- `Authentication` answers fixed credential prompts; `on_challenge` answers MFA prompts.
+- The handler is called **for every challenge**: multi-step MFA and "wrong code, try again" work naturally.
+- Timeout per challenge. Cancel/timeout → kill the process, raise `GPChallengeCancelled` / `GPTimeout`.
+- No handler + a challenge appears → `GPChallengeRequired`.
+- Codes are secrets: never logged, never in `repr`.
+
+**Frontends**
+- `pardus-gp` CLI: print the message, read the code with `getpass`.
+- GTK tray app: `connect` runs in a worker thread; on a challenge, the worker asks the main loop
+  (`GLib.idle_add`) to show a dialog (message + code field + Cancel) and blocks on a `threading.Event`/queue
+  until the user answers.
+
+**To verify against the real CLI-only client (M2):** exact prompt texts; whether codes are read from stdin or the tty;
+what is printed after a wrong code.
+
+### 10. Portals
 We keep **no config file of our own** for portals. GlobalProtect already remembers them; we only read its files.
 
 | File | Owner | What it holds |
@@ -142,7 +190,7 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - To verify with the CLI-only client (M2): does it write the same `pangpa.xml`? Does `connect` without
   `--portal` reuse `LastUrl`?
 
-### 10. Tech stack
+### 11. Tech stack
 - **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
   3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
 - **Distribution: pip and .deb.**
@@ -166,16 +214,19 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   Python 3.13 + `python3-gi` (same as the .deb). The dev machine's `.venv` (pyenv Python 3.14, no system
   site-packages, cannot import `python3-gi`) is for core + CLI work only. No pip-built PyGObject.
 
-### 11. Testing
+### 12. Testing
 - Unit tests: parser on captured output fixtures; client with `FakeRunner`
+- MFA: `FakeRunner` replays scripted conversations (password → `Challenge:` → wrong code → `Challenge:` → connected),
+  plus cancel, timeout, no-handler and unknown-prompt cases. No real portal needed.
 - Manual integration test against the real client on the dev machine
 
-### 12. Milestones
+### 13. Milestones
 - [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text)
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
 - [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` (verify prompts against the real client)
+- [ ] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
 - [ ] M4 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
@@ -204,3 +255,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Purpose: a working replacement for the broken official GlobalProtect UI on Pardus; not a graduation project, no external deadlines | from user |
 | 2026-12-14 | Auth scope: support every method the `globalprotect` CLI supports; adds `SAMLAuth` (browser login via Firefox) | from user |
 | 2026-12-14 | GUI dev environment: Pardus (Debian 13) VM with system Python 3.13 + `python3-gi`; `.venv` on the dev machine for core/CLI only | from user; VM to be created later |
+| 2026-12-14 | MFA: runner uses a pty and detects prompts; unknown prompts become challenges; `connect(on_challenge=...)` callback answers SMS/OTP codes; CLI uses getpass, GUI a dialog | from user |
