@@ -415,6 +415,25 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 - CLI, TUI and GUI expose all of these too (TUI/GUI: the common ones on the main screen / tray menu,
   the rest in an "Advanced" screen/window).
 
+### 10a. Command-line tool (`pardus-gp`, M3)
+Short verbs of our own, not the `globalprotect` names; each maps to one library method (#23).
+
+```
+pardus-gp [-m|--machine-readable] [--lang en|tr] [--version] <command>
+  status | connect [PORTAL] [-g GATEWAY] [-u USER] [--password-stdin] [--forget-saved]
+  disconnect [--reason R] [--ticket T] | portals | last-error | version | ssl-only [on|off]
+  remove-user [-y] | import-certificate FILE
+```
+- `connect` without PORTAL or `-g` uses the last-used portal (`known_portals()`).
+- **Password:** asked with a hidden prompt, or read from stdin with `--password-stdin` (needs `-u`); never argv.
+  Questions are asked on `/dev/tty` (works with stdin piped): username and yes/no visibly; password, MFA
+  codes, passcodes and passphrases hidden. No terminal → `GPChallengeRequired`; Ctrl-C/EOF at a prompt cancels.
+- **Output:** translated text, state word colored on a TTY unless `NO_COLOR`; `-m` = one JSON object with
+  `"schema": 1` (§3). `pardus_gp.format_result()` does both. Errors: stderr, or JSON on stdout with `-m`.
+- **Exit codes:** 0 ok, 1 GlobalProtect/OS error, 2 usage, 130 Ctrl-C.
+- Split over issues: #23 the command and implemented commands; #24 settings and `config`; #25 journal
+  logging; #26 keyring; #27 the remaining §10 commands. `--tui`/`--gui` come with M4/M5.
+
 ### 11. Portals
 We keep **no config file of our own** for portals. GlobalProtect already remembers them; we only read its files.
 
@@ -677,3 +696,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Prompts in the portal's language: the default `connect` prompt rules gain Turkish words (username, password, one-time/verification, code; SMS hints `telefon`, `kısa mesaj`); no `prompt_rules=` argument for now. Only `OTP Kodunu Giriniz:` is recorded; the other Turkish texts are guesses | #20 (user chose Turkish words only) |
 | 2026-12-14 | `connect(portal=X)` refuses with new `GPPortalChanged(GPError)`, code `portal_changed`, when X is not the last-used portal in `pangpa.xml`, because GlobalProtect would send that portal's saved password to X; `forget_saved=True` runs new `remove_user()` (`remove-user`, answered `y`) first. Gateway-only connects are not checked | #21 (user chose refuse unless asked) |
 | 2026-12-14 | `status() -> Status(state, text)` reads `show --status` (`GlobalProtect status: <state>`, any case; last line counts); unknown words → `UNKNOWN` with the text kept, no line → `GPParseError`; `OnDemand mode.` counts as DISCONNECTED. `connect()` raises `GPCommandFailed` unless the output has a `Connected` line; `disconnect()` unless it has a DISCONNECTED status line. Both still return `CommandResult` | #22 (Claude; on-demand mapping open to change) |
+| 2026-12-14 | CLI uses short verbs of its own (`status`, `connect`, `portals`, …), not `globalprotect`'s names; password by hidden prompt or `--password-stdin`, never argv; M3 split into issues #23–#27 | from user (#23) |
