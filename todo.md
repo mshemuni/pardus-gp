@@ -388,25 +388,53 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | `show --status` | | connection state: `GlobalProtect status: <state>`; recorded `Disconnected` and `OnDemand mode.` (both → DISCONNECTED), connected text not yet recorded (#22) | `status() -> Status` |
 | `show --details` | | assigned IP, gateway IP, protocol, uptime | `details() -> ConnectionDetails` |
 | `show --version` | | client version | `version() -> Version` |
-| `show --host-state` | | HIP host information | `host_state()` |
-| `show --notification` | | notifications | `notifications()` |
+| `show --host-state` | `[hip-interval\|generate-time\|host-info\|antivirus]` | HIP host information (category ignored by 6.2.8) | `host_state(category=None) -> HostState \| None` |
+| `show --notification` | | notifications | `notifications() -> tuple[str, ...]` |
 | `show --error` | | last error the client remembers (history, not the current state, #14) | `last_error() -> str \| None` |
 | `show --ssl-only` | | SSL-only setting and whether the portal lets it change (`no(Not allowed to change)`) | `ssl_only() -> SslOnlySetting` |
 | `set-config` | `--ssl-only yes\|no` | turn SSL-only on or off; the man page's bare toggle is rejected, `yes`/`no` are accepted (VM, #12); `Set ssl-only is failed, error is …` → `GPNotAllowed` / `GPCommandFailed` | `set_config(*, ssl_only: bool)` |
-| `show --manual-gateway` | ⚠`--name`? | list manual gateways | `manual_gateways()` |
-| `show --welcome-page` | | open the welcome page in the browser | `welcome_page()` |
-| `show` ⚠`--statistics` | | traffic statistics | `statistics()` |
+| `show --manual-gateway` | | list manual gateways | `manual_gateways() -> tuple[ManualGateway, ...]` |
+| `show --welcome-page` | | the portal's welcome page text | `welcome_page() -> str \| None` |
+| `show --statistics` | | traffic statistics | `statistics() -> Statistics` |
+| `show --gp-dir` | | working and user directory | `directories() -> Directories` |
 | `import-certificate` | `--location <file.p12>` | import a client cert; prompts `Please input passcode:` | `import_certificate(path, passcode=None)` |
-| `collect-log` | ⚠`--diag`? | write support archive (`~/.GlobalProtect/Collect.tgz`) | `collect_log() -> Path` |
+| `collect-log` | — | write support archive (`~/.GlobalProtect/GlobalProtectLogs.tgz`) | `collect_log() -> Path` |
 | `remove-user` | — | clear saved credentials and disconnect; asks `(y/n)?` | `remove_user()` |
-| `rediscover-network` | — | disconnect and reconnect | `rediscover_network()` |
+| `rediscover-network` | — | disconnect and reconnect to the best gateway; only while connected | `rediscover_network(*, auth=None, on_challenge=None)` |
 | `resubmit-hip` | — | resend the HIP report | `resubmit_hip()` |
-| `set-log` | ⚠`--level` | set the log level | `set_log(level)` |
+| `set-log` | `--level debug\|dump` | set the client's own log level | `set_log(level)` |
+| `set-preferred-gateway` | `--name` | set the preferred gateway | `set_preferred_gateway(name)` |
+| `report-issue` | `--diag` | start a report; not wrapped (#32) | — |
 | `launch-ui` | `[--recover]` | show the official tray icon / UI | `launch_ui(recover=False)` |
 | `help` | — | list commands | used internally for `supported_commands()` |
 | `quit` | — | leave prompt mode | used internally |
 
-- Unknown/unverified options: ⚠`--gp-dir` (custom install path, 6.2.6+), ⚠`--help`.
+- Unknown/unverified options: ⚠`--help`.
+- **Built (#27), recorded on the VM while disconnected** (outputs while connected: #34):
+  - `show --details` / `--statistics`: `Label: value` lines, all values empty while disconnected →
+    `ConnectionDetails` / `Statistics` with None fields (`fields` keeps every label). Statistics labels
+    are inconsistent (`Packet Out`), matched case-folded.
+  - `show --host-state [category]`: an indented `name: value` report (or `Host State info is not
+    available.` → None), read as an `InfoNode` tree. The category is ignored by 6.2.8: `hip-interval` and
+    `host-info` print the same whole report. The fixture is anonymized (host name, id, MAC, addresses).
+  - `show --notification` → `There is no notification.`; `--welcome-page` → `There is no welcome page.`;
+    any other text is returned as is (unrecorded).
+  - `show --manual-gateway`: table `Name  Address  Preferred`; filled from the portal config after a first
+    connect. A long address runs past its column, so only the name is cut by position.
+  - `show --gp-dir`: working and user directory → `directories()`.
+  - `collect-log` (~6 s, own 120 s timeout) prints `The support file is saved to
+    ~/.GlobalProtect/GlobalProtectLogs.tgz` → `collect_log()` returns that path.
+  - `resubmit-hip` → `Resubmit is successful.` (even while disconnected).
+  - `set-preferred-gateway`: `Cannot find gateway name info, please try again...` (no `--name`) and
+    `Invalid response from PanGPA.` (`--name`, disconnected) → `GPCommandFailed`. Our API always passes
+    `--name`, since without it the client may ask interactively.
+  - `launch-ui [--recover]`: `Cannot parse command line.` on the CLI-only build → `GPCommandUnavailable`.
+  - `rediscover-network` while disconnected: `Retrieving configuration...`, `Discovering network...`,
+    never ends (cut at 120 s), agent left at `Discovering network...` (disconnect fixed it). So
+    `rediscover_network()` checks `status()` first and raises `GPNotConnected` unless CONNECTED; it then
+    runs like `connect` (prompts, cleanup on failure).
+  - `set-log --level debug|dump`: not run (no level to go back to); success text unrecorded.
+  - `report-issue [--diag]`: left out, it may send diagnostics to the organization or Palo Alto (#32).
 - **Known options per client release (#6).** The CLI-only build's `help` lists no options and
   `<command> --help` does not exist, so `supports(cmd, options)` uses a table taken from `man globalprotect`
   (`utils.GP_KNOWN_OPTIONS`, exposed as `GlobalProtect.known_options(cmd)`) for commands `help` lists
@@ -446,6 +474,8 @@ pardus-gp [-m|--machine-readable] [--lang en|tr] [--log-level warning|info|debug
   status | connect [PORTAL] [-g GATEWAY] [-u USER] [--password-stdin] [--forget-saved]
   disconnect [--reason R] [--ticket T] | portals | last-error | version | ssl-only [on|off]
   remove-user [-y] | import-certificate FILE | forget [PORTAL] [-u USER] | config list|get|set
+  details | statistics | host-state [CATEGORY] | notifications | welcome-page | gateways
+  prefer-gateway NAME | rediscover | resubmit-hip | collect-log | client-log debug|dump | dirs
 ```
 - `connect` without PORTAL or `-g` uses the last-used portal (`known_portals()`).
 - **Password:** asked with a hidden prompt, or read from stdin with `--password-stdin` (needs `-u`); never argv.
@@ -644,7 +674,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - `connect()` is wired (arguments, auth, prompts, MFA) and checks for the `Connected` line; `disconnect()`
     checks for `GlobalProtect Status: Disconnected`; `status()` reads `show --status` (#22). Still needed: the
     connected `show --status` text, and `show --details` while connected.
-- [ ] M2 All other subcommands from §10 (verify options with `help` / `--help` first)
+- [x] M2 All other subcommands from §10 (#27; outputs while connected: #34, `report-issue`: #32)
 - [x] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` — built and tested with fakes
   - [ ] verify prompt texts and `import-certificate` success text against the real client
 - [x] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`) — tested with stand-in
@@ -652,12 +682,12 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [ ] verify against the real client (codes read from the tty or stdin; text after a wrong code)
 - [x] M2 `known_portals()` reader for `pangpa.xml` — works on the UI build's file
   - [ ] verify the CLI-only client writes the same file
-- [ ] M3 `pardus-gp` command-line tool (§10a)
+- [x] M3 `pardus-gp` command-line tool (§10a)
   - [x] command and the implemented commands, text + JSON output, `--lang`, Turkish (#23)
   - [x] settings file and `config` (#24)
   - [x] journal logging and `--log-level` (#25)
   - [x] keyring: `--remember`, `forget` (#26)
-  - [ ] remaining commands (#27)
+  - [x] remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
@@ -743,3 +773,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Settings file (#24): `config list\|get\|set`, CLI names `language`/`theme`/`notifications`/`log-level`; reading never fails, writing keeps unknown keys, an unparsable file is kept as `settings.ini.broken`, atomic replace; CLI language order `--lang` > settings > system | Claude, during #24 |
 | 2026-12-14 | Journal logging (#25): `journal.log_to_journal()`, `--log-level` > `log-level` setting > info; without `/dev/log` the CLI logs to stderr only with `--log-level` (replaces "falls back to stderr"); the journal socket is probed before use; tests never write to the real journal | Claude, during #25 |
 | 2026-12-14 | Saved passwords (#26): libsecret without unlock prompts (locked/missing keyring = unavailable, ask every time); rejected saved password → ask again, retry once, offer to save; `forget [PORTAL] [-u USER]` instead of `forget --portal X`; `remove-user` also clears ours for the last-used portal | Claude, during #26 |
+| 2026-12-14 | The remaining §10 commands (#27): one method each; `rediscover_network()` refuses unless connected (it never ends while disconnected); `set_preferred_gateway()` always passes `--name`; `report-issue` not wrapped (#32); outputs while connected to be recorded (#34). CLI names: `details`, `statistics`, `host-state`, `notifications`, `welcome-page`, `gateways`, `prefer-gateway`, `rediscover`, `resubmit-hip`, `collect-log`, `client-log`, `dirs` | from user (#27: which commands may run on the VM; leave `report-issue` out), Claude |
