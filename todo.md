@@ -261,6 +261,15 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   - pip: `pip install pardus-gp` (core), `pardus-gp[tui]` (adds Textual), `pardus-gp[gui]` (adds PyGObject).
   - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
     `gir1.2-ayatanaappindicator3-0.1`, `python3-textual`; no bundled interpreter, no pip-built PyGObject.
+- **Dependency versions: no loose dependencies.**
+  - Core library: no third-party dependencies at all.
+  - pip extras and dev tools: **exact pins** (`==`), e.g. `pardus-gp[tui]` → `textual==X.Y.Z`,
+    `pardus-gp[gui]` → `PyGObject==X.Y.Z`, `dev` → `pytest==…`, `ruff==…`. Pin to the versions Debian 13 ships,
+    so pip and .deb users run the same code.
+  - .deb: **tight range** from the Debian 13 version up to (not including) the next minor version,
+    e.g. `python3-textual (>= 2.1.2), python3-textual (<< 2.2)`. Exact `=` would block Debian security
+    updates (`+deb13uN`) and is discouraged by Debian policy.
+  - Every pin bump is deliberate and gets a row in **Change**.
 - **TUI toolkit: Textual.** Clickable widgets, focus, scrolling and keyboard navigation built in.
   `connect` and other blocking calls run in Textual workers (`@work(thread=True)`); MFA challenges open a modal
   screen (message + code input + Cancel). Minimum Textual version = the one in Debian 13 (listings disagree:
@@ -332,3 +341,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | Four parts: Python library, CLI, full-screen TUI (`--tui`) and GTK GUI (`--gui`); frontends only call the library | from user; TUI toolkit moved to Open questions |
 | 2026-12-14 | TUI must support mouse clicks (and stay fully usable by keyboard) | from user |
 | 2026-12-14 | TUI toolkit: Textual (optional `pardus-gp[tui]`; .deb depends on `python3-textual`) | from user; chosen over curses for built-in mouse support |
+| 2026-12-14 | Dependency versions: core has none; pip extras + dev tools pinned exactly (`==`, Debian 13 versions); .deb uses tight ranges (`>= ver, << next minor`); bumps logged here | from user |
