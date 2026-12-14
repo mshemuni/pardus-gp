@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exceptions of Pardus GP Client.
+
+Rule (todo.md §7): raise Python's built-in exceptions when one fits (``ValueError``,
+``TypeError``, ``FileNotFoundError``, ...). The classes here exist only for GlobalProtect-specific
+cases. Where a case is *also* a built-in one, the class inherits from both, so callers that do not
+know our classes still catch it (``except FileNotFoundError``, ``except TimeoutError``).
+
+Every `GPError` has a stable `code` for programs and a translated message for people. Messages
+never contain secrets.
+"""
+
+from collections.abc import Iterable
+from pathlib import Path
+from typing import ClassVar
+
+from pardus_gp.i18n import _
+from pardus_gp.models import CommandSpec, Version
+
+
+class GPError(Exception):
+    """Base class of every Pardus GP Client error: ``except GPError`` catches all of them."""
+
+    code: ClassVar[str] = "error"
+
+    def __init__(self, message: str) -> None:
+        """Store the (already translated) message."""
+        super().__init__(message)
+        self.message = message
+
+    def __str__(self) -> str:
+        """Return the translated message."""
+        return self.message
+
+
+class GPNotInstalled(GPError, FileNotFoundError):
+    """The ``globalprotect`` program was not found."""
+
+    code: ClassVar[str] = "not_installed"
+
+    def __init__(self, binary: str | Path) -> None:
+        """Build the message for the missing `binary`."""
+        super().__init__(
+            _("GlobalProtect is not installed: {binary} not found").format(binary=binary)
+        )
+        self.binary = str(binary)
+
+
+class GPTimeout(GPError, TimeoutError):
+    """A ``globalprotect`` command did not finish in time."""
+
+    code: ClassVar[str] = "timeout"
+
+    def __init__(self, command: str, timeout: float) -> None:
+        """Build the message for `command` that ran longer than `timeout` seconds."""
+        super().__init__(
+            _("GlobalProtect command '{command}' timed out after {timeout:g} s").format(
+                command=command, timeout=timeout
+            )
+        )
+        self.command = command
+        self.timeout = timeout
+
+
+class GPCommandUnavailable(GPError):
+    """The installed GlobalProtect client does not accept this command (e.g. the UI build)."""
+
+    code: ClassVar[str] = "command_unavailable"
+
+    def __init__(self, command: str, supported: Iterable[CommandSpec] = ()) -> None:
+        """Build the message for the rejected `command`; keep the commands that are accepted."""
+        super().__init__(
+            _(
+                "This GlobalProtect client does not support '{command}'. "
+                "Install the CLI-only GlobalProtect package."
+            ).format(command=command)
+        )
+        self.command = command
+        self.supported = tuple(supported)
+
+
+class GPCommandFailed(GPError):
+    """``globalprotect`` reported an error; keeps its exit code and output."""
+
+    code: ClassVar[str] = "command_failed"
+
+    def __init__(self, command: str, returncode: int, output: str) -> None:
+        """Build the message for `command` that failed with `returncode` and `output`."""
+        super().__init__(
+            _("GlobalProtect command '{command}' failed (exit code {returncode})").format(
+                command=command, returncode=returncode
+            )
+        )
+        self.command = command
+        self.returncode = returncode
+        self.output = output
+
+
+class GPParseError(GPError):
+    """The output of ``globalprotect`` was not understood (a new client version?)."""
+
+    code: ClassVar[str] = "parse_error"
+
+    def __init__(self, command: str, output: str) -> None:
+        """Build the message for `command` whose `output` could not be read."""
+        super().__init__(
+            _("Cannot understand the output of GlobalProtect command '{command}'").format(
+                command=command
+            )
+        )
+        self.command = command
+        self.output = output
+
+
+class GPUnsupportedVersion(GPError):
+    """The installed GlobalProtect client is older than the minimum we support."""
+
+    code: ClassVar[str] = "unsupported_version"
+
+    def __init__(self, found: Version, minimum: Version) -> None:
+        """Build the message for client version `found`, older than `minimum`."""
+        super().__init__(
+            _("GlobalProtect {found} is too old: version {minimum} or newer is required").format(
+                found=found, minimum=minimum
+            )
+        )
+        self.found = found
+        self.minimum = minimum

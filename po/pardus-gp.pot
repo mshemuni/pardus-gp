@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 09:22+0300\n"
+"POT-Creation-Date: 2026-12-14 09:29+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,47 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: src/pardus_gp/client.py src/pardus_gp/runner.py
+msgid "Timeout must be a positive number, got {timeout!r}"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "GlobalProtect is not installed: {binary} not found"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "GlobalProtect command '{command}' timed out after {timeout:g} s"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid ""
+"This GlobalProtect client does not support '{command}'. Install the CLI-only "
+"GlobalProtect package."
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "GlobalProtect command '{command}' failed (exit code {returncode})"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "Cannot understand the output of GlobalProtect command '{command}'"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid ""
+"GlobalProtect {found} is too old: version {minimum} or newer is required"
+msgstr ""
+
+#: src/pardus_gp/runner.py
+msgid "Command arguments must be a list of strings"
+msgstr ""
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"

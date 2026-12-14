@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Turn ``globalprotect`` text output into typed results.
+
+Parsers never run anything; they only read text. Real outputs are kept in ``tests/fixtures``.
+"""
+
+from pardus_gp.errors import GPParseError
+from pardus_gp.models import CommandSpec, Version
+from pardus_gp.utils import GP_COMMAND_LINE_PATTERN, GP_UNAVAILABLE_MARKER, GP_VERSION_PATTERN
+
+
+def parse_version(output: str) -> Version:
+    """Read the client version from ``show --version`` output.
+
+    Raises:
+        GPParseError: no version in `output`.
+
+    """
+    match = GP_VERSION_PATTERN.search(output)
+    if match is None:
+        raise GPParseError("show --version", output)
+    return Version(
+        major=int(match["major"]),
+        minor=int(match["minor"]),
+        patch=int(match["patch"]),
+        build=int(match["build"] or 0),
+        raw=match.group(0).split(":", 1)[1].strip(),
+    )
+
+
+def is_unavailable(output: str) -> bool:
+    """Return True if the client rejected the command (it prints the accepted ones instead)."""
+    return output.lstrip().startswith(GP_UNAVAILABLE_MARKER)
+
+
+def parse_command_line(line: str) -> CommandSpec:
+    """Read one help line such as ``show --version`` or ``launch-ui [--recover]``.
+
+    The command's own options are the ``--x`` words before the first optional ``[...]`` or
+    placeholder ``<...>`` part.
+    """
+    usage = " ".join(line.split())
+    name, *rest = usage.split(" ")
+    options: list[str] = []
+    for word in rest:
+        if not word.startswith("--"):
+            break
+        options.append(word)
+    return CommandSpec(name=name, options=tuple(options), usage=usage)
+
+
+def parse_commands(output: str) -> tuple[CommandSpec, ...]:
+    """Read the list of accepted commands from ``help`` output (or from a rejection message).
+
+    Lines that start with a lower-case command name are commands; headers and blank lines are
+    skipped.
+
+    Raises:
+        GPParseError: no command found in `output`.
+
+    """
+    commands = tuple(
+        parse_command_line(line)
+        for line in output.splitlines()
+        if GP_COMMAND_LINE_PATTERN.match(line)
+    )
+    if not commands:
+        raise GPParseError("help", output)
+    return commands

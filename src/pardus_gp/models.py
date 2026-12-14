@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Typed results returned by the library."""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True, order=True)
+class Version:
+    """A GlobalProtect client version such as ``6.2.8-1057``.
+
+    Versions compare by (major, minor, patch, build); `raw` is ignored when comparing.
+    """
+
+    major: int
+    minor: int
+    patch: int
+    build: int = 0
+    raw: str = field(default="", compare=False)
+
+    @property
+    def release(self) -> tuple[int, int, int]:
+        """Return ``(major, minor, patch)`` without the build number."""
+        return (self.major, self.minor, self.patch)
+
+    def __str__(self) -> str:
+        """Return the version as GlobalProtect prints it, e.g. ``6.2.8-1057``."""
+        text = f"{self.major}.{self.minor}.{self.patch}"
+        return f"{text}-{self.build}" if self.build else text
+
+
+@dataclass(frozen=True)
+class CommandSpec:
+    """One command the installed client accepts, as listed by ``globalprotect help``.
+
+    Example: ``show --version`` -> ``CommandSpec("show", ("--version",), "show --version")``.
+    `options` holds the options that are part of the command itself (not the optional ones in
+    ``[...]`` or the placeholders in ``<...>``).
+    """
+
+    name: str
+    options: tuple[str, ...] = ()
+    usage: str = ""
+
+
+@dataclass(frozen=True)
+class CommandResult:
+    """What a finished ``globalprotect`` process returned."""
+
+    args: tuple[str, ...]
+    returncode: int
+    stdout: str
+    stderr: str = ""
+    duration: float = 0.0
+
+    @property
+    def command(self) -> str:
+        """Return the arguments as one string, e.g. ``"show --version"``."""
+        return " ".join(self.args)

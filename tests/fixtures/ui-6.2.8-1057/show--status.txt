@@ -1,0 +1,5 @@
+Cannot parse your input. The valid CLI commands that you can now use are:
+ collect-log
+ import-certificate
+ launch-ui [--recover]
+ show --version

@@ -375,8 +375,9 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 - **What is not translated:** API names, enum values, log files, machine-readable output (`-m`).
   Exceptions keep a stable `code` attribute (e.g. `"challenge_cancelled"`) so programs never parse
   translated text.
-- **globalprotect output:** parsing must not depend on the user's language. Verify on the CLI-only client
-  whether it localizes its output; if so, the runner sets `LC_MESSAGES=C.UTF-8` for parsed commands.
+- **globalprotect output:** parsing must not depend on the user's language. The UI build 6.2.8 prints
+  English regardless of `LANG`/`LANGUAGE` (checked 2026-12-14), so the runner leaves the locale alone.
+  Re-check on the CLI-only client; if it localizes, the runner sets `LC_MESSAGES=C.UTF-8` for parsed commands.
   Text from the portal (MFA messages) is shown as-is, untranslated.
 - **Files:** `po/pardus-gp.pot` (generated), `po/tr.po` (committed). `.mo` files are built at package time:
   into `pardus_gp/locale/` for the wheel, into `/usr/share/locale/<lang>/LC_MESSAGES/` for the .deb.
@@ -485,7 +486,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - [x] M0 `tox.ini` (py313, py314, lint, type, i18n), run locally
 - [ ] M0 GitHub repo + Bitbucket mirror
 - [ ] Later: GitHub Actions running the tox envs
-- [ ] M1 Runner + version / supported-command detection (works with the current UI build)
+- [x] M1 Runner + version / supported-command detection (works with the current UI build)
+  - Finding: `globalprotect` exits with **code 0 even for rejected commands**. Rejection is detected from the
+    text `Cannot parse your input.` followed by the accepted commands (fixtures in
+    `tests/fixtures/ui-6.2.8-1057/`). Non-zero exit codes still raise `GPCommandFailed`.
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
 - [ ] M2 All other subcommands from §10 (verify options with `help` / `--help` first)
@@ -553,3 +557,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Combinable pip extras: `tui`, `gui`, `keyring`, `test`, `lint`, `type`, `docs`, `dev`, `all` | from user |
 | 2026-12-14 | Pinned to Debian 13 versions: `textual==2.1.2`, `PyGObject==3.50.0`, build `setuptools==78.1.1`; dev tools pinned exactly, transitive ones in `constraints-dev.txt` | M0; versions checked on sources.debian.org and PyPI |
 | 2026-12-14 | M0 scaffold done: package, `utils.py` (Fixer/Checker), gettext i18n (en, tr), tox green (py313, py314, lint, type, i18n; 100 % branch coverage) | M0 |
+| 2026-12-14 | M1 done: `SubprocessRunner`, `GlobalProtect.version()/check_version()/commands()/supports()/is_cli_build()`, errors, parser, real UI-build fixtures; rejected commands detected by text (exit code is always 0) | M1 |

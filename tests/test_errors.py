@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for pardus_gp.errors."""
+
+from pathlib import Path
+
+import pytest
+
+from pardus_gp import set_language
+from pardus_gp.errors import (
+    GPCommandFailed,
+    GPCommandUnavailable,
+    GPError,
+    GPNotInstalled,
+    GPParseError,
+    GPTimeout,
+    GPUnsupportedVersion,
+)
+from pardus_gp.models import CommandSpec, Version
+
+ALL = [
+    GPNotInstalled("/usr/bin/globalprotect"),
+    GPTimeout("show --status", 2.5),
+    GPCommandUnavailable("show --status", [CommandSpec("show", ("--version",))]),
+    GPCommandFailed("disconnect", 3, "boom"),
+    GPParseError("show --version", "???"),
+    GPUnsupportedVersion(Version(6, 1, 0), Version(6, 2, 8)),
+]
+
+
+@pytest.mark.parametrize("error", ALL, ids=lambda error: type(error).__name__)
+def test_common_contract(error: GPError) -> None:
+    assert isinstance(error, GPError)
+    assert error.code and error.code != GPError.code
+    assert str(error) == error.message
+    assert error.message
+
+
+def test_codes_are_unique() -> None:
+    assert len({error.code for error in ALL}) == len(ALL)
+
+
+def test_not_installed_is_file_not_found() -> None:
+    with pytest.raises(FileNotFoundError, match="not installed"):
+        raise GPNotInstalled("/usr/bin/globalprotect")
+
+
+def test_timeout_is_timeout_error() -> None:
+    error = GPTimeout("show --status", 2.5)
+    assert isinstance(error, TimeoutError)
+    assert "2.5 s" in str(error)
+    assert (error.command, error.timeout) == ("show --status", 2.5)
+
+
+def test_details_are_kept() -> None:
+    unavailable = GPCommandUnavailable("show --status", [CommandSpec("show", ("--version",))])
+    assert unavailable.supported == (CommandSpec("show", ("--version",)),)
+    failed = GPCommandFailed("disconnect", 3, "boom")
+    assert (failed.returncode, failed.output) == (3, "boom")
+    old = GPUnsupportedVersion(Version(6, 1, 0), Version(6, 2, 8))
+    assert str(old) == "GlobalProtect 6.1.0 is too old: version 6.2.8 or newer is required"
+
+
+def test_messages_are_translated(locale_dir: Path) -> None:
+    set_language("tr", localedir=locale_dir)
+    assert "kurulu değil" in str(GPNotInstalled("/usr/bin/globalprotect"))
+    assert GPNotInstalled("x").code == "not_installed"

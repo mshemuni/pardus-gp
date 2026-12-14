@@ -12,6 +12,7 @@ Conventions (todo.md §5):
 """
 
 import math
+import re
 from pathlib import Path
 from typing import Final
 
@@ -20,6 +21,24 @@ from pardus_gp.i18n import _
 # ---------------------------------------------------------------- application
 
 APP_NAME: Final = "Pardus GP Client"
+LOGGER_NAME: Final = "pardus_gp"
+
+# ---------------------------------------------------------------- GlobalProtect client
+
+GP_BINARY_NAME: Final = "globalprotect"
+GP_BINARY_PATH: Final = Path("/usr/bin/globalprotect")
+# Oldest client we support (todo.md §3): (major, minor, patch).
+MIN_GP_VERSION: Final = (6, 2, 8)
+# Seconds a one-shot command may run.
+DEFAULT_TIMEOUT: Final = 30.0
+# `show --version` prints e.g. "GlobalProtect: 6.2.8-1057".
+GP_VERSION_PATTERN: Final = re.compile(
+    r"GlobalProtect:\s*(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:-(?P<build>\d+))?"
+)
+# A rejected command prints this, then the accepted commands, and still exits with code 0.
+GP_UNAVAILABLE_MARKER: Final = "Cannot parse your input."
+# One command per line in the help list, e.g. " launch-ui [--recover]".
+GP_COMMAND_LINE_PATTERN: Final = re.compile(r"^\s*[a-z][a-z-]*(?:\s|$)")
 
 # ---------------------------------------------------------------- languages (i18n)
 
@@ -43,6 +62,16 @@ class Checker:
         if isinstance(value, bool) or not isinstance(value, int | float):
             return False
         return math.isfinite(value)
+
+    @staticmethod
+    def is_positive_number(value: object) -> bool:
+        """Return True if `value` is a finite number greater than zero."""
+        return Checker.is_number(value) and isinstance(value, int | float) and value > 0
+
+    @staticmethod
+    def is_string_sequence(value: object) -> bool:
+        """Return True if `value` is a list or tuple whose items are all strings."""
+        return isinstance(value, list | tuple) and all(isinstance(item, str) for item in value)
 
     @staticmethod
     def is_language(value: object) -> bool:

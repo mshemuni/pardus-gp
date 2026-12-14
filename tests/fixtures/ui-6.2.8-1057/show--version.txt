@@ -1,0 +1,3 @@
+GlobalProtect: 6.2.8-1057
+Copyright 2009-2025 Palo Alto Networks, Inc.
+

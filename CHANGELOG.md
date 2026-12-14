@@ -13,3 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pardus_gp.utils`: constants, `Fixer` and `Checker`.
 - `pardus_gp.i18n`: gettext setup with English and Turkish.
 - tox environments for tests (Python 3.13, 3.14), lint (ruff), type check (mypy) and translations.
+- `GlobalProtect` client: `version()`, `check_version()` (requires 6.2.8+), `commands()`, `supports()`,
+  `is_cli_build()`.
+- `SubprocessRunner` and the `Runner` protocol for running `globalprotect` (timeouts, no shell).
+- Exceptions: `GPError`, `GPNotInstalled`, `GPTimeout`, `GPCommandUnavailable`, `GPCommandFailed`,
+  `GPParseError`, `GPUnsupportedVersion` (stable `code`, translated messages).

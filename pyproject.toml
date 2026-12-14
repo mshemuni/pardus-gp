@@ -106,6 +106,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D"]   # assert and docstrings are fine in tests
 "tools/**" = ["S603", "S607"]  # tools run gettext binaries by name
+"src/pardus_gp/errors.py" = ["N818"]  # names fixed by the design (todo.md §7), e.g. GPTimeout
 
 # ---------------------------------------------------------------- mypy
 
@@ -113,5 +114,5 @@ ignore = [
 python_version = "3.13"
 strict = true
 files = ["src", "tests", "tools"]
-mypy_path = "src"
+mypy_path = "src:tests"
 warn_unreachable = true
