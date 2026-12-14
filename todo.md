@@ -74,6 +74,16 @@
   MFA code required, errors. GUI: desktop notifications via `Gio.Application.send_notification`
   (no extra dependency). TUI: Textual toasts (`App.notify`). CLI: no notifications, it prints results.
   Notification texts are translated (§12). A settings switch `[ui] notifications = on | off`.
+- **Logging → systemd journal** (follow live with `journalctl --user -t pardus-gp -f`):
+  - Stdlib `logging.handlers.SysLogHandler` to `/dev/log`, ident `pardus-gp`; journald stores it. No
+    `python3-systemd` dependency. **No log file of our own:** journald does storage, rotation, size limits.
+    Messages from a normal user go to that user's journal (`journalctl --user`, no sudo).
+  - Level: `[log] level = warning | info | debug` (default `info`); `--log-level` overrides per run.
+  - No journal (`/dev/log` missing, e.g. a container) → CLI falls back to stderr; TUI/GUI stay silent.
+  - Logged: state changes, commands run (arguments only), errors with their `code`, timings.
+    **Never logged:** passwords, passphrases, MFA codes, prompt answers. Log text is English (not translated).
+  - The library only uses `logging.getLogger("pardus_gp")` and never adds handlers; CLI/TUI/GUI install the
+    journal handler. Programs importing the library keep control of their own logging.
 - **Output format:** human-readable by default (translated, aligned, colors on a TTY).
   Machine-readable with CLI `-m` / `--machine-readable`, or `machine_readable=True` in Python
   (`pardus_gp.format_result(result, machine_readable=True)`, also accepted by the CLI entry point `main()`).
@@ -458,7 +468,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Logging: own log file (e.g. `~/.local/state/pardus-gp/pardus-gp.log`), level, rotation? (2026-12-14)
 - [ ] Hosting and CI: where is the repo (GitHub, Pardus GitLab, …)? CI on Python 3.13 + 3.14? (2026-12-14)
 - [ ] Code quality: strict type checking (mypy/pyright)? Minimum test coverage? (2026-12-14)
 - [ ] Releases: SemVer + CHANGELOG? (2026-12-14)
@@ -504,3 +513,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Status detection: `show --status` is the source of truth with adaptive polling; event-log mtime only triggers an immediate poll, log text never parsed | from user (approved Claude's recommendation) |
 | 2026-12-14 | `utils.py` in every package: UPPER_CASE constants, `Fixer` (static, returns corrected value) and `Checker` (static, raises, never returns bool); sub-package versions inherit from the parent's | from user; `Final` typing and error details proposed by Claude |
 | 2026-12-14 | `Checker` methods (`is_…`) return `bool` and never raise; the caller raises the error. Replaces the earlier "Checker raises" rule | from user |
+| 2026-12-14 | Logging to the systemd journal via stdlib `SysLogHandler` (ident `pardus-gp`); no own log file; level setting; secrets never logged; library adds no handlers | from user (journal); design proposed by Claude |
