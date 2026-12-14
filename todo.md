@@ -95,6 +95,9 @@ frontends CLI (argparse) · TUI (full-screen terminal) · GUI (GTK 3 tray app)
 ```
 - A `Backend` Protocol sits between client and runner, so an openconnect backend can be added later.
 - The runner is injectable, so tests use a `FakeRunner`.
+- **Sync API only** (no `asyncio` API). Calls block until done. GUI and TUI run them in worker threads
+  (GTK: thread + `GLib.idle_add`; Textual: `@work(thread=True)`). If needed later, an async wrapper can be added
+  on top with `asyncio.to_thread()` without changing the core.
 
 ### 5. Project layout
 ```
@@ -428,7 +431,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 
 - [ ] Status-change detection for notifications: poll `show --status` every N seconds, or watch GlobalProtect's
       log/event files (`pan_gp_event.log`)? (2026-12-14)
-- [ ] API: sync only (frontends use threads), or also an `asyncio` API? (2026-12-14)
 - [ ] Logging: own log file (e.g. `~/.local/state/pardus-gp/pardus-gp.log`), level, rotation? (2026-12-14)
 - [ ] Hosting and CI: where is the repo (GitHub, Pardus GitLab, …)? CI on Python 3.13 + 3.14? (2026-12-14)
 - [ ] Code quality: strict type checking (mypy/pyright)? Minimum test coverage? (2026-12-14)
@@ -471,3 +473,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Save passwords in the system keyring (Secret Service via libsecret / GNOME Keyring; Pardus ships GNOME or XFCE, never KDE); opt-in, never plaintext, MFA codes never stored | from user (keyring); libsecret + details proposed by Claude |
 | 2026-12-14 | No autostart: tray app not started at login, no auto-connect on start | from user |
 | 2026-12-14 | Output: human-readable by default; machine-readable with `-m` / `machine_readable=True` (JSON, stable keys, untranslated) | from user (flag); JSON format proposed by Claude |
+| 2026-12-14 | Sync API only; no asyncio API (frontends use worker threads) | from user |
