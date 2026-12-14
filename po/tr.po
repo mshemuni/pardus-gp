@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:09+0300\n"
+"POT-Creation-Date: 2026-12-14 15:24+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -152,6 +152,66 @@ msgid "the certificate file"
 msgstr "sertifika dosyası"
 
 #: src/pardus_gp/cli.py
+msgid "show the connection's gateway, addresses and uptime"
+msgstr "bağlantının ağ geçidini, adreslerini ve süresini göster"
+
+#: src/pardus_gp/cli.py
+msgid "show the tunnel's traffic counters"
+msgstr "tünelin trafik sayaçlarını göster"
+
+#: src/pardus_gp/cli.py
+msgid "show the host information sent for HIP checks"
+msgstr "HIP denetimleri için gönderilen makine bilgilerini göster"
+
+#: src/pardus_gp/cli.py
+msgid "only this category"
+msgstr "yalnızca bu kategori"
+
+#: src/pardus_gp/cli.py
+msgid "show GlobalProtect's notifications"
+msgstr "GlobalProtect bildirimlerini göster"
+
+#: src/pardus_gp/cli.py
+msgid "show the portal's welcome page"
+msgstr "portalın karşılama sayfasını göster"
+
+#: src/pardus_gp/cli.py
+msgid "list the gateways you can pick by hand"
+msgstr "elle seçilebilen ağ geçitlerini listele"
+
+#: src/pardus_gp/cli.py
+msgid "set the preferred gateway"
+msgstr "tercih edilen ağ geçidini ayarla"
+
+#: src/pardus_gp/cli.py
+msgid "the gateway's name (see: pardus-gp gateways)"
+msgstr "ağ geçidinin adı (bkz. pardus-gp gateways)"
+
+#: src/pardus_gp/cli.py
+msgid "reconnect to the best gateway (while connected)"
+msgstr "en iyi ağ geçidine yeniden bağlan (bağlıyken)"
+
+#: src/pardus_gp/cli.py
+msgid "send the host information (HIP) again"
+msgstr "makine bilgilerini (HIP) yeniden gönder"
+
+#: src/pardus_gp/cli.py
+msgid "pack GlobalProtect's logs into a support archive"
+msgstr "GlobalProtect günlüklerini bir destek arşivinde topla"
+
+#: src/pardus_gp/cli.py
+msgid "set GlobalProtect's own log level (debug or dump)"
+msgstr "GlobalProtect'in kendi günlük düzeyini ayarla (debug veya dump)"
+
+#: src/pardus_gp/cli.py
+msgid "the log level"
+msgstr "günlük düzeyi"
+
+#: src/pardus_gp/cli.py
+msgid "show where GlobalProtect keeps its files"
+msgstr "GlobalProtect'in dosyalarını nerede tuttuğunu göster"
+
+#: src/pardus_gp/cli.py
 msgid "show or change Pardus GP Client's settings"
 msgstr "Pardus GP İstemcisi ayarlarını göster ya da değiştir"
 
@@ -269,6 +329,32 @@ msgid "{name} set to {value}; it applies from the next run."
 msgstr "{name} artık {value}; bir sonraki çalıştırmada geçerli olur."
 
 #: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "Preferred gateway: {name}"
+msgstr "Tercih edilen ağ geçidi: {name}"
+
+#: src/pardus_gp/cli.py
+msgid "Connected again after rediscovering the network."
+msgstr "Ağ yeniden keşfedildikten sonra tekrar bağlanıldı."
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid ""
+"Support archive saved: {path}\n"
+"It contains logs and details of this computer; share it only with your help "
+"desk."
+msgstr "Destek arşivi kaydedildi: {path}\nBu arşiv günlükleri ve bu bilgisayarın ayrıntılarını içerir; yalnızca yardım masanızla paylaşın."
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "GlobalProtect's log level is now {level}."
+msgstr "GlobalProtect'in günlük düzeyi artık {level}."
+
+#: src/pardus_gp/cli.py
+msgid "HIP report sent."
+msgstr "HIP raporu gönderildi."
+
+#: src/pardus_gp/cli.py
 msgid "Run the connect again with --forget-saved to clear them."
 msgstr "Silmek için bağlantıyı --forget-saved ile yeniden çalıştırın."
 
@@ -318,6 +404,14 @@ msgstr "Geçerli bir sunucu adı değil: {host!r}"
 #: src/pardus_gp/client.py
 msgid "Not a valid value for {option}: {value!r}"
 msgstr "{option} için geçerli bir değer değil: {value!r}"
+
+#: src/pardus_gp/client.py
+msgid "Not a host-state category: {value!r} (expected one of {choices})"
+msgstr "Geçerli bir host-state kategorisi değil: {value!r} (seçenekler: {choices})"
+
+#: src/pardus_gp/client.py
+msgid "Not a GlobalProtect log level: {value!r} (expected one of {choices})"
+msgstr "Geçerli bir GlobalProtect günlük düzeyi değil: {value!r} (seçenekler: {choices})"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -503,8 +597,91 @@ msgid "(file: {path})"
 msgstr "(dosya: {path})"
 
 #: src/pardus_gp/output.py
+msgid "No host information has been collected."
+msgstr "Henüz makine bilgisi toplanmadı."
+
+#: src/pardus_gp/output.py
+msgid "No notifications."
+msgstr "Bildirim yok."
+
+#: src/pardus_gp/output.py
+msgid "No welcome page."
+msgstr "Karşılama sayfası yok."
+
+#: src/pardus_gp/output.py
+msgid "No manual gateways."
+msgstr "Elle seçilebilen ağ geçidi yok."
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid ""
+"Working directory: {working}\n"
+"User directory: {user}"
+msgstr "Çalışma dizini: {working}\nKullanıcı dizini: {user}"
+
+#: src/pardus_gp/output.py
 msgid "No known portals."
 msgstr "Bilinen portal yok."
+
+#: src/pardus_gp/output.py
+msgid "Gateway"
+msgstr "Ağ geçidi"
+
+#: src/pardus_gp/output.py
+msgid "Description"
+msgstr "Açıklama"
+
+#: src/pardus_gp/output.py
+msgid "Gateway address"
+msgstr "Ağ geçidi adresi"
+
+#: src/pardus_gp/output.py
+msgid "Location"
+msgstr "Konum"
+
+#: src/pardus_gp/output.py
+msgid "Assigned address"
+msgstr "Atanan adres"
+
+#: src/pardus_gp/output.py
+msgid "Protocol"
+msgstr "Protokol"
+
+#: src/pardus_gp/output.py
+msgid "Uptime"
+msgstr "Bağlantı süresi"
+
+#: src/pardus_gp/output.py
+msgid "Bytes received"
+msgstr "Alınan bayt"
+
+#: src/pardus_gp/output.py
+msgid "Bytes sent"
+msgstr "Gönderilen bayt"
+
+#: src/pardus_gp/output.py
+msgid "Packets received"
+msgstr "Alınan paket"
+
+#: src/pardus_gp/output.py
+msgid "Packets sent"
+msgstr "Gönderilen paket"
+
+#: src/pardus_gp/output.py
+msgid "Errors received"
+msgstr "Alınan hatalı paket"
+
+#: src/pardus_gp/output.py
+msgid "Errors sent"
+msgstr "Gönderilen hatalı paket"
+
+#: src/pardus_gp/output.py
+msgid "No connection details (not connected)."
+msgstr "Bağlantı ayrıntısı yok (bağlı değil)."
+
+#: src/pardus_gp/output.py
+msgid "No statistics (not connected)."
+msgstr "İstatistik yok (bağlı değil)."
 
 #: src/pardus_gp/output.py
 #, python-brace-format

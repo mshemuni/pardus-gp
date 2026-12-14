@@ -54,9 +54,14 @@ from pardus_gp.i18n import _
 from pardus_gp.models import (
     CommandResult,
     CommandSpec,
+    ConnectionDetails,
     ConnectionState,
+    Directories,
+    HostState,
     KnownPortal,
+    ManualGateway,
     SslOnlySetting,
+    Statistics,
     Status,
     Version,
 )
@@ -67,25 +72,38 @@ from pardus_gp.parser import (
     find_not_connected,
     find_set_failure,
     find_status,
+    find_support_file,
     find_usage_error,
     is_unavailable,
     parse_commands,
+    parse_details,
+    parse_directories,
+    parse_host_state,
+    parse_manual_gateways,
+    parse_notifications,
     parse_ssl_only,
+    parse_statistics,
     parse_status,
     parse_version,
+    parse_welcome_page,
     reports_connected,
 )
 from pardus_gp.portals import read_known_portals
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 from pardus_gp.utils import (
+    COLLECT_LOG_TIMEOUT,
     CONFIRM_YES,
     CONNECT_TIMEOUT,
     DEFAULT_TIMEOUT,
     GP_DATA_OUTPUT_ARGS,
+    GP_HOST_STATE_CATEGORIES,
     GP_IMPORT_CERTIFICATE_OK,
     GP_KNOWN_OPTIONS,
+    GP_LOG_LEVELS,
     GP_NO_ERROR_TEXTS,
+    GP_PREFERRED_GATEWAY_FAILURES,
     GP_REMOVE_USER_OK,
+    GP_RESUBMIT_HIP_OK,
     GP_SET_NOT_ALLOWED,
     GP_SSL_ONLY_VALUES,
     LOGGER_NAME,
@@ -673,4 +691,268 @@ class GlobalProtect:
         if status is None or status.state is not ConnectionState.DISCONNECTED:
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
         logger.info("disconnected")
+        return result
+
+    # ------------------------------------------------------------ more information (#27)
+
+    def _show(self, option: str, *args: str) -> str:
+        """Return the output of ``show <option>``, after checking the client accepts it."""
+        if not self.supports("show", [option]):
+            raise GPCommandUnavailable(f"show {option}", self.commands())
+        return self._run("show", option, *args).stdout
+
+    def details(self) -> ConnectionDetails:
+        """Return the connection's details (``show --details``): gateway, addresses, uptime.
+
+        While disconnected the client prints every label with an empty value, so every field is
+        None. The output while connected is not recorded yet (#27).
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --details`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: none of the known labels was printed.
+
+        """
+        return parse_details(self._show("--details"))
+
+    def statistics(self) -> Statistics:
+        """Return the tunnel's traffic counters (``show --statistics``); None while empty.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --statistics`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: none of the known labels was printed.
+
+        """
+        return parse_statistics(self._show("--statistics"))
+
+    def host_state(self, category: str | None = None) -> HostState | None:
+        """Return the host information sent for HIP checks (``show --host-state``), or None.
+
+        `category` is one of ``hip-interval``, ``generate-time``, ``host-info``, ``antivirus``
+        (man page); the 6.2.8 client prints the whole report for each (#27). None means the client
+        has collected nothing yet (``Host State info is not available.``).
+
+        Raises:
+            ValueError: `category` is not one of those.
+            GPCommandUnavailable: the client does not accept ``show --host-state`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: the report could not be read.
+
+        """
+        if category is not None and category not in GP_HOST_STATE_CATEGORIES:
+            raise ValueError(
+                _("Not a host-state category: {value!r} (expected one of {choices})").format(
+                    value=category, choices=", ".join(GP_HOST_STATE_CATEGORIES)
+                )
+            )
+        extra = () if category is None else (category,)
+        return parse_host_state(self._show("--host-state", *extra))
+
+    def notifications(self) -> tuple[str, ...]:
+        """Return the client's notifications (``show --notification``); ``()`` if it has none.
+
+        Only the empty answer is recorded (#27): other output is returned line by line.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --notification`` (UI build).
+            GPCommandFailed: the command failed.
+
+        """
+        return parse_notifications(self._show("--notification"))
+
+    def welcome_page(self) -> str | None:
+        """Return the portal's welcome page text (``show --welcome-page``), or None if none.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --welcome-page`` (UI build).
+            GPCommandFailed: the command failed.
+
+        """
+        return parse_welcome_page(self._show("--welcome-page"))
+
+    def manual_gateways(self) -> tuple[ManualGateway, ...]:
+        """Return the gateways the portal lets the user pick by hand (``show --manual-gateway``).
+
+        The list comes from the portal's configuration, so it is filled after a first connect.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --manual-gateway`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: the table has no header.
+
+        """
+        return parse_manual_gateways(self._show("--manual-gateway"))
+
+    def directories(self) -> Directories:
+        """Return where GlobalProtect keeps its files (``show --gp-dir``).
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --gp-dir`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: a directory is missing from the output.
+
+        """
+        return parse_directories(self._show("--gp-dir"))
+
+    # ------------------------------------------------------------ more actions (#27)
+
+    def collect_log(self) -> Path:
+        """Pack the client's logs into a support archive (``collect-log``) and return its path.
+
+        The client writes ``~/.GlobalProtect/GlobalProtectLogs.tgz``, replacing an older one; it
+        takes a few seconds. The archive holds logs and machine details: share it with care.
+
+        Raises:
+            GPCommandFailed: the command failed or did not say where it saved the archive.
+            GPTimeout: it did not finish in time.
+
+        """
+        result = self._check(self.runner.run(("collect-log",), timeout=COLLECT_LOG_TIMEOUT))
+        path = find_support_file(result.stdout)
+        if path is None:
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("support archive saved: %s", path)
+        return path
+
+    def resubmit_hip(self) -> CommandResult:
+        """Send the host information (HIP report) to the gateway again (``resubmit-hip``).
+
+        Use it after fixing what a HIP-based policy complained about.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``resubmit-hip`` (UI build).
+            GPCommandFailed: the client did not report success.
+
+        """
+        if not self.supports("resubmit-hip"):
+            raise GPCommandUnavailable("resubmit-hip", self.commands())
+        result = self._run("resubmit-hip")
+        if GP_RESUBMIT_HIP_OK not in result.stdout:
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("HIP report resubmitted")
+        return result
+
+    def set_log(self, level: str) -> CommandResult:
+        """Set the client's own log level (``set-log --level debug|dump``).
+
+        This is GlobalProtect's logging, not ours (``journalctl``). The man page offers only
+        ``debug`` and ``dump`` (trace), so there is no way back to a quieter level. Its success
+        text is not recorded yet (#27): any output without an error counts as success.
+
+        Raises:
+            ValueError: `level` is not ``debug`` or ``dump``.
+            GPCommandUnavailable: the client does not accept ``set-log`` (UI build).
+            GPUsageError: the client rejected the level.
+            GPCommandFailed: the command failed.
+
+        """
+        if level not in GP_LOG_LEVELS:
+            raise ValueError(
+                _("Not a GlobalProtect log level: {value!r} (expected one of {choices})").format(
+                    value=level, choices=", ".join(GP_LOG_LEVELS)
+                )
+            )
+        if not self.supports("set-log", ["--level"]):
+            raise GPCommandUnavailable("set-log", self.commands())
+        result = self._run("set-log", "--level", level)
+        logger.info("GlobalProtect log level set to %s", level)
+        return result
+
+    def set_preferred_gateway(self, name: str) -> CommandResult:
+        """Make `name` the preferred gateway (``set-preferred-gateway --name``).
+
+        `name` is a gateway's name from `manual_gateways`. The client answers
+        ``Invalid response from PanGPA.`` when it cannot (seen while disconnected, #27); that
+        and ``Cannot find gateway name info…`` raise `GPCommandFailed`. Its success text is not
+        recorded yet. The man page allows leaving ``--name`` out; what the client does then while
+        connected is unknown, so this method always names the gateway.
+
+        Raises:
+            TypeError: `name` is not a string.
+            ValueError: `name` is blank, not on one line, or starts with ``-``.
+            GPCommandUnavailable: the client does not accept ``set-preferred-gateway`` (UI build).
+            GPCommandFailed: the client refused or failed.
+
+        """
+        if not isinstance(name, str):
+            raise TypeError(_("{name} must be a string").format(name="name"))
+        if not Checker.is_option_value(name):
+            raise ValueError(
+                _("Not a valid value for {option}: {value!r}").format(option="--name", value=name)
+            )
+        if not self.supports("set-preferred-gateway", ["--name"]):
+            raise GPCommandUnavailable("set-preferred-gateway", self.commands())
+        result = self._run("set-preferred-gateway", "--name", name)
+        text = clean_output(result.stdout).strip()
+        if text.startswith(GP_PREFERRED_GATEWAY_FAILURES):
+            raise GPCommandFailed(
+                result.command, result.returncode, result.stdout, text.splitlines()[0]
+            )
+        logger.info("preferred gateway set to %s", name)
+        return result
+
+    def launch_ui(self, *, recover: bool = False) -> CommandResult:
+        """Show the official GlobalProtect UI (``launch-ui [--recover]``); UI build only.
+
+        The CLI-only build, which this library is for, rejects it (``Cannot parse command
+        line.``, #27). `recover` restarts the UI first.
+
+        Raises:
+            TypeError: `recover` is not a bool.
+            GPCommandUnavailable: this client has no UI (CLI-only build).
+            GPCommandFailed: the command failed.
+
+        """
+        if not isinstance(recover, bool):
+            raise TypeError(_("{name} must be True or False").format(name="recover"))
+        return self._run("launch-ui", *(["--recover"] if recover else []))
+
+    def rediscover_network(
+        self,
+        *,
+        auth: Authentication | None = None,
+        on_challenge: ChallengeHandler | None = None,
+    ) -> CommandResult:
+        """Drop the tunnel and connect again to the best gateway (``rediscover-network``).
+
+        Only while connected: when not, the 6.2.8 client starts discovering, never ends, and
+        leaves the agent at ``Discovering network...`` (#27), so this checks `status` first and
+        refuses. It runs like `connect`: questions go to `auth` and `on_challenge`, and if it
+        stops half-way, ``disconnect`` is run. Its output while connected is not recorded yet.
+
+        Raises:
+            GPNotConnected: not connected, so nothing was run.
+            GPCommandUnavailable: the client does not accept ``rediscover-network`` (UI build).
+            GPChallengeRequired, GPChallengeCancelled, GPAuthError: see `_interact`.
+            GPCommandFailed: the client reported an error, or ended without ``Connected``.
+            GPTimeout: no result within ``connect_timeout`` seconds.
+
+        """
+        if not self.supports("rediscover-network"):
+            raise GPCommandUnavailable("rediscover-network", self.commands())
+        status = self.status()
+        if status.state is not ConnectionState.CONNECTED:
+            raise GPNotConnected("rediscover-network", 0, "", status.text or status.state.value)
+        auth = self.auth if auth is None else auth
+        if auth is not None:
+            auth.prepare(self)
+        logger.info("rediscovering the network")
+        try:
+            result = self._interact(
+                ["rediscover-network"],
+                auth=auth,
+                on_challenge=on_challenge,
+                patterns=CONNECT_PROMPTS,
+                timeout=self.connect_timeout,
+            )
+        except (GPAuthError, GPTimeout, KeyboardInterrupt) as error:
+            logger.warning(
+                "rediscover-network failed: %s", getattr(error, "code", type(error).__name__)
+            )
+            self._end_failed_connect(error)
+            raise
+        if not reports_connected(result.stdout):
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("reconnected after rediscovering in %.1fs", result.duration)
         return result

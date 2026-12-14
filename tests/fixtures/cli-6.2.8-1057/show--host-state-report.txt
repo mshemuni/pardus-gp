@@ -1,0 +1,51 @@
+
+                                                                       
+generate-time: 12/14/2026 14:32:01
+categories
+    host-info
+        client-version: 6.2.8-1057
+        os: Linux 6.12.57+deb13-amd64
+        os-vendor: Linux
+        domain: 
+        host-name: host.example.com
+        host-id: 00000000-0000-0000-0000-000000000000
+        network-interface
+            enp1s0
+                description: enp1s0
+                mac-address: 00:00:5e:00:53:01
+                ip-address
+                    entry: 192.0.2.10
+                ipv6-address
+                    entry: fe80::1
+    anti-malware
+        list: 
+    disk-backup
+        list: 
+    disk-encryption
+        list
+            entry
+                ProductInfo
+                    Prod: cryptsetup
+                    drives
+                        entry
+                            drive-name: /
+                            enc-state: unencrypted
+                        entry
+                            drive-name: All
+                            enc-state: unencrypted
+    firewall
+        list
+            entry
+                ProductInfo
+                    Prod: nftables
+                    is-enabled: no
+    patch-management
+        list
+            entry
+                ProductInfo
+                    Prod: Advanced Packaging Tool
+                    is-enabled: yes
+        missing-patches: 
+    data-loss-prevention
+        list: 
+

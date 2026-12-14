@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:09+0300\n"
+"POT-Creation-Date: 2026-12-14 15:24+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -153,6 +153,66 @@ msgid "the certificate file"
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid "show the connection's gateway, addresses and uptime"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the tunnel's traffic counters"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the host information sent for HIP checks"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "only this category"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show GlobalProtect's notifications"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the portal's welcome page"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "list the gateways you can pick by hand"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "set the preferred gateway"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "the gateway's name (see: pardus-gp gateways)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "reconnect to the best gateway (while connected)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "send the host information (HIP) again"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "pack GlobalProtect's logs into a support archive"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "set GlobalProtect's own log level (debug or dump)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "the log level"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show where GlobalProtect keeps its files"
+msgstr ""
+
+#: src/pardus_gp/cli.py
 msgid "show or change Pardus GP Client's settings"
 msgstr ""
 
@@ -268,6 +328,32 @@ msgid "{name} set to {value}; it applies from the next run."
 msgstr ""
 
 #: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "Preferred gateway: {name}"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "Connected again after rediscovering the network."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid ""
+"Support archive saved: {path}\n"
+"It contains logs and details of this computer; share it only with your help "
+"desk."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+#, python-brace-format
+msgid "GlobalProtect's log level is now {level}."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "HIP report sent."
+msgstr ""
+
+#: src/pardus_gp/cli.py
 msgid "Run the connect again with --forget-saved to clear them."
 msgstr ""
 
@@ -316,6 +402,14 @@ msgstr ""
 
 #: src/pardus_gp/client.py
 msgid "Not a valid value for {option}: {value!r}"
+msgstr ""
+
+#: src/pardus_gp/client.py
+msgid "Not a host-state category: {value!r} (expected one of {choices})"
+msgstr ""
+
+#: src/pardus_gp/client.py
+msgid "Not a GlobalProtect log level: {value!r} (expected one of {choices})"
 msgstr ""
 
 #: src/pardus_gp/errors.py
@@ -491,7 +585,90 @@ msgid "(file: {path})"
 msgstr ""
 
 #: src/pardus_gp/output.py
+msgid "No host information has been collected."
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No notifications."
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No welcome page."
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No manual gateways."
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid ""
+"Working directory: {working}\n"
+"User directory: {user}"
+msgstr ""
+
+#: src/pardus_gp/output.py
 msgid "No known portals."
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Gateway"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Description"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Gateway address"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Location"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Assigned address"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Protocol"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Uptime"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Bytes received"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Bytes sent"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Packets received"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Packets sent"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Errors received"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "Errors sent"
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No connection details (not connected)."
+msgstr ""
+
+#: src/pardus_gp/output.py
+msgid "No statistics (not connected)."
 msgstr ""
 
 #: src/pardus_gp/output.py

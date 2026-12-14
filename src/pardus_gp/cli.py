@@ -31,14 +31,18 @@ from pardus_gp.errors import (
 from pardus_gp.i18n import _, set_language
 from pardus_gp.journal import log_to_journal
 from pardus_gp.keyring import PasswordKeyring
+from pardus_gp.models import HostState
 from pardus_gp.output import (
     ActionDone,
     ErrorReport,
+    GatewayList,
     LastError,
+    Notifications,
     Result,
     SettingsReport,
     SettingValue,
     VersionReport,
+    WelcomePage,
     format_result,
 )
 from pardus_gp.settings import (
@@ -59,6 +63,8 @@ from pardus_gp.utils import (
     EXIT_INTERRUPTED,
     EXIT_OK,
     EXIT_USAGE,
+    GP_HOST_STATE_CATEGORIES,
+    GP_LOG_LEVELS,
     LOG_LEVELS,
     LOGGER_NAME,
     NO_COLOR_ENV,
@@ -317,6 +323,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     certificate.add_argument("file", type=Path, help=_("the certificate file"))
 
+    commands.add_parser("details", help=_("show the connection's gateway, addresses and uptime"))
+    commands.add_parser("statistics", help=_("show the tunnel's traffic counters"))
+    host_state = commands.add_parser(
+        "host-state", help=_("show the host information sent for HIP checks")
+    )
+    host_state.add_argument(
+        "category", nargs="?", choices=GP_HOST_STATE_CATEGORIES, help=_("only this category")
+    )
+    commands.add_parser("notifications", help=_("show GlobalProtect's notifications"))
+    commands.add_parser("welcome-page", help=_("show the portal's welcome page"))
+    commands.add_parser("gateways", help=_("list the gateways you can pick by hand"))
+    prefer = commands.add_parser("prefer-gateway", help=_("set the preferred gateway"))
+    prefer.add_argument("name", help=_("the gateway's name (see: pardus-gp gateways)"))
+    commands.add_parser("rediscover", help=_("reconnect to the best gateway (while connected)"))
+    commands.add_parser("resubmit-hip", help=_("send the host information (HIP) again"))
+    commands.add_parser("collect-log", help=_("pack GlobalProtect's logs into a support archive"))
+    client_log = commands.add_parser(
+        "client-log", help=_("set GlobalProtect's own log level (debug or dump)")
+    )
+    client_log.add_argument("level", choices=GP_LOG_LEVELS, help=_("the log level"))
+    commands.add_parser("dirs", help=_("show where GlobalProtect keeps its files"))
+
     config = commands.add_parser("config", help=_("show or change Pardus GP Client's settings"))
     config_commands = config.add_subparsers(
         dest="config_command", metavar=_("ACTION"), required=True
@@ -516,6 +544,54 @@ def _config(args: argparse.Namespace) -> Result:
     )
 
 
+def _done(action: Callable[[], object], name: str, message: str) -> ActionDone:
+    """Run `action` and report it as done."""
+    action()
+    return ActionDone(name, message)
+
+
+def _prefer_gateway(args: argparse.Namespace, client: GlobalProtect) -> Result:
+    """Run ``prefer-gateway``."""
+    try:
+        client.set_preferred_gateway(args.name)
+    except ValueError as error:
+        raise UsageError(str(error)) from error
+    return ActionDone(
+        "prefer_gateway",
+        _("Preferred gateway: {name}").format(name=args.name),
+        args.name,
+    )
+
+
+def _rediscover(client: GlobalProtect, terminal: Terminal) -> Result:
+    """Run ``rediscover``; questions are asked on the terminal like for ``connect``."""
+    client.rediscover_network(auth=TerminalAuth(terminal), on_challenge=challenge_handler(terminal))
+    return ActionDone("rediscover", _("Connected again after rediscovering the network."))
+
+
+def _collect_log(client: GlobalProtect) -> Result:
+    """Run ``collect-log``."""
+    path = client.collect_log()
+    return ActionDone(
+        "collect_log",
+        _(
+            "Support archive saved: {path}\nIt contains logs and details of this computer; share "
+            "it only with your help desk."
+        ).format(path=path),
+        str(path),
+    )
+
+
+def _client_log(args: argparse.Namespace, client: GlobalProtect) -> Result:
+    """Run ``client-log``."""
+    client.set_log(args.level)
+    return ActionDone(
+        "client_log",
+        _("GlobalProtect's log level is now {level}.").format(level=args.level),
+        args.level,
+    )
+
+
 def run_command(
     args: argparse.Namespace,
     client: GlobalProtect,
@@ -537,6 +613,18 @@ def run_command(
         "forget": lambda: _forget(args, client, keyring),
         "import-certificate": lambda: _import_certificate(args, client, terminal),
         "config": lambda: _config(args),
+        "details": client.details,
+        "statistics": client.statistics,
+        "host-state": lambda: client.host_state(args.category) or HostState(()),
+        "notifications": lambda: Notifications(client.notifications()),
+        "welcome-page": lambda: WelcomePage(client.welcome_page()),
+        "gateways": lambda: GatewayList(client.manual_gateways()),
+        "prefer-gateway": lambda: _prefer_gateway(args, client),
+        "rediscover": lambda: _rediscover(client, terminal),
+        "resubmit-hip": lambda: _done(client.resubmit_hip, "resubmit_hip", _("HIP report sent.")),
+        "collect-log": lambda: _collect_log(client),
+        "client-log": lambda: _client_log(args, client),
+        "dirs": client.directories,
     }
     return commands[args.command]()
 

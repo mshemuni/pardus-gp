@@ -86,6 +86,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   --remember`; a saved password is used for the password prompt; if it is rejected it is asked again, the
   connect tried once more, and saving the new one offered. `pardus-gp forget [PORTAL] [-u USER]`;
   `remove-user` also removes our saved passwords for the last-used portal (#26).
+- The remaining `globalprotect` commands (#27): `details()` (`ConnectionDetails`), `statistics()`
+  (`Statistics`), `host_state(category)` (`HostState`, a tree of `InfoNode`), `notifications()`,
+  `welcome_page()`, `manual_gateways()` (`ManualGateway`), `directories()` (`Directories`),
+  `collect_log()` (returns the archive's path), `resubmit_hip()`, `set_log(level)`,
+  `set_preferred_gateway(name)`, `launch_ui(recover=)` (UI build only) and `rediscover_network()`, which
+  refuses unless connected: while disconnected the client never ends and leaves the agent at
+  "Discovering network...". CLI: `details`, `statistics`, `host-state [CATEGORY]`, `notifications`,
+  `welcome-page`, `gateways`, `prefer-gateway NAME`, `rediscover`, `resubmit-hip`, `collect-log`,
+  `client-log debug|dump`, `dirs`. Outputs while connected are not recorded yet (#34); `report-issue` is
+  left out (#32).
 
 ### Changed
 

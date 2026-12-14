@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Typed results returned by the library."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 
 
 @dataclass(frozen=True, order=True)
@@ -113,3 +115,128 @@ class Status:
 
     state: ConnectionState
     text: str = ""
+
+
+@dataclass(frozen=True)
+class ConnectionDetails:
+    """The connection's details (``show --details``).
+
+    A field is None while the client leaves it empty, as it does while disconnected (the output
+    while connected is not recorded yet, #27).
+
+    Attributes:
+        gateway_name: the gateway's name.
+        gateway_description: its description.
+        assigned_ip: the address the tunnel got.
+        gateway_ip: the gateway's address.
+        gateway_location: where the gateway is.
+        protocol: the tunnel protocol, e.g. ``"IPSec"`` or ``"SSL"``.
+        uptime: seconds since the tunnel came up.
+        fields: every ``label: value`` line as printed, including labels not known here.
+
+    """
+
+    gateway_name: str | None = None
+    gateway_description: str | None = None
+    assigned_ip: str | None = None
+    gateway_ip: str | None = None
+    gateway_location: str | None = None
+    protocol: str | None = None
+    uptime: int | None = None
+    fields: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Statistics:
+    """Traffic counters (``show --statistics``); None while the client leaves a counter empty.
+
+    Attributes:
+        bytes_in, bytes_out: bytes received and sent through the tunnel.
+        packets_in, packets_out: packets received and sent.
+        errors_in, errors_out: packets with errors, received and sent.
+        fields: every ``label: value`` line as printed.
+
+    """
+
+    bytes_in: int | None = None
+    bytes_out: int | None = None
+    packets_in: int | None = None
+    packets_out: int | None = None
+    errors_in: int | None = None
+    errors_out: int | None = None
+    fields: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class InfoNode:
+    """One line of an indented report (``show --host-state``) and the lines under it.
+
+    ``os: Linux`` is a node with name ``"os"`` and value ``"Linux"``; ``network-interface`` is a
+    node without a value whose `children` are the indented lines below it. ``list: `` (a colon and
+    nothing after it) has the value ``""``. Names repeat (``entry``), so children are a tuple.
+    """
+
+    name: str
+    value: str | None = None
+    children: tuple["InfoNode", ...] = ()
+
+    def find(self, name: str) -> "InfoNode | None":
+        """Return the first node named `name` here or below (depth first), or None."""
+        if self.name == name:
+            return self
+        for child in self.children:
+            found = child.find(name)
+            if found is not None:
+                return found
+        return None
+
+
+@dataclass(frozen=True)
+class HostState:
+    """The host information GlobalProtect sends to gateways for HIP checks (``show --host-state``).
+
+    Attributes:
+        report: the whole report as a tree; its top-level nodes are e.g. ``generate-time`` and
+            ``categories``.
+
+    """
+
+    report: tuple[InfoNode, ...]
+
+    def find(self, name: str) -> InfoNode | None:
+        """Return the first node named `name` (e.g. ``"host-name"``), or None."""
+        for node in self.report:
+            found = node.find(name)
+            if found is not None:
+                return found
+        return None
+
+
+@dataclass(frozen=True)
+class ManualGateway:
+    """A gateway the app may connect to by hand (``show --manual-gateway``).
+
+    Attributes:
+        name: the gateway's name (used by `GlobalProtect.set_preferred_gateway`).
+        address: its host name or address.
+        preferred: True if it is marked as the preferred gateway.
+
+    """
+
+    name: str
+    address: str
+    preferred: bool = False
+
+
+@dataclass(frozen=True)
+class Directories:
+    """Where GlobalProtect keeps its files (``show --gp-dir``).
+
+    Attributes:
+        working: the installation's working directory (``/opt/paloaltonetworks/globalprotect``).
+        user: the user's own directory (``~/.GlobalProtect``), where `collect_log` saves.
+
+    """
+
+    working: Path
+    user: Path

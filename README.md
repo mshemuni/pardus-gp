@@ -52,6 +52,9 @@ pardus-gp connect -u ali --remember      # save the password in the system keyri
 pardus-gp forget                         # remove it again
 pardus-gp disconnect
 pardus-gp portals                        # portals GlobalProtect remembers
+pardus-gp details                        # gateway, addresses, uptime (also: statistics)
+pardus-gp gateways                       # manual gateways; prefer-gateway NAME picks one
+pardus-gp collect-log                    # support archive for the help desk
 pardus-gp -m status                      # JSON: {"schema": 1, "type": "status", ...}
 pardus-gp config set language tr         # settings: ~/.config/pardus-gp/settings.ini
 pardus-gp config list

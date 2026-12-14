@@ -8,14 +8,29 @@ import pytest
 
 from pardus_gp import format_result
 from pardus_gp.errors import GPNotAllowed
-from pardus_gp.models import ConnectionState, KnownPortal, SslOnlySetting, Status, Version
+from pardus_gp.models import (
+    ConnectionDetails,
+    ConnectionState,
+    Directories,
+    HostState,
+    InfoNode,
+    KnownPortal,
+    ManualGateway,
+    SslOnlySetting,
+    Statistics,
+    Status,
+    Version,
+)
 from pardus_gp.output import (
     ActionDone,
     ErrorReport,
+    GatewayList,
     LastError,
+    Notifications,
     SettingsReport,
     SettingValue,
     VersionReport,
+    WelcomePage,
     to_data,
     to_text,
 )
@@ -160,3 +175,48 @@ def test_translated(locale_dir: object) -> None:
     assert format_result(Status(ConnectionState.CONNECTED, "Connected")) == "Durum: Bağlı"
     data = to_data(Status(ConnectionState.CONNECTED, "Connected"))
     assert data["state"] == "connected"
+
+
+class TestMoreResults:
+    """Results of the commands added in #27."""
+
+    def test_details(self) -> None:
+        details = ConnectionDetails(gateway_name="GW", protocol="IPSec", uptime=3725)
+        text = format_result(details)
+        assert "Gateway:          GW" in text
+        assert "Uptime:           1:02:05" in text
+        assert "Assigned address: -" in text
+        data = json.loads(format_result(details, machine_readable=True))
+        assert data["type"] == "details"
+        assert data["uptime"] == 3725
+        assert "fields" not in data
+
+    def test_statistics(self) -> None:
+        stats = Statistics(bytes_in=10, bytes_out=20)
+        assert "Bytes sent:       20" in format_result(stats)
+        assert format_result(ConnectionDetails()) == "No connection details (not connected)."
+        assert json.loads(format_result(stats, machine_readable=True))["bytes_in"] == 10
+
+    def test_host_state(self) -> None:
+        state = HostState((InfoNode("a", None, (InfoNode("b", "1"), InfoNode("list", ""))),))
+        assert format_result(state) == "a\n    b: 1\n    list:"
+
+    def test_lists(self) -> None:
+        assert format_result(Notifications(("one", "two"))) == "one\ntwo"
+        assert json.loads(format_result(Notifications(()), machine_readable=True)) == {
+            "schema": 1,
+            "type": "notifications",
+            "notifications": [],
+        }
+        assert format_result(WelcomePage("Hi")) == "Hi"
+        assert json.loads(format_result(WelcomePage(None), machine_readable=True))["text"] is None
+        assert format_result(Notifications(())) == "No notifications."
+        gateways = GatewayList((ManualGateway("GW", "gw.example.com", preferred=True),))
+        assert format_result(gateways) == "* GW (gw.example.com)"
+        assert json.loads(format_result(gateways, machine_readable=True))["gateways"] == [
+            {"name": "GW", "address": "gw.example.com", "preferred": True}
+        ]
+        dirs = Directories(Path("/opt/gp"), Path("/home/u/.GlobalProtect"))
+        assert json.loads(format_result(dirs, machine_readable=True))["user"] == (
+            "/home/u/.GlobalProtect"
+        )

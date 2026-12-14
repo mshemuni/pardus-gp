@@ -20,7 +20,19 @@ from typing import Any
 
 from pardus_gp.errors import GPError
 from pardus_gp.i18n import _
-from pardus_gp.models import ConnectionState, KnownPortal, SslOnlySetting, Status, Version
+from pardus_gp.models import (
+    ConnectionDetails,
+    ConnectionState,
+    Directories,
+    HostState,
+    InfoNode,
+    KnownPortal,
+    ManualGateway,
+    SslOnlySetting,
+    Statistics,
+    Status,
+    Version,
+)
 from pardus_gp.utils import ANSI_RESET, JSON_SCHEMA, STATE_COLORS
 
 
@@ -74,6 +86,27 @@ class SettingValue:
 
 
 @dataclass(frozen=True)
+class Notifications:
+    """The client's notifications (`GlobalProtect.notifications`)."""
+
+    messages: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class WelcomePage:
+    """The portal's welcome page (`GlobalProtect.welcome_page`), or None."""
+
+    text: str | None
+
+
+@dataclass(frozen=True)
+class GatewayList:
+    """The manual gateways (`GlobalProtect.manual_gateways`)."""
+
+    gateways: tuple[ManualGateway, ...]
+
+
+@dataclass(frozen=True)
 class ErrorReport:
     """A failure to report: a stable `code` and a translated `message`."""
 
@@ -96,6 +129,13 @@ type Result = (
     | SettingsReport
     | SettingValue
     | ErrorReport
+    | ConnectionDetails
+    | Statistics
+    | HostState
+    | Notifications
+    | WelcomePage
+    | GatewayList
+    | Directories
 )
 
 
@@ -143,6 +183,26 @@ def to_data(result: Result) -> dict[str, Any]:
             data = {"type": "setting", "name": name, "value": value}
         case ErrorReport(code=code, message=message):
             data = {"type": "error", "error": {"code": code, "message": message}}
+        case ConnectionDetails():
+            data = {"type": "details", **_fields(result, DETAILS_FIELDS)}
+        case Statistics():
+            data = {"type": "statistics", **_fields(result, STATISTICS_FIELDS)}
+        case HostState(report=report):
+            data = {"type": "host_state", "report": [_node_data(node) for node in report]}
+        case Notifications(messages=messages):
+            data = {"type": "notifications", "notifications": list(messages)}
+        case WelcomePage(text=text):
+            data = {"type": "welcome_page", "text": text}
+        case GatewayList(gateways=gateways):
+            data = {
+                "type": "gateways",
+                "gateways": [
+                    {"name": item.name, "address": item.address, "preferred": item.preferred}
+                    for item in gateways
+                ],
+            }
+        case Directories(working=working, user=user):
+            data = {"type": "directories", "working": str(working), "user": str(user)}
         case [*items] if all(isinstance(item, KnownPortal) for item in items):
             data = {
                 "type": "portals",
@@ -199,6 +259,24 @@ def to_text(result: Result, *, color: bool = False) -> str:
             return value
         case ErrorReport(message=message):
             return message
+        case ConnectionDetails() | Statistics():
+            return _labelled(result)
+        case HostState(report=report):
+            if not report:
+                return _("No host information has been collected.")
+            return "\n".join(_node_lines(report, 0))
+        case Notifications(messages=messages):
+            return "\n".join(messages) if messages else _("No notifications.")
+        case WelcomePage(text=text):
+            return text if text is not None else _("No welcome page.")
+        case GatewayList(gateways=gateways):
+            if not gateways:
+                return _("No manual gateways.")
+            return "\n".join(_gateway_line(item) for item in gateways)
+        case Directories(working=working, user=user):
+            return _("Working directory: {working}\nUser directory: {user}").format(
+                working=working, user=user
+            )
         case [*items] if all(isinstance(item, KnownPortal) for item in items):
             if not items:
                 return _("No known portals.")
@@ -207,6 +285,103 @@ def to_text(result: Result, *, color: bool = False) -> str:
             raise TypeError(
                 _("Cannot show a result of type {type}").format(type=type(result).__name__)
             )
+
+
+# The fields of `ConnectionDetails` and `Statistics` that are shown, in order.
+DETAILS_FIELDS = (
+    "gateway_name",
+    "gateway_description",
+    "gateway_ip",
+    "gateway_location",
+    "assigned_ip",
+    "protocol",
+    "uptime",
+)
+STATISTICS_FIELDS = (
+    "bytes_in",
+    "bytes_out",
+    "packets_in",
+    "packets_out",
+    "errors_in",
+    "errors_out",
+)
+
+
+def _fields(result: ConnectionDetails | Statistics, names: Sequence[str]) -> dict[str, Any]:
+    """Return the fields `names` of `result`."""
+    return {name: getattr(result, name) for name in names}
+
+
+def _field_labels() -> dict[str, str]:
+    """Return the translated label of each shown field."""
+    return {
+        "gateway_name": _("Gateway"),
+        "gateway_description": _("Description"),
+        "gateway_ip": _("Gateway address"),
+        "gateway_location": _("Location"),
+        "assigned_ip": _("Assigned address"),
+        "protocol": _("Protocol"),
+        "uptime": _("Uptime"),
+        "bytes_in": _("Bytes received"),
+        "bytes_out": _("Bytes sent"),
+        "packets_in": _("Packets received"),
+        "packets_out": _("Packets sent"),
+        "errors_in": _("Errors received"),
+        "errors_out": _("Errors sent"),
+    }
+
+
+def _duration(seconds: int) -> str:
+    """Return `seconds` as ``H:MM:SS``."""
+    minutes, second = divmod(seconds, 60)
+    hours, minute = divmod(minutes, 60)
+    return f"{hours}:{minute:02d}:{second:02d}"
+
+
+def _labelled(result: ConnectionDetails | Statistics) -> str:
+    """Return `result` as aligned ``label: value`` lines; a message if every value is empty."""
+    is_details = isinstance(result, ConnectionDetails)
+    values = _fields(result, DETAILS_FIELDS if is_details else STATISTICS_FIELDS)
+    if all(value is None for value in values.values()):
+        return (
+            _("No connection details (not connected).")
+            if is_details
+            else _("No statistics (not connected).")
+        )
+    labels = _field_labels()
+    width = max(len(labels[name]) for name in values)
+    lines = []
+    for name, value in values.items():
+        if name == "uptime" and value is not None:
+            value = _duration(value)
+        shown = "-" if value is None else str(value)
+        lines.append(f"{labels[name] + ':':<{width + 1}} {shown}")
+    return "\n".join(lines)
+
+
+def _node_data(node: InfoNode) -> dict[str, Any]:
+    """Return a report node and its children as JSON-ready dicts."""
+    return {
+        "name": node.name,
+        "value": node.value,
+        "children": [_node_data(child) for child in node.children],
+    }
+
+
+def _node_lines(nodes: Sequence[InfoNode], depth: int) -> list[str]:
+    """Return report nodes as indented lines, as the client prints them."""
+    lines = []
+    for node in nodes:
+        text = node.name if node.value is None else f"{node.name}: {node.value}".rstrip()
+        lines.append("    " * depth + text)
+        lines.extend(_node_lines(node.children, depth + 1))
+    return lines
+
+
+def _gateway_line(gateway: ManualGateway) -> str:
+    """Return one line of the gateway list; the preferred one is marked with ``*``."""
+    mark = "*" if gateway.preferred else " "
+    return f"{mark} {gateway.name} ({gateway.address})"
 
 
 def _portal_line(portal: KnownPortal) -> str:

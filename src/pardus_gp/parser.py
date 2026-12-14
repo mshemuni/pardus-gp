@@ -4,23 +4,48 @@
 Parsers never run anything; they only read text. Real outputs are kept in ``tests/fixtures``.
 """
 
+from pathlib import Path
+
 from pardus_gp.errors import GPParseError
-from pardus_gp.models import CommandSpec, ConnectionState, SslOnlySetting, Status, Version
+from pardus_gp.models import (
+    CommandSpec,
+    ConnectionDetails,
+    ConnectionState,
+    Directories,
+    HostState,
+    InfoNode,
+    ManualGateway,
+    SslOnlySetting,
+    Statistics,
+    Status,
+    Version,
+)
 from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
     GP_CONNECTED_PATTERN,
+    GP_DETAILS_LABELS,
     GP_ERROR_LINE_PATTERN,
+    GP_LABEL_LINE_PATTERN,
     GP_LOGIN_HOST_PATTERN,
+    GP_MANUAL_GATEWAY_COLUMNS,
+    GP_NO_HOST_STATE,
+    GP_NO_NOTIFICATION,
+    GP_NO_WELCOME_PAGE,
     GP_NOT_CONNECTED_MARKERS,
+    GP_NOT_PREFERRED_VALUES,
     GP_SET_FAILED_PATTERN,
     GP_SSL_ONLY_LOCKED,
     GP_SSL_ONLY_PATTERN,
     GP_STATES,
+    GP_STATISTICS_LABELS,
     GP_STATUS_PATTERN,
+    GP_SUPPORT_FILE_PATTERN,
     GP_UNAVAILABLE_MARKERS,
     GP_USAGE_ERROR_MARKERS,
+    GP_USER_DIR_LABEL,
     GP_VERSION_PATTERN,
+    GP_WORKING_DIR_LABEL,
 )
 
 
@@ -229,3 +254,184 @@ def parse_commands(output: str) -> tuple[CommandSpec, ...]:
     if not commands:
         raise GPParseError("help", output)
     return commands
+
+
+# ---------------------------------------------------------------- other commands (#27)
+
+
+def _says(output: str, text: str) -> bool:
+    """Return True if `output`, trimmed and without a final dot, is `text` (any case)."""
+    return clean_output(output).strip().rstrip(".").casefold() == text.casefold()
+
+
+def parse_labels(output: str) -> dict[str, str]:
+    """Return the ``Label: value`` lines of `output` as a dict, labels as printed."""
+    return {
+        match["label"]: match["value"]
+        for match in GP_LABEL_LINE_PATTERN.finditer(clean_output(output))
+    }
+
+
+def _known_fields(
+    command: str, output: str, labels: dict[str, str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return (all labels, known field -> value) of `output`; raise if no label is known."""
+    fields = parse_labels(output)
+    known = {
+        labels[label.casefold()]: value
+        for label, value in fields.items()
+        if label.casefold() in labels
+    }
+    if not known:
+        raise GPParseError(command, output)
+    return fields, known
+
+
+def _number(value: str | None) -> int | None:
+    """Return `value` as an int (``1,234`` too), or None if it is empty or not a number."""
+    if not value:
+        return None
+    digits = value.replace(",", "").strip()
+    return int(digits) if digits.isdecimal() else None
+
+
+def parse_details(output: str) -> ConnectionDetails:
+    """Read ``show --details``: ``Gateway Name: …``, ``Uptime(sec): …`` and so on.
+
+    Raises:
+        GPParseError: none of the known labels is in `output`.
+
+    """
+    fields, known = _known_fields("show --details", output, dict(GP_DETAILS_LABELS))
+    text = {name: value or None for name, value in known.items() if name != "uptime"}
+    return ConnectionDetails(**text, uptime=_number(known.get("uptime")), fields=fields)
+
+
+def parse_statistics(output: str) -> Statistics:
+    """Read ``show --statistics``: ``Bytes In: …``, ``Packet Out Error: …`` and so on.
+
+    Raises:
+        GPParseError: none of the known labels is in `output`.
+
+    """
+    fields, known = _known_fields("show --statistics", output, dict(GP_STATISTICS_LABELS))
+    return Statistics(**{name: _number(value) for name, value in known.items()}, fields=fields)
+
+
+def _info_node(line: str) -> InfoNode:
+    """Return the node of one report line: ``name: value``, ``name:`` or ``name``."""
+    name, colon, value = line.strip().partition(":")
+    return InfoNode(name.strip(), value.strip() if colon else None)
+
+
+def parse_host_state(output: str) -> HostState | None:
+    """Read ``show --host-state``: an indented ``name: value`` report; None if it has none.
+
+    Indentation nests the lines: a line belongs to the nearest line above it with less indent.
+
+    Raises:
+        GPParseError: `output` has no report lines.
+
+    """
+    if _says(output, GP_NO_HOST_STATE):
+        return None
+    root: list[InfoNode] = []
+    # (indent, node, its children); the children lists are filled, then frozen into tuples.
+    stack: list[tuple[int, InfoNode, list[InfoNode]]] = []
+
+    def close(levels: int) -> None:
+        for _level in range(levels):
+            _indent, node, children = stack.pop()
+            done = InfoNode(node.name, node.value, tuple(children))
+            (stack[-1][2] if stack else root)[-1] = done
+
+    for line in clean_output(output).splitlines():
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        node = _info_node(line)
+        deeper = [entry for entry in stack if entry[0] >= indent]
+        close(len(deeper))
+        (stack[-1][2] if stack else root).append(node)
+        stack.append((indent, node, []))
+    close(len(stack))
+    if not root:
+        raise GPParseError("show --host-state", output)
+    return HostState(tuple(root))
+
+
+def parse_notifications(output: str) -> tuple[str, ...]:
+    """Read ``show --notification``: its lines, or ``()`` for ``There is no notification.``.
+
+    Only the empty answer is recorded (#27); any other output is kept line by line.
+    """
+    if _says(output, GP_NO_NOTIFICATION):
+        return ()
+    return tuple(line.strip() for line in clean_output(output).splitlines() if line.strip())
+
+
+def parse_welcome_page(output: str) -> str | None:
+    """Read ``show --welcome-page``: its text, or None for ``There is no welcome page.`` (#27)."""
+    if _says(output, GP_NO_WELCOME_PAGE):
+        return None
+    return clean_output(output).strip() or None
+
+
+def parse_manual_gateways(output: str) -> tuple[ManualGateway, ...]:
+    """Read ``show --manual-gateway``: a table with the columns Name, Address and Preferred.
+
+    The name is cut at the header's Address position, so names with spaces are kept whole.
+
+    Raises:
+        GPParseError: there is no header line.
+
+    """
+    lines = clean_output(output).splitlines()
+    index = next(
+        (i for i, line in enumerate(lines) if tuple(line.split()) == GP_MANUAL_GATEWAY_COLUMNS),
+        None,
+    )
+    if index is None:
+        raise GPParseError("show --manual-gateway", output)
+    address_start, preferred_start = (
+        lines[index].index(column) for column in GP_MANUAL_GATEWAY_COLUMNS[1:]
+    )
+    gateways = []
+    for row in lines[index + 1 :]:
+        if not row.strip() or set(row.strip()) == {"-"}:
+            continue
+        # A long address runs past its column (recorded, #27), so only the name is cut by
+        # position; the address is the next word and anything after it is the Preferred value.
+        # A word that starts in the Preferred column is not an address.
+        name = row[:address_start].strip()
+        rest = row[address_start:]
+        if len(rest) - len(rest.lstrip()) >= preferred_start - address_start:
+            continue
+        address, _blank, preferred = rest.strip().partition(" ")
+        preferred = preferred.strip()
+        if name and address:
+            gateways.append(
+                ManualGateway(name, address, preferred.casefold() not in GP_NOT_PREFERRED_VALUES)
+            )
+    return tuple(gateways)
+
+
+def parse_directories(output: str) -> Directories:
+    """Read ``show --gp-dir``: the working and the user directory.
+
+    Raises:
+        GPParseError: one of them is missing.
+
+    """
+    labels = parse_labels(output)
+    working = labels.get(GP_WORKING_DIR_LABEL)
+    user = labels.get(GP_USER_DIR_LABEL)
+    if not working or not user:
+        raise GPParseError("show --gp-dir", output)
+    return Directories(Path(working), Path(user))
+
+
+def find_support_file(output: str) -> Path | None:
+    """Return the archive ``collect-log`` says it saved, or None."""
+    match = GP_SUPPORT_FILE_PATTERN.search(clean_output(output))
+    return None if match is None else Path(match["path"])

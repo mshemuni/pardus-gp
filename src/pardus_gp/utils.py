@@ -130,6 +130,63 @@ GP_SET_NOT_ALLOWED: Final = "Not allowed from portal"
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
 # `remove-user` after its (y/n) question was answered y (#21).
 GP_REMOVE_USER_OK: Final = "Saved user credentials removed successfully"
+
+# ---------------------------------------------------------------- other commands (#27)
+
+# One "Label: value" line of `show --details`, `--statistics` and `--gp-dir`.
+GP_LABEL_LINE_PATTERN: Final = re.compile(
+    r"^[ \t]*(?P<label>[A-Za-z][^:\n]*?)[ \t]*:[ \t]*(?P<value>.*?)[ \t]*$", re.MULTILINE
+)
+# `show --details` labels (case-folded) -> ConnectionDetails fields. Recorded only while
+# disconnected, when every value is empty.
+GP_DETAILS_LABELS: Final[Mapping[str, str]] = {
+    "gateway name": "gateway_name",
+    "gateway description": "gateway_description",
+    "assigned ip address": "assigned_ip",
+    "gateway ip address": "gateway_ip",
+    "gateway location": "gateway_location",
+    "protocol": "protocol",
+    "uptime(sec)": "uptime",
+}
+# `show --statistics` labels (case-folded; the client writes "Packet Out") -> Statistics fields.
+GP_STATISTICS_LABELS: Final[Mapping[str, str]] = {
+    "bytes in": "bytes_in",
+    "bytes out": "bytes_out",
+    "packets in": "packets_in",
+    "packet out": "packets_out",
+    "packets out": "packets_out",
+    "packet in error": "errors_in",
+    "packet out error": "errors_out",
+}
+# What `show --host-state`, `--notification` and `--welcome-page` print when they have nothing.
+GP_NO_HOST_STATE: Final = "Host State info is not available"
+GP_NO_NOTIFICATION: Final = "There is no notification"
+GP_NO_WELCOME_PAGE: Final = "There is no welcome page"
+# Categories `show --host-state` takes (man page). 6.2.8 prints the whole report for each (#27).
+GP_HOST_STATE_CATEGORIES: Final = ("hip-interval", "generate-time", "host-info", "antivirus")
+# `show --manual-gateway` is a table under the header "Name  Address  Preferred".
+GP_MANUAL_GATEWAY_COLUMNS: Final = ("Name", "Address", "Preferred")
+# Preferred-column values that do not mark a gateway (the marked value is not recorded yet, #27).
+GP_NOT_PREFERRED_VALUES: Final = ("", "no", "false", "0")
+# `show --gp-dir` labels.
+GP_WORKING_DIR_LABEL: Final = "GlobalProtect Working Directory"
+GP_USER_DIR_LABEL: Final = "GlobalProtect User Directory"
+# `collect-log` ends with "The support file is saved to <path>"; it takes about 6 s.
+GP_SUPPORT_FILE_PATTERN: Final = re.compile(
+    r"The support file is saved to[ \t]+(?P<path>\S.*?)[ \t]*$", re.MULTILINE
+)
+COLLECT_LOG_TIMEOUT: Final = 120.0
+# `resubmit-hip` success text (recorded while disconnected, #27).
+GP_RESUBMIT_HIP_OK: Final = "Resubmit is successful"
+# `set-log --level` values (man page; the client rejects others with "Unknown debug level.").
+GP_LOG_LEVELS: Final = ("debug", "dump")
+# `set-preferred-gateway` failures; it exits 0 with these. Without --name, while disconnected:
+# "Cannot find gateway name info, please try again..."; with --name: "Invalid response from
+# PanGPA." (#27). Its success text is not recorded yet.
+GP_PREFERRED_GATEWAY_FAILURES: Final = (
+    "Cannot find gateway name info",
+    "Invalid response from PanGPA",
+)
 # `show --status` prints "GlobalProtect status: <state>"; a successful `disconnect` prints the same
 # line with a capital S ("GlobalProtect Status: Disconnected", #18). Recorded states: "Disconnected"
 # (fresh install) and "OnDemand mode." (after a connect and a disconnect, #22).

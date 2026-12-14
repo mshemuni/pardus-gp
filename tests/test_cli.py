@@ -26,7 +26,8 @@ from test_keyring import MemoryStore
 
 CLI_HELP = (
     "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  remove-user\n"
-    "  set-config\n  show\n"
+    "  set-config\n  show\n  collect-log\n  resubmit-hip\n  set-log\n"
+    "  set-preferred-gateway\n  rediscover-network\n"
 )
 CONNECTED = "\nConnecting...\nConnected\n"
 
@@ -997,3 +998,119 @@ class TestTtyTerminal:
 
         monkeypatch.setattr("getpass.getpass", cancel)
         assert TtyTerminal().ask("Password: ", secret=True) is None
+
+
+class TestMoreCommands:
+    """The commands added in #27."""
+
+    def show(self, capsys: pytest.CaptureFixture[str], command: str, key: str, name: str) -> str:
+        client = make_client({key: fixture(name, CLI_BUILD)})
+        code, out, _err = run(capsys, command, client=client)
+        assert code == 0
+        return out
+
+    def test_recorded_text(self, capsys: pytest.CaptureFixture[str]) -> None:
+        cases = [
+            (
+                "details",
+                "show --details",
+                "show--details",
+                "No connection details (not connected).\n",
+            ),
+            (
+                "statistics",
+                "show --statistics",
+                "show--statistics",
+                "No statistics (not connected).\n",
+            ),
+            (
+                "host-state",
+                "show --host-state",
+                "show--host-state",
+                "No host information has been collected.\n",
+            ),
+            ("notifications", "show --notification", "show--notification", "No notifications.\n"),
+            ("welcome-page", "show --welcome-page", "show--welcome-page", "No welcome page.\n"),
+            ("gateways", "show --manual-gateway", "show--manual-gateway", "No manual gateways.\n"),
+            (
+                "dirs",
+                "show --gp-dir",
+                "show--gp-dir",
+                "Working directory: /opt/paloaltonetworks/globalprotect\n"
+                "User directory: /home/pardus/.GlobalProtect\n",
+            ),
+        ]
+        for command, key, name, expected in cases:
+            assert self.show(capsys, command, key, name) == expected, command
+
+    def test_gateways(self, capsys: pytest.CaptureFixture[str]) -> None:
+        out = self.show(capsys, "gateways", "show --manual-gateway", "show--manual-gateway-one")
+        assert out == "  GW_EXAMPLE (ssl-vpn.example.gov.tr)\n"
+
+    def test_host_state_report(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client(
+            {"show --host-state host-info": fixture("show--host-state-report", CLI_BUILD)}
+        )
+        code, out, _err = run(capsys, "host-state", "host-info", client=client)
+        assert code == 0
+        assert out.splitlines()[:3] == [
+            "generate-time: 12/14/2026 14:32:01",
+            "categories",
+            "    host-info",
+        ]
+        code, out, _err = run(capsys, "-m", "host-state", "host-info", client=client)
+        report = json.loads(out)["report"]
+        assert report[0] == {
+            "name": "generate-time",
+            "value": "12/14/2026 14:32:01",
+            "children": [],
+        }
+
+    def test_host_state_bad_category(self, capsys: pytest.CaptureFixture[str]) -> None:
+        assert run(capsys, "host-state", "all")[0] == 2
+
+    def test_collect_log(self, capsys: pytest.CaptureFixture[str]) -> None:
+        out = self.show(capsys, "collect-log", "collect-log", "collect-log")
+        assert out.startswith(
+            "Support archive saved: /home/pardus/.GlobalProtect/GlobalProtectLogs.tgz\n"
+        )
+
+    def test_resubmit_hip(self, capsys: pytest.CaptureFixture[str]) -> None:
+        assert (
+            self.show(capsys, "resubmit-hip", "resubmit-hip", "resubmit-hip")
+            == "HIP report sent.\n"
+        )
+
+    def test_client_log(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client({"set-log --level debug": "\n"})
+        code, out, _err = run(capsys, "-m", "client-log", "debug", client=client)
+        assert code == 0
+        assert json.loads(out)["target"] == "debug"
+        assert run(capsys, "client-log", "info", client=client)[0] == 2
+
+    def test_prefer_gateway(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client(
+            {
+                "set-preferred-gateway --name GW_EXAMPLE": "\n",
+                "set-preferred-gateway --name GW_OTHER": fixture(
+                    "set-preferred-gateway--name", CLI_BUILD
+                ),
+            }
+        )
+        code, out, _err = run(capsys, "prefer-gateway", "GW_EXAMPLE", client=client)
+        assert (code, out) == (0, "Preferred gateway: GW_EXAMPLE\n")
+        code, out, _err = run(capsys, "-m", "prefer-gateway", "GW_OTHER", client=client)
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "command_failed"
+        assert run(capsys, "prefer-gateway", "--", "-x", client=client)[0] == 2
+
+    def test_rediscover_refused(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client({"show --status": fixture("show--status", CLI_BUILD)})
+        code, out, _err = run(capsys, "-m", "rediscover", client=client)
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "not_connected"
+
+    def test_rediscover(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client({"show --status": "GlobalProtect status: Connected\n"})
+        code, out, _err = run(capsys, "rediscover", client=client)
+        assert (code, out) == (0, "Connected again after rediscovering the network.\n")

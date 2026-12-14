@@ -1,0 +1,4 @@
+                                                                       Name                Address            Preferred
+-------------------------------------------------
+GW_EXAMPLE          ssl-vpn.example.gov.tr
+
