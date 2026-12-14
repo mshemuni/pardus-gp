@@ -57,7 +57,16 @@
 **Functional**
 - **Support every `globalprotect` subcommand and option** (see §10 Command reference)
 - MFA during `connect`: answer SMS / authenticator-app challenges (`OTP:`, `Challenge:`, …) asked by the CLI at runtime
-- Status polling / change notification (needed for the GUI)
+- **Status-change detection** (`StatusWatcher`, used by GUI, TUI and notifications):
+  - **Source of truth: `show --status`.** A change = the parsed `ConnectionState` differs from the last one;
+    then `on_change(old, new)` is called.
+  - **Adaptive polling:** every 1–2 s while CONNECTING/DISCONNECTING, every 10 s while CONNECTED/DISCONNECTED;
+    immediately after our own actions (`connect()`, `disconnect()`, …). Intervals are settings.
+  - **Event log as a doorbell only:** `os.stat()` the mtime of
+    `/opt/paloaltonetworks/globalprotect/pan_gp_event.log` every 1 s; if it changed, poll `show --status` now.
+    We **never parse the log's text** (free-text English lines, US dates, undocumented). Missing/rotated log →
+    polling alone still works.
+  - Stdlib only (no inotify dependency); runs in its own thread, stops cleanly.
 - Detect which commands the installed client supports (UI build vs CLI build)
 - **Minimum GlobalProtect client: 6.2.8** (6.2.8-1057 is the tested version). Checked with `show --version`;
   older → `GPUnsupportedVersion`. Also covers SAML via CLI (needs ≥ 6.2.1).
@@ -113,6 +122,7 @@ src/pardus_gp/
     portals.py    # read-only reader for GlobalProtect's saved portals (pangpa.xml)
     settings.py   # our own user settings (language, …)
     keyring.py    # saved passwords via libsecret (optional; imported lazily)
+    watcher.py    # StatusWatcher: adaptive status polling + event-log mtime trigger
     client.py     # GlobalProtect API
     cli.py        # pardus-gp command (also dispatches --tui / --gui)
     tui/          # Textual full-screen terminal app; the core package never imports it
@@ -429,8 +439,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Status-change detection for notifications: poll `show --status` every N seconds, or watch GlobalProtect's
-      log/event files (`pan_gp_event.log`)? (2026-12-14)
 - [ ] Logging: own log file (e.g. `~/.local/state/pardus-gp/pardus-gp.log`), level, rotation? (2026-12-14)
 - [ ] Hosting and CI: where is the repo (GitHub, Pardus GitLab, …)? CI on Python 3.13 + 3.14? (2026-12-14)
 - [ ] Code quality: strict type checking (mypy/pyright)? Minimum test coverage? (2026-12-14)
@@ -474,3 +482,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | No autostart: tray app not started at login, no auto-connect on start | from user |
 | 2026-12-14 | Output: human-readable by default; machine-readable with `-m` / `machine_readable=True` (JSON, stable keys, untranslated) | from user (flag); JSON format proposed by Claude |
 | 2026-12-14 | Sync API only; no asyncio API (frontends use worker threads) | from user |
+| 2026-12-14 | Status detection: `show --status` is the source of truth with adaptive polling; event-log mtime only triggers an immediate poll, log text never parsed | from user (approved Claude's recommendation) |
