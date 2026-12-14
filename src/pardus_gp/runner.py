@@ -65,9 +65,15 @@ class InteractiveRunner(Protocol):
 
 
 def _check_run_arguments(args: object, timeout: object) -> None:
-    """Raise if `args` is not a list/tuple of strings or `timeout` not a positive number."""
+    """Raise if `args` is not a non-empty list/tuple of strings or `timeout` not a positive number.
+
+    An empty `args` would start the CLI's interactive prompt mode (``>>``), which waits for input
+    until the timeout; we never use that mode.
+    """
     if not Checker.is_string_sequence(args):
         raise TypeError(_("Command arguments must be a list of strings"))
+    if not args:
+        raise ValueError(_("Command arguments must not be empty"))
     if not Checker.is_positive_number(timeout):
         raise ValueError(
             _("Timeout must be a positive number, got {timeout!r}").format(timeout=timeout)
@@ -126,7 +132,7 @@ class SubprocessRunner:
 
         Raises:
             TypeError: `args` is not a list/tuple of strings.
-            ValueError: `timeout` is not a positive number.
+            ValueError: `args` is empty or `timeout` is not a positive number.
             GPNotInstalled: the program was not found.
             GPTimeout: the command did not finish in time (the process is killed).
 
@@ -196,7 +202,7 @@ class PtyRunner(SubprocessRunner):
 
         Raises:
             TypeError: `args` is not a list/tuple of strings.
-            ValueError: `timeout` is not a positive number.
+            ValueError: `args` is empty or `timeout` is not a positive number.
             GPNotInstalled: the program was not found.
             GPTimeout: the command did not finish in time.
 

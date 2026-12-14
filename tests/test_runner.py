@@ -73,7 +73,7 @@ class TestSubprocessRunner:
 
     def test_stdin_is_closed(self, tmp_path: Path) -> None:
         program = make_program(tmp_path, 'read line; echo "read=$?"')
-        assert SubprocessRunner(program).run([], timeout=5).stdout == "read=1\n"
+        assert SubprocessRunner(program).run(["show"], timeout=5).stdout == "read=1\n"
 
     def test_arguments_are_not_shell_expanded(self, tmp_path: Path) -> None:
         program = make_program(tmp_path, 'printf "%s|" "$@"')
@@ -92,22 +92,28 @@ class TestSubprocessRunner:
         assert runner.path == program
         program.unlink()
         with pytest.raises(GPNotInstalled):
-            runner.run([], timeout=5)
+            runner.run(["show"], timeout=5)
 
     def test_lookup_is_lazy(self, tmp_path: Path) -> None:
         runner = SubprocessRunner(tmp_path / "missing")
         with pytest.raises(GPNotInstalled):
-            runner.run([], timeout=5)
+            runner.run(["show"], timeout=5)
 
     @pytest.mark.parametrize("args", ["show --version", [1], None])
     def test_bad_arguments(self, tmp_path: Path, args: object) -> None:
         with pytest.raises(TypeError):
             SubprocessRunner(make_program(tmp_path, "true")).run(args, timeout=5)  # type: ignore[arg-type]
 
+    @pytest.mark.parametrize("args", [[], ()])
+    def test_empty_arguments(self, tmp_path: Path, args: list[str]) -> None:
+        # Without a command the CLI starts its interactive ">>" mode and waits (#8).
+        with pytest.raises(ValueError, match="must not be empty"):
+            SubprocessRunner(make_program(tmp_path, "sleep 30")).run(args, timeout=5)
+
     @pytest.mark.parametrize("timeout", [0, -1, "5", float("nan")])
     def test_bad_timeout(self, tmp_path: Path, timeout: object) -> None:
         with pytest.raises(ValueError, match="Timeout"):
-            SubprocessRunner(make_program(tmp_path, "true")).run([], timeout=timeout)  # type: ignore[arg-type]
+            SubprocessRunner(make_program(tmp_path, "true")).run(["show"], timeout=timeout)  # type: ignore[arg-type]
 
     def test_logs_commands(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
         program = make_program(tmp_path, "true")

@@ -27,3 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exceptions: `GPAuthError`, `GPChallengeRequired`, `GPChallengeCancelled`.
 - `GlobalProtect.known_portals()` and `KnownPortal`: portals GlobalProtect remembers, read-only from
   `~/.GlobalProtect/pangpa.xml`, last-used first.
+
+### Fixed
+
+- Runners refuse an empty argument list (`ValueError`): a bare `globalprotect` starts the CLI's interactive
+  `>>` mode and waited until the timeout (#8).

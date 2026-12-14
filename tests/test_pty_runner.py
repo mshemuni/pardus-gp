@@ -79,7 +79,7 @@ def test_non_prompt_pause_is_not_answered(tmp_path: Path) -> None:
 def test_utf8_split_across_reads(tmp_path: Path) -> None:
     body = r"printf '\304'; sleep 0.3; printf '\261 Şifre ok\n'"  # "ı" split in two writes
     result = runner_for(tmp_path, body).run_interactive(
-        [], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=10
+        ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=10
     )
     assert result.stdout == "ı Şifre ok\n"
 
@@ -105,7 +105,7 @@ def test_time_answering_is_not_counted(tmp_path: Path) -> None:
         return "x"
 
     result = runner_for(tmp_path, 'printf "OTP: "; read -r c; echo "ok $c"').run_interactive(
-        [], respond=slow, patterns=CONNECT_PROMPTS, timeout=0.9
+        ["connect"], respond=slow, patterns=CONNECT_PROMPTS, timeout=0.9
     )
     assert result.stdout.endswith("ok x\n")
 
@@ -116,13 +116,13 @@ def test_respond_error_stops_the_command(tmp_path: Path) -> None:
 
     with pytest.raises(RuntimeError, match="no"):
         runner_for(tmp_path, 'printf "Password: "; read -r p').run_interactive(
-            [], respond=refuse, patterns=CONNECT_PROMPTS, timeout=10
+            ["connect"], respond=refuse, patterns=CONNECT_PROMPTS, timeout=10
         )
 
 
 def test_exits_while_prompt_pending(tmp_path: Path) -> None:
     result = runner_for(tmp_path, 'printf "Password: "').run_interactive(
-        [], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=10
+        ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=10
     )
     assert result.stdout == "Password: "
 
@@ -131,14 +131,14 @@ def test_children_keep_terminal_open(tmp_path: Path) -> None:
     # The CLI exits but a child keeps the terminal open: still a timeout, not a hang.
     with pytest.raises(GPTimeout):
         runner_for(tmp_path, "sleep 30 & echo started").run_interactive(
-            [], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=0.5
+            ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=0.5
         )
 
 
 def test_not_installed(tmp_path: Path) -> None:
     with pytest.raises(GPNotInstalled):
         PtyRunner(tmp_path / "missing").run_interactive(
-            [], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=1
+            ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=1
         )
 
 
@@ -147,7 +147,7 @@ def test_program_removed_after_lookup(tmp_path: Path) -> None:
     program = runner.path
     program.unlink()
     with pytest.raises(GPNotInstalled):
-        runner.run_interactive([], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=1)
+        runner.run_interactive(["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=1)
 
 
 @pytest.mark.parametrize(("args", "timeout"), [("connect", 1), (["connect"], 0)])
@@ -161,10 +161,18 @@ def test_bad_arguments(tmp_path: Path, args: object, timeout: float) -> None:
         )
 
 
+def test_empty_arguments(tmp_path: Path) -> None:
+    # Without a command the CLI starts its interactive ">>" mode and waits (#8).
+    with pytest.raises(ValueError, match="must not be empty"):
+        runner_for(tmp_path, "sleep 30").run_interactive(
+            [], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=5
+        )
+
+
 def test_output_closed_but_process_running(tmp_path: Path) -> None:
     # The CLI closes its terminal but keeps running: a timeout, not a hang.
     body = "exec 0<&- 1>&- 2>&-; exec sleep 30"
     with pytest.raises(GPTimeout):
         runner_for(tmp_path, body).run_interactive(
-            [], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=0.5
+            ["connect"], respond=no_prompt, patterns=CONNECT_PROMPTS, timeout=0.5
         )

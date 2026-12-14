@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 09:36+0300\n"
+"POT-Creation-Date: 2026-12-14 11:33+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -103,7 +103,8 @@ msgstr "GlobalProtect girişi başarısız oldu"
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "GlobalProtect asks '{prompt}' but there is no handler to answer it"
-msgstr "GlobalProtect '{prompt}' soruyor ancak bunu yanıtlayacak bir işleyici yok"
+msgstr ""
+"GlobalProtect '{prompt}' soruyor ancak bunu yanıtlayacak bir işleyici yok"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -113,6 +114,10 @@ msgstr "'{prompt}' adımında iptal edildi"
 #: src/pardus_gp/runner.py
 msgid "Command arguments must be a list of strings"
 msgstr "Komut argümanları metinlerden oluşan bir liste olmalı"
+
+#: src/pardus_gp/runner.py
+msgid "Command arguments must not be empty"
+msgstr "Komut argümanları boş olamaz"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"
