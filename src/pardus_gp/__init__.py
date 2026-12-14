@@ -51,6 +51,7 @@ from pardus_gp.models import (
 from pardus_gp.output import format_result
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 from pardus_gp.settings import Settings, load_settings, save_settings, settings_path
+from pardus_gp.watcher import StatusWatcher
 
 __version__ = "0.1.0.dev0"
 
@@ -96,6 +97,7 @@ __all__ = [
     "SslOnlySetting",
     "Statistics",
     "Status",
+    "StatusWatcher",
     "SubprocessRunner",
     "UsernameAuth",
     "Version",

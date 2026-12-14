@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:24+0300\n"
+"POT-Creation-Date: 2026-12-14 16:21+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -343,7 +343,10 @@ msgid ""
 "Support archive saved: {path}\n"
 "It contains logs and details of this computer; share it only with your help "
 "desk."
-msgstr "Destek arşivi kaydedildi: {path}\nBu arşiv günlükleri ve bu bilgisayarın ayrıntılarını içerir; yalnızca yardım masanızla paylaşın."
+msgstr ""
+"Destek arşivi kaydedildi: {path}\n"
+"Bu arşiv günlükleri ve bu bilgisayarın ayrıntılarını içerir; yalnızca yardım "
+"masanızla paylaşın."
 
 #: src/pardus_gp/cli.py
 #, python-brace-format
@@ -407,11 +410,14 @@ msgstr "{option} için geçerli bir değer değil: {value!r}"
 
 #: src/pardus_gp/client.py
 msgid "Not a host-state category: {value!r} (expected one of {choices})"
-msgstr "Geçerli bir host-state kategorisi değil: {value!r} (seçenekler: {choices})"
+msgstr ""
+"Geçerli bir host-state kategorisi değil: {value!r} (seçenekler: {choices})"
 
 #: src/pardus_gp/client.py
 msgid "Not a GlobalProtect log level: {value!r} (expected one of {choices})"
-msgstr "Geçerli bir GlobalProtect günlük düzeyi değil: {value!r} (seçenekler: {choices})"
+msgstr ""
+"Geçerli bir GlobalProtect günlük düzeyi değil: {value!r} (seçenekler: "
+"{choices})"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -617,7 +623,9 @@ msgstr "Elle seçilebilen ağ geçidi yok."
 msgid ""
 "Working directory: {working}\n"
 "User directory: {user}"
-msgstr "Çalışma dizini: {working}\nKullanıcı dizini: {user}"
+msgstr ""
+"Çalışma dizini: {working}\n"
+"Kullanıcı dizini: {user}"
 
 #: src/pardus_gp/output.py
 msgid "No known portals."
@@ -725,3 +733,11 @@ msgstr "Metin bekleniyordu, {type} verildi"
 #: src/pardus_gp/utils.py
 msgid "Unsupported language: {value!r} (supported: {supported})"
 msgstr "Desteklenmeyen dil: {value!r} (desteklenenler: {supported})"
+
+#: src/pardus_gp/watcher.py
+msgid "Interval must be a positive number, got {value!r}"
+msgstr "Aralık pozitif bir sayı olmalı, {value!r} verildi"
+
+#: src/pardus_gp/watcher.py
+msgid "The status watcher is already running"
+msgstr "Durum izleyici zaten çalışıyor"

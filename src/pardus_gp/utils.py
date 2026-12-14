@@ -131,6 +131,16 @@ GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
 # `remove-user` after its (y/n) question was answered y (#21).
 GP_REMOVE_USER_OK: Final = "Saved user credentials removed successfully"
 
+# ---------------------------------------------------------------- status watcher (#36)
+
+# The client's event log. Only its mtime/size/inode are read, never its text (todo.md §3).
+GP_EVENT_LOG: Final = Path("/opt/paloaltonetworks/globalprotect/pan_gp_event.log")
+# Seconds between `show --status` polls while the state is changing, and while it is settled.
+WATCH_FAST_INTERVAL: Final = 1.5
+WATCH_SLOW_INTERVAL: Final = 10.0
+# Seconds between looks at the event log.
+WATCH_DOORBELL_INTERVAL: Final = 1.0
+
 # ---------------------------------------------------------------- other commands (#27)
 
 # One "Label: value" line of `show --details`, `--statistics` and `--gp-dir`.

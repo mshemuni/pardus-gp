@@ -96,6 +96,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `welcome-page`, `gateways`, `prefer-gateway NAME`, `rediscover`, `resubmit-hip`, `collect-log`,
   `client-log debug|dump`, `dirs`. Outputs while connected are not recorded yet (#34); `report-issue` is
   left out (#32).
+- `StatusWatcher`: polls `show --status` in a thread and calls `on_change(old, new)` when the connection
+  state changes (first call with `old=None`); every 1.5 s while connecting/disconnecting, 10 s otherwise,
+  at once after `poll_now()` or when the client's event log changes (its text is never read). Poll
+  errors go to `on_error` and the watcher keeps going (#36).
 
 ### Changed
 
