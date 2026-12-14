@@ -1,0 +1,11 @@
+Retrieving configuration...
+vpn.example.com - Enter login credentials
+Username(pardus):ali
+Password:
+Discovering network...
+gw.example.com - Authentication Failed. Enter login credentials
+Username(ali):
+Password:
+OTP Kodunu Giriniz:
+Connecting...
+Connected

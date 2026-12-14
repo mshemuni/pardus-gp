@@ -14,6 +14,12 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
   `… no`, recorded over ssh on the same VM, where the portal locks SSL-only (`show --ssl-only` →
   `no(Not allowed to change)`). The bare form gets the usage text; `yes`/`no` are parsed and fail with
   `Set ssl-only is failed, error is  Not allowed from portal.` (#12).
+- `connect-login-terminal.txt`, `connect-login-remembered-terminal.txt`: a real login to a
+  portal with MFA, first and later connects (#11). **Not raw bytes**: copied from a terminal, so
+  spinner clears are lost and typed input shows (the username after `Username(pardus):`; passwords
+  and the OTP were not echoed). Portal, gateway and user names are replaced. The first connect asks
+  for username and password twice, portal then gateway (#19); the OTP prompt is in the portal's
+  language (Turkish).
 - `man.txt`: `man globalprotect` (MANWIDTH=100, `col -b`).
 - `help.txt` contains ANSI underline codes (`ESC[4m`), even without a terminal.
 

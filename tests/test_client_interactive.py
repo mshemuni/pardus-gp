@@ -5,7 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture, ui_build_runner
+from fakes import (
+    CLI_BUILD,
+    FakeRunner,
+    ScriptedInteractiveRunner,
+    conversation,
+    fixture,
+    ui_build_runner,
+)
 from pardus_gp.auth import CertificateAuth, SAMLAuth, UsernameAuth
 from pardus_gp.challenge import CONNECT_PROMPTS, Challenge, ChallengeKind
 from pardus_gp.client import GlobalProtect
@@ -192,6 +199,63 @@ class TestConnect:
         # The client's result decides, not the answer text.
         client = cli_client(["Continue (y/n)? "], final="\nConnected\n")
         result = client.connect("vpn.example.com", on_challenge=Handler("n"))
+        assert result.stdout.endswith("Connected\n")
+
+    def test_real_login_remembered(self) -> None:
+        # Recorded (terminal copy, #11): credentials remembered, only the OTP is asked, in Turkish.
+        steps, final = conversation(
+            fixture("connect-login-remembered-terminal", CLI_BUILD), "OTP Kodunu Giriniz:"
+        )
+        client = cli_client(steps, final=final)
+        handler = Handler("123456")
+        result = client.connect("vpn.example.com", on_challenge=handler)
+        assert [c.kind for c in handler.challenges] == [ChallengeKind.OTP]
+        assert handler.challenges[0].prompt == "OTP Kodunu Giriniz:"
+        assert handler.challenges[0].message == (
+            "Retrieving configuration...\nDiscovering network..."
+        )
+        assert result.stdout.endswith("Connected\n")
+
+    def test_real_login_prompts(self) -> None:
+        # Recorded (terminal copy, #11): the username prompt shows the previous user.
+        steps, _ = conversation(
+            fixture("connect-login-terminal", CLI_BUILD),
+            "Username(pardus):",
+            "Password:",
+            "Username(ali):",
+            "Password:",
+            "OTP Kodunu Giriniz:",
+        )
+        prompts = [CONNECT_PROMPTS.detect(step) for step in steps]
+        assert [(p.kind.name, p.text) for p in prompts if p is not None] == [
+            ("USERNAME", "Username(pardus):"),
+            ("PASSWORD", "Password:"),
+            ("USERNAME", "Username(ali):"),
+            ("PASSWORD", "Password:"),
+            ("CHALLENGE", "OTP Kodunu Giriniz:"),
+        ]
+        assert prompts[2] is not None
+        assert prompts[2].message.endswith(
+            "gw.example.com - Authentication Failed. Enter login credentials"
+        )
+
+    @pytest.mark.xfail(raises=GPAuthError, strict=True, reason="#19: gateway asks again")
+    def test_real_login_first_connect(self) -> None:
+        # Recorded (terminal copy, #11): the gateway asks for the credentials again, then the OTP.
+        steps, final = conversation(
+            fixture("connect-login-terminal", CLI_BUILD),
+            "Username(pardus):",
+            "Password:",
+            "Username(ali):",
+            "Password:",
+            "OTP Kodunu Giriniz:",
+        )
+        client = cli_client(steps, final=final)
+        handler = Handler("123456")
+        result = client.connect(
+            "vpn.example.com", auth=UsernameAuth("ali", "s3cret"), on_challenge=handler
+        )
+        assert scripted(client).answers == ["ali", "s3cret", "ali", "s3cret", "123456"]
         assert result.stdout.endswith("Connected\n")
 
     def test_rejected_by_client(self) -> None:

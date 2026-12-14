@@ -18,6 +18,23 @@ def fixture(name: str, build: Path = UI_BUILD) -> str:
     return (build / f"{name}.txt").read_bytes().decode("utf-8")  # keep "\r" as recorded
 
 
+def conversation(transcript: str, *prompts: str) -> tuple[list[str], str]:
+    """Split a terminal copy into `ScriptedInteractiveRunner` steps and its final output.
+
+    Each step ends with the next of `prompts`; what was typed after a prompt on its line is
+    dropped, since `PtyRunner` turns echo off.
+    """
+    steps: list[str] = []
+    rest = transcript
+    for prompt in prompts:
+        before, found, rest = rest.partition(prompt)
+        if not found:
+            raise AssertionError(f"prompt not in transcript: {prompt!r}")
+        steps.append(before + prompt)
+        rest = rest[rest.find("\n") :] if "\n" in rest else ""
+    return steps, rest
+
+
 class FakeRunner:
     """Replays outputs by command; unknown commands get `default` (the client's rejection)."""
 
