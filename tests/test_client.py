@@ -3,7 +3,7 @@
 
 import pytest
 
-from fakes import CLI_BUILD, FakeRunner, fixture, ui_build_runner
+from fakes import CLI_BUILD, FakeRunner, cli_build_runner, fixture, ui_build_runner
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
     GPCommandFailed,
@@ -124,6 +124,7 @@ class TestCommands:
             ("show", [], True),
             ("launch-ui", ["--recover"], True),
             ("collect-log", [], True),
+            ("collect-log", ["--bogus"], False),
             ("connect", ["--portal"], False),
             ("disconnect", [], False),
         ],
@@ -137,14 +138,61 @@ class TestCommands:
         assert client.supports("show", ["--status"]) is True
         assert client.supports("show", ["--details"]) is False
 
-    def test_recorded_cli_build(self) -> None:
-        # Real help lists "show  -- show information" and no options (#1, #6).
-        help_text = clean_output(fixture("help", CLI_BUILD))
-        client = GlobalProtect(FakeRunner({"help": help_text}))
+    @pytest.mark.parametrize(
+        ("command", "options", "expected"),
+        [
+            ("show", ["--status"], True),
+            ("show", ["--status", "--details"], True),
+            ("show", ["--bogus"], False),
+            ("connect", ["--portal", "--username"], True),
+            ("connect", ["-p", "-u"], True),
+            ("connect", ["--ssl-only"], False),
+            ("disconnect", ["--reason", "--passcode", "--ticket"], True),
+            ("set-config", ["--ssl-only"], True),
+            ("set-log", ["--level"], True),
+            ("set-preferred-gateway", ["--name"], True),
+            ("report-issue", ["--diag"], True),
+            ("collect-log", [], True),
+            ("collect-log", ["--diag"], False),
+            ("bogus", [], False),
+        ],
+    )
+    def test_recorded_cli_build(self, command: str, options: list[str], expected: bool) -> None:
+        # Real help lists "show  -- show information" and no options (#1); options come from the
+        # man page table instead (#6).
+        client = GlobalProtect(cli_build_runner())
         assert client.is_cli_build() is True
-        assert client.supports("show", ["--status"]) is True
-        assert client.supports("connect", ["--portal"]) is True
-        assert client.supports("bogus") is False
+        assert client.supports(command, options) is expected
+
+    def test_known_options(self) -> None:
+        client = GlobalProtect(cli_build_runner())
+        assert client.known_options("import-certificate") == ("--location",)
+        assert client.known_options("resubmit-hip") == ()
+        assert client.known_options("bogus") is None
+
+    def test_known_options_newer_release(self) -> None:
+        # A newer client uses the newest table that is not newer than itself.
+        runner = cli_build_runner()
+        runner.outputs["show --version"] = "GlobalProtect: 6.3.1-200\n"
+        assert GlobalProtect(runner).known_options("launch-ui") == ("--recover",)
+
+    @pytest.mark.parametrize(
+        "version",
+        [
+            "GlobalProtect: 6.2.7-900\n",  # older than every table
+            "no version here\n",  # unreadable
+        ],
+    )
+    def test_known_options_unknown(self, version: str) -> None:
+        runner = cli_build_runner()
+        runner.outputs["show --version"] = version
+        client = GlobalProtect(runner)
+        assert client.known_options("show") is None
+        assert client.supports("show", ["--anything"]) is True
+
+    def test_no_options_needs_no_version(self) -> None:
+        runner = FakeRunner({"help": clean_output(fixture("help", CLI_BUILD))})
+        assert GlobalProtect(runner).supports("connect") is True
 
     def test_cached(self) -> None:
         runner = FakeRunner({"help": fixture("help")})

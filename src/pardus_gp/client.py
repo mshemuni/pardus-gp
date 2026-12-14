@@ -38,6 +38,7 @@ from pardus_gp.errors import (
     GPChallengeRequired,
     GPCommandFailed,
     GPCommandUnavailable,
+    GPError,
     GPParseError,
     GPUnsupportedVersion,
 )
@@ -51,6 +52,7 @@ from pardus_gp.utils import (
     CONNECT_TIMEOUT,
     DEFAULT_TIMEOUT,
     GP_IMPORT_CERTIFICATE_OK,
+    GP_KNOWN_OPTIONS,
     MIN_GP_VERSION,
     Checker,
 )
@@ -173,17 +175,37 @@ class GlobalProtect:
     def supports(self, command: str, options: Sequence[str] = ()) -> bool:
         """Return True if the client accepts `command` with `options`.
 
-        A listed command without options of its own (``collect-log``) accepts any options. A
-        listed command with options (``show --version``) accepts only those.
+        A listed command with options (``show --version``) accepts only those. For a listed
+        command without options of its own, the options come from `known_options` (the CLI-only
+        build's ``help`` lists none, #6); if those are unknown too, it accepts any options.
 
         Example: on the UI build ``supports("show", ["--version"])`` is True and
         ``supports("show", ["--status"])`` is False.
         """
         wanted = set(options)
-        return any(
-            spec.name == command and (not spec.options or wanted <= set(spec.options))
-            for spec in self.commands()
-        )
+        for spec in self.commands():
+            if spec.name != command:
+                continue
+            allowed = spec.options or (self.known_options(command) if wanted else None)
+            if allowed is None or wanted <= set(allowed):
+                return True
+        return False
+
+    def known_options(self, command: str) -> tuple[str, ...] | None:
+        """Return the options `command` accepts on the installed client, from the man page.
+
+        The table (`GP_KNOWN_OPTIONS`, todo.md §10) is per client release; the newest release
+        not newer than the installed one is used. Returns None if the options are not known
+        (unknown command, older client, or the version cannot be read).
+        """
+        try:
+            release = self.version().release
+        except GPError:
+            return None
+        releases = [since for since in GP_KNOWN_OPTIONS if since <= release]
+        if not releases:
+            return None
+        return GP_KNOWN_OPTIONS[max(releases)].get(command)
 
     def is_cli_build(self) -> bool:
         """Return True if this is the CLI-only build (it accepts ``connect``)."""

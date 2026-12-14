@@ -13,6 +13,7 @@ Conventions (todo.md §5):
 
 import math
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Final, TypeIs
 
@@ -40,6 +41,41 @@ GP_VERSION_PATTERN: Final = re.compile(
 GP_UNAVAILABLE_MARKERS: Final = ("Cannot parse your input.", "Cannot parse command line.")
 # One command per line in the help list, e.g. " launch-ui [--recover]".
 GP_COMMAND_LINE_PATTERN: Final = re.compile(r"^\s*[a-z][a-z-]*(?:\s|$)")
+# Options each command accepts, per client release (major, minor, patch), from `man globalprotect`
+# (todo.md §10). The CLI-only build's `help` lists no options, and `<command> --help` does not exist
+# (#6). Used when `help` gives a command no options. A command missing here accepts any options; an
+# empty tuple means none. A client uses the newest release here that is not newer than itself.
+GP_KNOWN_OPTIONS: Final[Mapping[tuple[int, int, int], Mapping[str, tuple[str, ...]]]] = {
+    (6, 2, 8): {
+        "collect-log": (),
+        "connect": ("-p", "--portal", "-g", "--gateway", "-u", "--username"),
+        "disconnect": ("--reason", "--passcode", "--ticket"),
+        "import-certificate": ("--location",),
+        "launch-ui": ("--recover",),
+        "quit": (),
+        "rediscover-network": (),
+        "remove-user": (),
+        "report-issue": ("--diag",),
+        "resubmit-hip": (),
+        "set-config": ("--ssl-only",),
+        "set-log": ("-l", "--level"),
+        "set-preferred-gateway": ("--name",),
+        "show": (
+            "--details",
+            "--error",
+            "--gp-dir",
+            "--help",
+            "--host-state",
+            "--manual-gateway",
+            "--notification",
+            "--ssl-only",
+            "--statistics",
+            "--status",
+            "--welcome-page",
+            "--version",
+        ),
+    },
+}
 # Per-user GlobalProtect agent settings: remembered portals and usernames (todo.md §11).
 # Read-only for us. Not valid XML: element names like <Settings\vpn.example.com> contain "\".
 GP_USER_DIR_NAME: Final = ".GlobalProtect"

@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GlobalProtect.known_portals()` and `KnownPortal`: portals GlobalProtect remembers, read-only from
   `~/.GlobalProtect/pangpa.xml`, last-used first.
 
+- `GlobalProtect.known_options()` and `utils.GP_KNOWN_OPTIONS`: the options each command accepts, per client
+  release, from `man globalprotect` (6.2.8) (#6).
+
 ### Fixed
 
 - Runners refuse an empty argument list (`ValueError`): a bare `globalprotect` starts the CLI's interactive
@@ -44,3 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `GPCommandUnavailable` (with an empty `supported` list) instead of returning as a success (#2).
 - `GlobalProtect.connect()` no longer takes `ssl_only`: it passed `--ssl-only`, which `connect` does not
   have. SSL-only is a separate setting (`set-config --ssl-only`, see #12) (#3).
+- `GlobalProtect.supports(command, options)` checks options on the CLI-only build too: its `help` lists none,
+  so any option was accepted (`supports("show", ["--bogus"])` was True). Options now come from the known-options
+  table (#6).

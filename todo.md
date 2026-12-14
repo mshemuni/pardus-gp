@@ -59,7 +59,7 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   UI build (confirmed). Starts `gpd` (PanGPS, root) and `gpa` (PanGPA, user).
 - `globalprotect` with no command enters an **interactive prompt mode** and waits: never run it bare.
 - `help` lists 14 commands as `  name  -- description`, with ANSI underline codes even without a terminal; it
-  lists **no options**. Options come from `man globalprotect` (§10).
+  lists **no options**. Options come from `man globalprotect`, kept as a per-release table (§10, #6).
 - **Exit code is always 0**, also on errors. Errors are text: `Error: …`, `Cannot parse command line.` (unknown
   command, differs from the UI build), `Wrong usage, …`, `Usage: …`, or **empty output** (`show --bogus`).
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
@@ -356,6 +356,27 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | `quit` | — | leave prompt mode | used internally |
 
 - Unknown/unverified options: ⚠`--gp-dir` (custom install path, 6.2.6+), ⚠`--help`.
+- **Known options per client release (#6).** The CLI-only build's `help` lists no options and
+  `<command> --help` does not exist, so `supports(cmd, options)` uses a table taken from `man globalprotect`
+  (`utils.GP_KNOWN_OPTIONS`, exposed as `GlobalProtect.known_options(cmd)`) for commands `help` lists
+  without options. The man page is not parsed at runtime (formatting varies, `man` may be missing). A client
+  uses the newest table not newer than itself; no table, an unknown command or an unreadable version →
+  any options accepted. Table for **6.2.8** (man page, February 2025):
+
+  | Command | Options |
+  |---------|---------|
+  | `collect-log`, `quit`, `rediscover-network`, `remove-user`, `resubmit-hip` | none |
+  | `connect` | `-p`/`--portal`, `-g`/`--gateway`, `-u`/`--username` |
+  | `disconnect` | `--reason`, `--passcode`, `--ticket` |
+  | `import-certificate` | `--location` |
+  | `launch-ui` | `--recover` |
+  | `report-issue` | `--diag` |
+  | `set-config` | `--ssl-only` |
+  | `set-log` | `-l`/`--level` (value `debug` or `dump`) |
+  | `set-preferred-gateway` | `--name` |
+  | `show` | `--details`, `--error`, `--gp-dir`, `--help`, `--host-state`, `--manual-gateway`, `--notification`, `--ssl-only`, `--statistics`, `--status`, `--welcome-page`, `--version` |
+
+  A new client version gets its own table only after its man page is checked.
 - **Two CLI modes:** one-shot (`globalprotect show --status`) and prompt mode (`globalprotect` → `>>` → commands → `quit`).
   The runner uses one-shot first; prompt mode (one long-lived session, more detailed output) is a later option.
 - **Known prompts:** `username:`, `Password:`, `Please input passcode:`, `Do you want to continue(y/n)?`
@@ -608,3 +629,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Replaces the official UI instead of running alongside it: the UI build's CLI cannot connect and both builds are the same `globalprotect` package. Users install the CLI-only package (`./gp_install.sh --cli-only`); on a UI build frontends show a clear "install the CLI-only package" error. Replaces the 2026-12-14 "runs alongside" decision | from user |
 | 2026-12-14 | Dev/test target for M2+ is a Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE, snapshot) with the CLI-only build installed; the dev machine keeps the UI build. Findings and library gaps recorded in §2a; fixtures in `tests/fixtures/cli-6.2.8-1057/` | from user |
 | 2026-12-14 | Bugs and enhancements are never fixed directly: every finding becomes a GitHub issue (created with `gh` as mshemuni on mshemuni/pardus-gp, existing labels); work happens per issue. VM findings filed as #1–#15 | from user |
+| 2026-12-14 | `supports(cmd, options)` takes options from a per-release table copied from `man globalprotect` (§10) when `help` lists none; the man page is never parsed at runtime | #6 |

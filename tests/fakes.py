@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pardus_gp.challenge import Prompt, PromptPatterns, Responder
 from pardus_gp.models import CommandResult
+from pardus_gp.parser import clean_output
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 UI_BUILD = FIXTURES / "ui-6.2.8-1057"
@@ -48,6 +49,20 @@ def ui_build_runner() -> FakeRunner:
     return FakeRunner(
         {"show --version": fixture("show--version"), "show": fixture("show")},
         default=fixture("help"),
+    )
+
+
+def cli_build_runner() -> FakeRunner:
+    """Return a runner that behaves like the CLI-only build 6.2.8-1057 (recorded on the VM).
+
+    Outputs are cleaned as the real runners clean them (`clean_output`).
+    """
+    return FakeRunner(
+        {
+            "help": clean_output(fixture("help", CLI_BUILD)),
+            "show --version": clean_output(fixture("show--version", CLI_BUILD)),
+        },
+        default=clean_output(fixture("bogus", CLI_BUILD)),
     )
 
 
