@@ -139,3 +139,33 @@ class SAMLAuth(Authentication):
         """
         _check_text(username, "username", required=False)
         self.username = username
+
+
+class PasscodeAnswer(Authentication):
+    """Answers the passcode prompt of ``disconnect`` (an administrator's disable passcode, #13).
+
+    Not a login method: `GlobalProtect.disconnect` builds one from its ``passcode`` argument.
+    """
+
+    def __init__(self, passcode: str) -> None:
+        """Answer passcode prompts with `passcode`.
+
+        Raises:
+            TypeError: `passcode` is not a string.
+            ValueError: `passcode` is empty or not on one line.
+
+        """
+        _check_text(passcode, "passcode", required=True)
+        if "\n" in passcode or "\r" in passcode:
+            raise ValueError(_("An answer must be a single line"))
+        self._passcode = passcode
+
+    def respond(self, prompt: Prompt) -> str | None:
+        """Answer the passcode prompt only."""
+        if prompt.kind is PromptKind.PASSPHRASE:
+            return self._passcode
+        return None
+
+    def __repr__(self) -> str:
+        """Mask the passcode."""
+        return f"PasscodeAnswer(passcode={SECRET_MASK!r})"

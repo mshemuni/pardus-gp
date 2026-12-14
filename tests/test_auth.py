@@ -6,7 +6,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from pardus_gp.auth import Authentication, CertificateAuth, SAMLAuth, UsernameAuth
+from pardus_gp.auth import (
+    Authentication,
+    CertificateAuth,
+    PasscodeAnswer,
+    SAMLAuth,
+    UsernameAuth,
+)
 from pardus_gp.challenge import Prompt, PromptKind
 
 
@@ -98,3 +104,15 @@ def test_base_class_is_usable_for_subclasses() -> None:
     auth = TokenAuth()
     assert auth.respond(ask(PromptKind.CHALLENGE)) == "tok"
     assert auth.respond(ask(PromptKind.USERNAME)) is None
+
+
+class TestPasscodeAnswer:
+    def test_answers_only_the_passcode(self) -> None:
+        answer = PasscodeAnswer("s3cret")
+        assert answer.respond(ask(PromptKind.PASSPHRASE)) == "s3cret"
+        assert answer.respond(ask(PromptKind.USERNAME)) is None
+        assert answer.respond(ask(PromptKind.CHALLENGE)) is None
+        assert answer.connect_args() == []
+
+    def test_repr_masks_the_passcode(self) -> None:
+        assert "s3cret" not in repr(PasscodeAnswer("s3cret"))

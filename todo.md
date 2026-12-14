@@ -77,6 +77,8 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   a toggle). `show --ssl-only` → `no(Not allowed to change)`.
 - `disconnect` takes `--reason`, `--passcode`, `--ticket`; without a configuration it prints
   `Configuration was not downloaded, cannot be disconnected.` (exit 0) → `GPNotConnected` (#17).
+  `disconnect()` (#13): `--reason`/`--ticket` on the command line; the passcode only answers a passcode
+  prompt (never argv). Whether the CLI asks for it when `--passcode` is left out is not recorded yet (#18).
 - `PtyRunner` works against it: prompt found, answered, no processes left behind. The test suite passes on
   the VM's Python 3.13.5.
 - **Findings are filed as GitHub issues #1–#15** (mshemuni/pardus-gp); bugs and enhancements are fixed only
@@ -339,8 +341,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | CLI | Options | What it does | API method |
 |-----|---------|--------------|------------|
 | `connect` | `--portal`, `--gateway`, `--username` | connect to a portal or a manual gateway; prompts for credentials/MFA | `connect(portal=None, *, gateway=None, auth=None, on_challenge=None)` |
-| `disconnect` | — | disconnect the tunnel | `disconnect()` |
-| `disable` | ⚠`--reason`, ⚠`--passcode`, ⚠`--ticket` | disable GlobalProtect (if the portal allows it) | `disable(reason=None, passcode=None, ticket=None)` |
+| `disconnect` | `--reason`, `--passcode`, `--ticket` | disconnect the tunnel and disable the app; an administrator may require a reason, passcode or ticket. The passcode is answered at a prompt, never put in argv (#13; prompt text unverified, #18) | `disconnect(*, reason=None, passcode=None, ticket=None, on_challenge=None)` |
 | `show --status` | | connection state | `status() -> Status` |
 | `show --details` | | assigned IP, gateway IP, protocol, uptime | `details() -> ConnectionDetails` |
 | `show --version` | | client version | `version() -> Version` |
@@ -637,3 +638,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `supports(cmd, options)` takes options from a per-release table copied from `man globalprotect` (§10) when `help` lists none; the man page is never parsed at runtime | #6 |
 | 2026-12-14 | Errors are detected from the output, since the CLI-only build always exits 0: `Error: …` → `GPCommandFailed(reason=…)`; usage messages → new `GPUsageError(GPCommandFailed)`; empty output of a `show` option → `GPCommandFailed`; `help` and `show --error` output is data | #7 |
 | 2026-12-14 | `disconnect` with nothing connected (`Configuration was not downloaded, …`) raises new `GPNotConnected(GPCommandFailed)`, code `not_connected`, client text as `reason`; not a success, but catchable on its own | #17 (user chose the subclass) |
+| 2026-12-14 | `disconnect(*, reason, passcode, ticket, on_challenge)`: reason/ticket as options (one line, not starting with `-`); the passcode is a secret and only answers a passcode prompt, never argv, even though the man page shows `--passcode`; with nothing connected it still raises `GPNotConnected` (#17), not "already disconnected" as #13 proposed | #13 (user chose prompt-only and to keep #17) |

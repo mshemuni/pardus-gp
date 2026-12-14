@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:05+0300\n"
+"POT-Creation-Date: 2026-12-14 13:14+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/pardus_gp/auth.py
+#: src/pardus_gp/auth.py src/pardus_gp/client.py
 #, python-brace-format
 msgid "{name} must be a string"
 msgstr ""
@@ -25,6 +25,10 @@ msgstr ""
 #: src/pardus_gp/auth.py
 #, python-brace-format
 msgid "{name} must not be empty"
+msgstr ""
+
+#: src/pardus_gp/auth.py src/pardus_gp/client.py
+msgid "An answer must be a single line"
 msgstr ""
 
 #: src/pardus_gp/challenge.py
@@ -48,10 +52,6 @@ msgid "The answer to a question must be a string"
 msgstr ""
 
 #: src/pardus_gp/client.py
-msgid "An answer must be a single line"
-msgstr ""
-
-#: src/pardus_gp/client.py
 #, python-brace-format
 msgid "Certificate file not found: {path}"
 msgstr ""
@@ -62,6 +62,10 @@ msgstr ""
 
 #: src/pardus_gp/client.py
 msgid "Not a valid host name: {host!r}"
+msgstr ""
+
+#: src/pardus_gp/client.py
+msgid "Not a valid value for {option}: {value!r}"
 msgstr ""
 
 #: src/pardus_gp/errors.py

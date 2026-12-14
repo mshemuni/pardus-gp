@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:05+0300\n"
+"POT-Creation-Date: 2026-12-14 13:14+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/pardus_gp/auth.py
+#: src/pardus_gp/auth.py src/pardus_gp/client.py
 #, python-brace-format
 msgid "{name} must be a string"
 msgstr "{name} bir metin olmalı"
@@ -24,6 +24,10 @@ msgstr "{name} bir metin olmalı"
 #, python-brace-format
 msgid "{name} must not be empty"
 msgstr "{name} boş olamaz"
+
+#: src/pardus_gp/auth.py src/pardus_gp/client.py
+msgid "An answer must be a single line"
+msgstr "Yanıt tek satır olmalı"
 
 #: src/pardus_gp/challenge.py
 msgid "Unknown prompt kind: {kind!r}"
@@ -46,10 +50,6 @@ msgid "The answer to a question must be a string"
 msgstr "Bir sorunun yanıtı metin olmalı"
 
 #: src/pardus_gp/client.py
-msgid "An answer must be a single line"
-msgstr "Yanıt tek satır olmalı"
-
-#: src/pardus_gp/client.py
 #, python-brace-format
 msgid "Certificate file not found: {path}"
 msgstr "Sertifika dosyası bulunamadı: {path}"
@@ -61,6 +61,10 @@ msgstr "Bağlanmak için bir portal ya da ağ geçidi verin"
 #: src/pardus_gp/client.py
 msgid "Not a valid host name: {host!r}"
 msgstr "Geçerli bir sunucu adı değil: {host!r}"
+
+#: src/pardus_gp/client.py
+msgid "Not a valid value for {option}: {value!r}"
+msgstr "{option} için geçerli bir değer değil: {value!r}"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format

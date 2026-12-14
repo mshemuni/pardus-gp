@@ -133,6 +133,13 @@ CERTIFICATE_PROMPT_RULES: Final = (
     ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
     ("PASSPHRASE", r"\b(passcode|passphrase|password|pin)\b"),
 )
+# `disconnect`: an administrator may require a passcode to disable the app (man page). We never put
+# it on the command line, so it is answered at a prompt; the prompt text is not recorded yet (#13).
+# Other questions (a reason or ticket asked for) become challenges.
+DISCONNECT_PROMPT_RULES: Final = (
+    ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
+    ("PASSPHRASE", r"\bpass\s*code\b"),
+)
 # A challenge mentioning these words is an SMS code; other challenges are authenticator codes.
 SMS_CHALLENGE_PATTERN: Final = re.compile(r"\bsms\b|text message|\bphone\b", re.IGNORECASE)
 CONFIRM_YES: Final = "y"
@@ -186,6 +193,20 @@ class Checker:
         Guards against values that the CLI would read as an option, e.g. ``"--gateway"``.
         """
         return isinstance(value, str) and bool(HOST_PATTERN.fullmatch(value))
+
+    @staticmethod
+    def is_option_value(value: object) -> bool:
+        """Return True if `value` can be passed as the value of a command-line option.
+
+        It must be a non-blank string on one line, without NUL, that does not start with ``-``
+        (the CLI would read it as an option), e.g. the ``--reason`` of ``disconnect``.
+        """
+        return (
+            isinstance(value, str)
+            and bool(value.strip())
+            and not value.startswith("-")
+            and not any(char in value for char in "\n\r\0")
+        )
 
     @staticmethod
     def is_language(value: object) -> bool:

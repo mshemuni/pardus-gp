@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `GPCommandFailed.reason`, the client's own error text (#7).
 - `GPNotConnected` (a `GPCommandFailed`, code `not_connected`) and `parser.find_not_connected()`: the client
   found no connection to act on (#17).
+- `GlobalProtect.disconnect(*, reason=None, passcode=None, ticket=None, on_challenge=None)`: `reason` and
+  `ticket` go to `--reason`/`--ticket`; the passcode, a secret, is never put on the command line and only
+  answers the client's passcode prompt. Also `Checker.is_option_value()` (#13).
 
 ### Fixed
 

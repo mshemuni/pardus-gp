@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Tests for GlobalProtect's interactive commands: connect, import_certificate, MFA challenges."""
+"""Tests for GlobalProtect's interactive commands: connect, disconnect, import_certificate, MFA."""
 
 from pathlib import Path
 
@@ -15,6 +15,7 @@ from pardus_gp.errors import (
     GPChallengeRequired,
     GPCommandFailed,
     GPCommandUnavailable,
+    GPNotConnected,
 )
 from pardus_gp.runner import PtyRunner
 
@@ -209,6 +210,84 @@ class TestConnect:
                 "vpn.example.com",
                 on_challenge=lambda challenge: 1234,  # type: ignore[arg-type,return-value]
             )
+
+
+class TestDisconnect:
+    def test_plain(self) -> None:
+        client = cli_client([], "")
+        client.disconnect()
+        assert scripted(client).calls == [(("disconnect",), client.timeout)]
+
+    def test_reason_and_ticket_on_command_line(self) -> None:
+        client = cli_client([], "")
+        client.disconnect(reason="working offline", ticket="INC-42")
+        assert scripted(client).calls[0][0] == (
+            "disconnect",
+            "--reason",
+            "working offline",
+            "--ticket",
+            "INC-42",
+        )
+
+    def test_passcode_answers_the_prompt_never_argv(self) -> None:
+        client = cli_client(["Please enter passcode: "], "")
+        client.disconnect(passcode="s3cret")
+        runner = scripted(client)
+        assert runner.calls[0][0] == ("disconnect",)
+        assert runner.prompts[0].kind.name == "PASSPHRASE"
+        assert runner.answers == ["s3cret"]
+
+    def test_rejected_passcode(self) -> None:
+        client = cli_client(["Passcode: ", "Wrong passcode\nPasscode: "], "")
+        with pytest.raises(GPAuthError):
+            client.disconnect(passcode="wrong")
+
+    def test_passcode_asked_without_one_goes_to_handler(self) -> None:
+        client = cli_client(["Passcode: "], "")
+        handler = Handler("s3cret")
+        client.disconnect(on_challenge=handler)
+        assert handler.challenges[0].prompt == "Passcode:"
+        assert scripted(client).answers == ["s3cret"]
+
+    def test_other_questions_go_to_handler(self) -> None:
+        client = cli_client(["Reason: "], "")
+        handler = Handler("travel")
+        client.disconnect(passcode="pw", on_challenge=handler)
+        assert scripted(client).answers == ["travel"]
+
+    def test_nothing_connected(self) -> None:
+        # The recorded output without a downloaded configuration (#17).
+        client = cli_client([], fixture("disconnect", CLI_BUILD))
+        with pytest.raises(GPNotConnected):
+            client.disconnect()
+
+    @pytest.mark.parametrize("value", ["", "  ", "--passcode", "a\nb", "a\rb", "a\0b"])
+    @pytest.mark.parametrize("option", ["reason", "ticket"])
+    def test_bad_option_value(self, option: str, value: str) -> None:
+        client = cli_client([], "")
+        with pytest.raises(ValueError, match=f"--{option}"):
+            client.disconnect(**{option: value})  # type: ignore[arg-type]
+        assert scripted(client).calls == []
+
+    @pytest.mark.parametrize("option", ["reason", "ticket", "passcode"])
+    def test_non_string_refused(self, option: str) -> None:
+        with pytest.raises(TypeError, match=option):
+            cli_client([], "").disconnect(**{option: 42})  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("passcode", ["", "a\nb"])
+    def test_bad_passcode(self, passcode: str) -> None:
+        client = cli_client([], "")
+        with pytest.raises(ValueError):
+            client.disconnect(passcode=passcode)
+        assert scripted(client).calls == []
+
+    def test_unavailable_on_ui_build(self) -> None:
+        client = GlobalProtect(
+            ui_build_runner(), interactive_runner=ScriptedInteractiveRunner([], "")
+        )
+        with pytest.raises(GPCommandUnavailable):
+            client.disconnect()
+        assert scripted(client).calls == []
 
 
 class TestImportCertificate:

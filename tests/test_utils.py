@@ -32,6 +32,16 @@ class TestCheckerIsLanguage:
         assert Checker.is_language(value) is False
 
 
+class TestCheckerIsOptionValue:
+    @pytest.mark.parametrize("value", ["travel", "INC-42", "a - b", "İzin"])
+    def test_valid(self, value: str) -> None:
+        assert Checker.is_option_value(value)
+
+    @pytest.mark.parametrize("value", ["", " ", "-x", "--reason", "a\nb", "a\rb", "a\0b", 42, None])
+    def test_invalid(self, value: object) -> None:
+        assert not Checker.is_option_value(value)
+
+
 class TestFixerNumber:
     @pytest.mark.parametrize(
         ("value", "expected"),

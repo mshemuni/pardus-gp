@@ -14,18 +14,19 @@ Example::
 
     gp.connect("vpn.example.com", auth=UsernameAuth("ali", "secret"), on_challenge=ask)
 
-``connect`` and ``import_certificate`` are wired to the prompt/MFA machinery; how their output
-looks on success must still be verified against the CLI-only client (todo.md M2).
+``connect``, ``disconnect`` and ``import_certificate`` are wired to the prompt/MFA machinery; how
+their output looks on success must still be verified against the CLI-only client (todo.md M2).
 """
 
 import errno
 from collections.abc import Sequence
 from pathlib import Path
 
-from pardus_gp.auth import Authentication, CertificateAuth
+from pardus_gp.auth import Authentication, CertificateAuth, PasscodeAnswer
 from pardus_gp.challenge import (
     CERTIFICATE_PROMPTS,
     CONNECT_PROMPTS,
+    DISCONNECT_PROMPTS,
     Challenge,
     ChallengeHandler,
     Prompt,
@@ -411,4 +412,59 @@ class GlobalProtect:
             on_challenge=on_challenge,
             patterns=CONNECT_PROMPTS,
             timeout=self.connect_timeout,
+        )
+
+    def disconnect(
+        self,
+        *,
+        reason: str | None = None,
+        passcode: str | None = None,
+        ticket: str | None = None,
+        on_challenge: ChallengeHandler | None = None,
+    ) -> CommandResult:
+        """Disconnect the tunnel and disable the app: ``globalprotect disconnect``.
+
+        An administrator may require a reason, a passcode or a ticket number to disable the app.
+        `reason` and `ticket` go on the command line (``--reason``, ``--ticket``). `passcode` is a
+        secret, so it never does: it answers the client's passcode prompt instead (#13). Other
+        questions go to `on_challenge`.
+
+        Args:
+            reason: why the app is disabled.
+            passcode: the administrator's disable passcode.
+            ticket: a ticket number.
+            on_challenge: answers questions that `passcode` does not.
+
+        Raises:
+            TypeError: an argument is not a string.
+            ValueError: an argument is blank, not on one line, or `reason`/`ticket` starts
+                with ``-``.
+            GPCommandUnavailable: this client cannot disconnect (UI build).
+            GPNotConnected: nothing to disconnect (``Configuration was not downloaded, …``, #17).
+            GPAuthError: the passcode was asked again (rejected).
+            GPChallengeRequired, GPChallengeCancelled: see `_interact`.
+
+        """
+        args = ["disconnect"]
+        for option, value in (("--reason", reason), ("--ticket", ticket)):
+            if value is None:
+                continue
+            if not isinstance(value, str):
+                raise TypeError(_("{name} must be a string").format(name=option.lstrip("-")))
+            if not Checker.is_option_value(value):
+                raise ValueError(
+                    _("Not a valid value for {option}: {value!r}").format(
+                        option=option, value=value
+                    )
+                )
+            args += [option, value]
+        answer = None if passcode is None else PasscodeAnswer(passcode)
+        if not self.supports("disconnect"):
+            raise GPCommandUnavailable("disconnect", self.commands())
+        return self._interact(
+            args,
+            auth=answer,
+            on_challenge=on_challenge,
+            patterns=DISCONNECT_PROMPTS,
+            timeout=self.timeout,
         )
