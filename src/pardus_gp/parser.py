@@ -5,12 +5,15 @@ Parsers never run anything; they only read text. Real outputs are kept in ``test
 """
 
 from pardus_gp.errors import GPParseError
-from pardus_gp.models import CommandSpec, Version
+from pardus_gp.models import CommandSpec, SslOnlySetting, Version
 from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
     GP_ERROR_LINE_PATTERN,
     GP_NOT_CONNECTED_MARKERS,
+    GP_SET_FAILED_PATTERN,
+    GP_SSL_ONLY_LOCKED,
+    GP_SSL_ONLY_PATTERN,
     GP_UNAVAILABLE_MARKERS,
     GP_USAGE_ERROR_MARKERS,
     GP_VERSION_PATTERN,
@@ -57,6 +60,23 @@ def parse_version(output: str) -> Version:
     )
 
 
+def parse_ssl_only(output: str) -> SslOnlySetting:
+    """Read the SSL-only setting from ``show --ssl-only``, e.g. ``no(Not allowed to change)``.
+
+    Raises:
+        GPParseError: `output` is not ``yes`` or ``no`` with an optional note in parentheses.
+
+    """
+    match = GP_SSL_ONLY_PATTERN.match(clean_output(output).strip())
+    if match is None:
+        raise GPParseError("show --ssl-only", output)
+    note = (match["note"] or "").strip()
+    return SslOnlySetting(
+        enabled=match["value"].lower() == "yes",
+        changeable=note.casefold() != GP_SSL_ONLY_LOCKED.casefold(),
+    )
+
+
 def is_unavailable(output: str) -> bool:
     """Return True if the client rejected the command.
 
@@ -89,6 +109,18 @@ def find_usage_error(output: str) -> str | None:
     if not text.startswith(GP_USAGE_ERROR_MARKERS):
         return None
     return text.splitlines()[0].strip()
+
+
+def find_set_failure(output: str) -> str | None:
+    """Return the reason of a failed ``set-…`` command, or None if `output` reports no failure.
+
+    ``set-config --ssl-only yes`` on a portal that locks the setting prints ``Set ssl-only is
+    failed, error is  Not allowed from portal.`` and exits with code 0 (#12).
+    """
+    match = GP_SET_FAILED_PATTERN.search(clean_output(output))
+    if match is None:
+        return None
+    return match["reason"] or match.group(0).strip()
 
 
 def find_not_connected(output: str) -> str | None:

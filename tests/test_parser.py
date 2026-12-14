@@ -5,15 +5,17 @@ import pytest
 
 from fakes import CLI_BUILD, fixture
 from pardus_gp.errors import GPParseError
-from pardus_gp.models import CommandSpec, Version
+from pardus_gp.models import CommandSpec, SslOnlySetting, Version
 from pardus_gp.parser import (
     clean_output,
     find_error,
     find_not_connected,
+    find_set_failure,
     find_usage_error,
     is_unavailable,
     parse_command_line,
     parse_commands,
+    parse_ssl_only,
     parse_version,
 )
 
@@ -224,3 +226,45 @@ class TestParseCommands:
 )
 def test_parse_command_line(line: str, spec: CommandSpec) -> None:
     assert parse_command_line(line) == spec
+
+
+class TestParseSslOnly:
+    def test_recorded(self) -> None:
+        # Raw bytes, with the spinner clear: "no(Not allowed to change)" (#12).
+        assert parse_ssl_only(fixture("show--ssl-only", CLI_BUILD)) == SslOnlySetting(
+            enabled=False, changeable=False
+        )
+
+    @pytest.mark.parametrize(
+        ("output", "expected"),
+        [
+            ("yes\n", SslOnlySetting(enabled=True, changeable=True)),
+            ("no\n", SslOnlySetting(enabled=False, changeable=True)),
+            ("YES (not allowed to change)\n", SslOnlySetting(enabled=True, changeable=False)),
+            ("yes(Something else)", SslOnlySetting(enabled=True, changeable=True)),
+        ],
+    )
+    def test_values(self, output: str, expected: SslOnlySetting) -> None:
+        assert parse_ssl_only(output) == expected
+
+    @pytest.mark.parametrize("output", ["", "maybe", "yes no", "Error: x", "no(open"])
+    def test_unreadable(self, output: str) -> None:
+        with pytest.raises(GPParseError):
+            parse_ssl_only(output)
+
+
+class TestFindSetFailure:
+    def test_recorded(self) -> None:
+        output = fixture("set-config--ssl-only-yes", CLI_BUILD)
+        assert find_set_failure(output) == "Not allowed from portal."
+
+    def test_without_reason(self) -> None:
+        assert find_set_failure("Set ssl-only is failed, error is\n") == (
+            "Set ssl-only is failed, error is"
+        )
+
+    @pytest.mark.parametrize(
+        "output", ["", "no(Not allowed to change)\n", "Usage: set-config --ssl-only [yes|no]\n"]
+    )
+    def test_none(self, output: str) -> None:
+        assert find_set_failure(output) is None

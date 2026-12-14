@@ -8,13 +8,14 @@ from pardus_gp.client import GlobalProtect, ends_at
 from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
+    GPNotAllowed,
     GPNotConnected,
     GPNotInstalled,
     GPParseError,
     GPUnsupportedVersion,
     GPUsageError,
 )
-from pardus_gp.models import CommandResult, Version
+from pardus_gp.models import CommandResult, SslOnlySetting, Version
 from pardus_gp.parser import clean_output
 from pardus_gp.runner import SubprocessRunner
 
@@ -225,6 +226,76 @@ class TestLastError:
         result = CommandResult(("show", "--error"), returncode=2, stdout="")
         with pytest.raises(GPCommandFailed):
             GlobalProtect(FakeRunner({"show --error": result})).last_error()
+
+
+def settings_runner(ssl_only: str, set_config: str = "") -> FakeRunner:
+    """Return a CLI-build runner whose ``show --ssl-only`` prints `ssl_only`."""
+    runner = cli_build_runner()
+    runner.outputs["show --ssl-only"] = ssl_only
+    for value in ("yes", "no"):
+        runner.outputs[f"set-config --ssl-only {value}"] = set_config
+    return runner
+
+
+class TestSslOnly:
+    def test_recorded(self) -> None:
+        runner = settings_runner(clean_output(fixture("show--ssl-only", CLI_BUILD)))
+        assert GlobalProtect(runner).ssl_only() == SslOnlySetting(enabled=False, changeable=False)
+
+    def test_ui_build(self) -> None:
+        with pytest.raises(GPCommandUnavailable):
+            GlobalProtect(ui_build_runner()).ssl_only()
+
+    def test_unreadable(self) -> None:
+        with pytest.raises(GPParseError):
+            GlobalProtect(settings_runner("maybe\n")).ssl_only()
+
+
+class TestSetConfig:
+    @pytest.mark.parametrize(("ssl_only", "value"), [(True, "yes"), (False, "no")])
+    def test_sets(self, ssl_only: bool, value: str) -> None:
+        runner = settings_runner("no\n", "")  # success output not recorded yet (#12)
+        result = GlobalProtect(runner, timeout=9).set_config(ssl_only=ssl_only)
+        assert result.args == ("set-config", "--ssl-only", value)
+        assert runner.calls[-1] == (("set-config", "--ssl-only", value), 9)
+
+    @pytest.mark.parametrize("name", ["set-config--ssl-only-yes", "set-config--ssl-only-no"])
+    def test_not_allowed_recorded(self, name: str) -> None:
+        runner = settings_runner("", clean_output(fixture(name, CLI_BUILD)))
+        with pytest.raises(GPNotAllowed) as caught:
+            GlobalProtect(runner).set_config(ssl_only=name.endswith("yes"))
+        assert isinstance(caught.value, PermissionError)
+        assert caught.value.code == "not_allowed"
+        assert caught.value.setting == "ssl-only"
+
+    def test_other_failure(self) -> None:
+        runner = settings_runner("", "Set ssl-only is failed, error is  Service not running.\n")
+        with pytest.raises(GPCommandFailed, match="Service not running") as caught:
+            GlobalProtect(runner).set_config(ssl_only=True)
+        assert not isinstance(caught.value, GPNotAllowed)
+        assert caught.value.reason == "Service not running."
+
+    def test_usage_rejected(self) -> None:
+        # The man page's bare toggle gets this answer on the VM; so would any wrong value.
+        runner = settings_runner("", clean_output(fixture("set-config--ssl-only", CLI_BUILD)))
+        with pytest.raises(GPUsageError, match=r"Usage: set-config --ssl-only \[yes\|no\]"):
+            GlobalProtect(runner).set_config(ssl_only=False)
+
+    def test_error_line(self) -> None:
+        runner = settings_runner("", "Error: Something failed\n")
+        with pytest.raises(GPCommandFailed, match="Something failed"):
+            GlobalProtect(runner).set_config(ssl_only=False)
+
+    @pytest.mark.parametrize("value", [1, "yes", None])
+    def test_not_a_bool(self, value: object) -> None:
+        runner = settings_runner("no\n")
+        with pytest.raises(TypeError, match="ssl_only"):
+            GlobalProtect(runner).set_config(ssl_only=value)  # type: ignore[arg-type]
+        assert runner.calls == []
+
+    def test_ui_build(self) -> None:
+        with pytest.raises(GPCommandUnavailable):
+            GlobalProtect(ui_build_runner()).set_config(ssl_only=True)
 
 
 class TestCommands:

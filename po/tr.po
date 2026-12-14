@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:14+0300\n"
+"POT-Creation-Date: 2026-12-14 13:21+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -44,6 +44,11 @@ msgstr "Zaman aşımı pozitif bir sayı olmalı, {timeout!r} verildi"
 #: src/pardus_gp/client.py
 msgid "no output"
 msgstr "çıktı yok"
+
+#: src/pardus_gp/client.py
+#, python-brace-format
+msgid "{name} must be True or False"
+msgstr "{name} True ya da False olmalı"
 
 #: src/pardus_gp/client.py
 msgid "The answer to a question must be a string"
@@ -106,6 +111,11 @@ msgstr "GlobalProtect '{command}' komutunun seçeneklerini reddetti: {reason}"
 #, python-brace-format
 msgid "GlobalProtect is not connected; '{command}' did nothing: {reason}"
 msgstr "GlobalProtect bağlı değil; '{command}' hiçbir şey yapmadı: {reason}"
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "The GlobalProtect portal does not allow changing '{setting}'"
+msgstr "GlobalProtect portalı '{setting}' ayarının değiştirilmesine izin vermiyor"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format

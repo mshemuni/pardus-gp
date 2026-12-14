@@ -72,3 +72,17 @@ class KnownPortal:
     address: str
     username: str | None = None
     is_last_used: bool = False
+
+
+@dataclass(frozen=True)
+class SslOnlySetting:
+    """The client's SSL-only setting (``show --ssl-only``).
+
+    Attributes:
+        enabled: True if the tunnel uses SSL only (no IPsec).
+        changeable: False if the portal does not allow changing it (``no(Not allowed to change)``).
+
+    """
+
+    enabled: bool
+    changeable: bool = True

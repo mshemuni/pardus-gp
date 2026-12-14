@@ -154,6 +154,21 @@ class GPNotConnected(GPCommandFailed):
         )
 
 
+class GPNotAllowed(GPError, PermissionError):
+    """The portal does not allow changing this setting (e.g. ``show --ssl-only`` says so)."""
+
+    code: ClassVar[str] = "not_allowed"
+
+    def __init__(self, setting: str) -> None:
+        """Build the message for the locked `setting`."""
+        super().__init__(
+            _("The GlobalProtect portal does not allow changing '{setting}'").format(
+                setting=setting
+            )
+        )
+        self.setting = setting
+
+
 class GPParseError(GPError):
     """The output of ``globalprotect`` was not understood (a new client version?)."""
 

@@ -10,6 +10,7 @@ from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPError,
+    GPNotAllowed,
     GPNotConnected,
     GPNotInstalled,
     GPParseError,
@@ -28,6 +29,7 @@ ALL = [
     GPUnsupportedVersion(Version(6, 1, 0), Version(6, 2, 8)),
     GPUsageError("set-config", 0, "Usage: x", "Usage: x"),
     GPNotConnected("disconnect", 0, "x", "x"),
+    GPNotAllowed("ssl-only"),
 ]
 
 
@@ -53,6 +55,11 @@ def test_timeout_is_timeout_error() -> None:
     assert isinstance(error, TimeoutError)
     assert "2.5 s" in str(error)
     assert (error.command, error.timeout) == ("show --status", 2.5)
+
+
+def test_not_allowed_is_permission_error() -> None:
+    with pytest.raises(PermissionError, match="does not allow changing 'ssl-only'"):
+        raise GPNotAllowed("ssl-only")
 
 
 def test_details_are_kept() -> None:

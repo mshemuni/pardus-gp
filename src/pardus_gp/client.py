@@ -40,20 +40,23 @@ from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPError,
+    GPNotAllowed,
     GPNotConnected,
     GPParseError,
     GPUnsupportedVersion,
     GPUsageError,
 )
 from pardus_gp.i18n import _
-from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, Version
+from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, SslOnlySetting, Version
 from pardus_gp.parser import (
     clean_output,
     find_error,
     find_not_connected,
+    find_set_failure,
     find_usage_error,
     is_unavailable,
     parse_commands,
+    parse_ssl_only,
     parse_version,
 )
 from pardus_gp.portals import read_known_portals
@@ -65,6 +68,8 @@ from pardus_gp.utils import (
     GP_DATA_OUTPUT_ARGS,
     GP_IMPORT_CERTIFICATE_OK,
     GP_KNOWN_OPTIONS,
+    GP_SET_NOT_ALLOWED,
+    GP_SSL_ONLY_VALUES,
     MIN_GP_VERSION,
     Checker,
 )
@@ -280,6 +285,46 @@ class GlobalProtect:
         if message is None:
             message = clean_output(output).strip()
         return message or None
+
+    # ------------------------------------------------------------ settings
+
+    def ssl_only(self) -> SslOnlySetting:
+        """Return the SSL-only setting (``show --ssl-only``) and whether the portal lets it change.
+
+        Raises:
+            GPCommandUnavailable: the client does not accept ``show --ssl-only`` (UI build).
+            GPCommandFailed: the command failed.
+            GPParseError: the output is not ``yes``/``no`` (a new client version?).
+
+        """
+        return parse_ssl_only(self._run("show", "--ssl-only").stdout)
+
+    def set_config(self, *, ssl_only: bool) -> CommandResult:
+        """Turn SSL-only on or off: ``globalprotect set-config --ssl-only yes|no``.
+
+        The man page describes a toggle without a value, but the 6.2.8 client rejects that form
+        with its usage text; it accepts ``yes`` and ``no`` (#12). It reports a failure only as text
+        (``Set ssl-only is failed, error is  Not allowed from portal.``, exit code 0).
+
+        Raises:
+            TypeError: `ssl_only` is not a bool.
+            GPCommandUnavailable: the client does not accept ``set-config`` (UI build).
+            GPNotAllowed: the portal does not allow changing SSL-only.
+            GPUsageError: the client rejected the syntax.
+            GPCommandFailed: the command failed for another reason.
+
+        """
+        if not isinstance(ssl_only, bool):
+            raise TypeError(_("{name} must be True or False").format(name="ssl_only"))
+        if not self.supports("set-config", ["--ssl-only"]):
+            raise GPCommandUnavailable("set-config", self.commands())
+        result = self._run("set-config", "--ssl-only", GP_SSL_ONLY_VALUES[ssl_only])
+        reason = find_set_failure(result.stdout)
+        if reason is None:
+            return result
+        if reason.rstrip(".").casefold() == GP_SET_NOT_ALLOWED.casefold():
+            raise GPNotAllowed("ssl-only")
+        raise GPCommandFailed(result.command, result.returncode, result.stdout, reason)
 
     # ------------------------------------------------------------ portals
 

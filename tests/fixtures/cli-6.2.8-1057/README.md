@@ -10,6 +10,10 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
   to the certificate question.
 - `connect-untrusted-yes-not-gp.txt`: `connect --portal vpn.example.com --username ali` through
   `PtyRunner`, answering `y`; the host answers but is not a GlobalProtect portal.
+- `set-config--ssl-only*.txt`: `set-config --ssl-only` (the man page's bare toggle), `… yes` and
+  `… no`, recorded over ssh on the same VM, where the portal locks SSL-only (`show --ssl-only` →
+  `no(Not allowed to change)`). The bare form gets the usage text; `yes`/`no` are parsed and fail with
+  `Set ssl-only is failed, error is  Not allowed from portal.` (#12).
 - `man.txt`: `man globalprotect` (MANWIDTH=100, `col -b`).
 - `help.txt` contains ANSI underline codes (`ESC[4m`), even without a terminal.
 

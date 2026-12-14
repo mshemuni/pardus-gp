@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:14+0300\n"
+"POT-Creation-Date: 2026-12-14 13:21+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -45,6 +45,11 @@ msgstr ""
 
 #: src/pardus_gp/client.py
 msgid "no output"
+msgstr ""
+
+#: src/pardus_gp/client.py
+#, python-brace-format
+msgid "{name} must be True or False"
 msgstr ""
 
 #: src/pardus_gp/client.py
@@ -103,6 +108,11 @@ msgstr ""
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "GlobalProtect is not connected; '{command}' did nothing: {reason}"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "The GlobalProtect portal does not allow changing '{setting}'"
 msgstr ""
 
 #: src/pardus_gp/errors.py

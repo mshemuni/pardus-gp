@@ -105,6 +105,23 @@ ANSI_ESCAPE_PATTERN: Final = re.compile(
     r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"  # OSC: up to BEL or ST
     r"|\x1b[ -/]*[0-~]"  # other escapes: optional intermediates, final byte
 )
+# `show --ssl-only` prints "yes" or "no", optionally followed by a note in parentheses; the CLI-only
+# build printed "no(Not allowed to change)" when the portal locks the setting (#12).
+GP_SSL_ONLY_PATTERN: Final = re.compile(
+    r"^(?P<value>yes|no)[ \t]*(?:\((?P<note>[^)]*)\))?$", re.IGNORECASE
+)
+GP_SSL_ONLY_LOCKED: Final = "Not allowed to change"
+# `set-config --ssl-only` takes "yes" or "no". The man page's bare toggle (`set-config --ssl-only`)
+# is rejected with "Usage: set-config --ssl-only [yes|no]" (tried on the VM, #12).
+GP_SSL_ONLY_VALUES: Final = {True: "yes", False: "no"}
+# A failed `set-config` prints e.g. "Set ssl-only is failed, error is  Not allowed from portal." and
+# exits with code 0 (#12).
+GP_SET_FAILED_PATTERN: Final = re.compile(
+    r"^Set[ \t]+(?P<setting>\S+)[ \t]+is failed, error is[ \t]*(?P<reason>.*?)[ \t]*$",
+    re.MULTILINE,
+)
+# The reason a portal-locked setting gives.
+GP_SET_NOT_ALLOWED: Final = "Not allowed from portal"
 # `import-certificate` success text (from Palo Alto docs; verify on the CLI-only client, M2).
 GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
 

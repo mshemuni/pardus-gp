@@ -39,6 +39,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answers the client's passcode prompt. Also `Checker.is_option_value()` (#13).
 - `GlobalProtect.last_error()`: the last error the client remembers (`show --error`), or None. It is
   history, not the current connection state (#14).
+- `GlobalProtect.ssl_only()` reads `show --ssl-only` into `SslOnlySetting(enabled, changeable)`; the
+  CLI-only build prints `no(Not allowed to change)` when the portal locks the setting (#12).
+- `GlobalProtect.set_config(*, ssl_only)` runs `set-config --ssl-only yes|no`. The man page describes a
+  bare toggle, but 6.2.8 rejects that with its usage text and accepts `yes`/`no`. Its failure text
+  (`Set ssl-only is failed, error is  Not allowed from portal.`, exit code 0) is detected: a portal that
+  locks the setting raises the new `GPNotAllowed` (a `PermissionError`, code `not_allowed`), other reasons
+  `GPCommandFailed`. The success output is not recorded yet (#12).
 
 ### Fixed
 

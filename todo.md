@@ -75,7 +75,10 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   a non-GlobalProtect host gives `Error: Cannot connect to GlobalProtect Portal.`. A failed connect does not
   write `pangpa.xml`.
 - `connect` has **no `--ssl-only`**; SSL-only is `set-config --ssl-only [yes|no]` (usage text; the man page says
-  a toggle). `show --ssl-only` → `no(Not allowed to change)`.
+  a toggle). `show --ssl-only` → `no(Not allowed to change)`. `ssl_only()` reads it. Tried on the VM (#12): the
+  bare `set-config --ssl-only` gets the usage text; `… yes`/`… no` are parsed and, with the portal locking
+  it, print `Set ssl-only is failed, error is  Not allowed from portal.` (exit 0). `set_config(ssl_only=…)`
+  reads that line → `GPNotAllowed`; the success output is not recorded yet.
 - `disconnect` takes `--reason`, `--passcode`, `--ticket`; without a configuration it prints
   `Configuration was not downloaded, cannot be disconnected.` (exit 0) → `GPNotConnected` (#17).
   `disconnect()` (#13): `--reason`/`--ticket` on the command line; the passcode only answers a passcode
@@ -350,6 +353,8 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | `show --host-state` | | HIP host information | `host_state()` |
 | `show --notification` | | notifications | `notifications()` |
 | `show --error` | | last error the client remembers (history, not the current state, #14) | `last_error() -> str \| None` |
+| `show --ssl-only` | | SSL-only setting and whether the portal lets it change (`no(Not allowed to change)`) | `ssl_only() -> SslOnlySetting` |
+| `set-config` | `--ssl-only yes\|no` | turn SSL-only on or off; the man page's bare toggle is rejected, `yes`/`no` are accepted (VM, #12); `Set ssl-only is failed, error is …` → `GPNotAllowed` / `GPCommandFailed` | `set_config(*, ssl_only: bool)` |
 | `show --manual-gateway` | ⚠`--name`? | list manual gateways | `manual_gateways()` |
 | `show --welcome-page` | | open the welcome page in the browser | `welcome_page()` |
 | `show` ⚠`--statistics` | | traffic statistics | `statistics()` |
@@ -642,3 +647,5 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `disconnect` with nothing connected (`Configuration was not downloaded, …`) raises new `GPNotConnected(GPCommandFailed)`, code `not_connected`, client text as `reason`; not a success, but catchable on its own | #17 (user chose the subclass) |
 | 2026-12-14 | `disconnect(*, reason, passcode, ticket, on_challenge)`: reason/ticket as options (one line, not starting with `-`); the passcode is a secret and only answers a passcode prompt, never argv, even though the man page shows `--passcode`; with nothing connected it still raises `GPNotConnected` (#17), not "already disconnected" as #13 proposed | #13 (user chose prompt-only and to keep #17) |
 | 2026-12-14 | `show --error` is read by `last_error() -> str \| None` (replaces planned `errors()`): the last remembered error, never the current state; state comes only from `show --status`; frontends show it as "last error" and notify only when it changes; empty output = no error | #14 |
+| 2026-12-14 | `ssl_only() -> SslOnlySetting(enabled, changeable)` reads `show --ssl-only`; `set_config(*, ssl_only: bool)` runs `set-config --ssl-only yes\|no` (the binary's usage text, not the man page's toggle), reads the setting first and raises new `GPNotAllowed(GPError, PermissionError)`, code `not_allowed`, if the portal locks it. Syntax still to be verified on a portal that allows the change | #12 |
+| 2026-12-14 | `set-config --ssl-only yes\|no` verified on the VM: the man page's bare toggle is rejected with the usage text. A failed set prints `Set ssl-only is failed, error is <reason>` (exit 0); `set_config()` reads it (`Not allowed from portal.` → `GPNotAllowed`, others → `GPCommandFailed`) and no longer reads `show --ssl-only` first. Success output still unrecorded (no portal that allows the change) | #12 |
