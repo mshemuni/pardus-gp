@@ -312,6 +312,17 @@ class Authentication(ABC):
     "Remember", ask every time; never fall back to plaintext.
   - `remove_user()` also offers to forget our saved passwords for that portal.
   - Note: the dev machine runs KDE; test keyring behaviour with GNOME Keyring (installed) or in the VM.
+  - Built (#26): `keyring.py`, `PasswordKeyring(store)` over a `SecretStore` protocol (`LibsecretStore` in
+    real use, a memory store in tests). **No unlock prompts:** lookups search without UNLOCK and saving
+    needs the default collection to exist and be unlocked; otherwise `GPKeyringUnavailable` (an unlock
+    dialog over SSH would hang the command). Portal attribute stored case-folded. CLI: password order
+    `--password-stdin` > keyring > prompt; a rejected saved password (`GPAuthError` itself, not its
+    subclasses) is asked again and the connect tried once more, then "save the new password?" (or saved
+    with `--remember`); `forget [PORTAL] [-u USER]` (positional like `connect`, not `--portal`);
+    `remove-user` clears ours for the last-used portal under the same confirmation.
+  - The VM's desktop session has gnome-keyring running but **no default ("login") keyring**, so saving
+    there gives `keyring_unavailable` until one is created. Checked with a throwaway keyring daemon in a
+    temporary home and D-Bus session: save, replace, lookup per user and `forget` work.
 - Lives in `src/pardus_gp/auth.py`.
 - To verify against the real CLI-only client (M2): exact prompt texts, the name of the `--username` option,
   how `import-certificate` asks for the passphrase, and how `connect` behaves during a SAML browser login.
@@ -434,7 +445,7 @@ Short verbs of our own, not the `globalprotect` names; each maps to one library 
 pardus-gp [-m|--machine-readable] [--lang en|tr] [--log-level warning|info|debug] [--version] <command>
   status | connect [PORTAL] [-g GATEWAY] [-u USER] [--password-stdin] [--forget-saved]
   disconnect [--reason R] [--ticket T] | portals | last-error | version | ssl-only [on|off]
-  remove-user [-y] | import-certificate FILE
+  remove-user [-y] | import-certificate FILE | forget [PORTAL] [-u USER] | config list|get|set
 ```
 - `connect` without PORTAL or `-g` uses the last-used portal (`known_portals()`).
 - **Password:** asked with a hidden prompt, or read from stdin with `--password-stdin` (needs `-u`); never argv.
@@ -645,7 +656,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] command and the implemented commands, text + JSON output, `--lang`, Turkish (#23)
   - [x] settings file and `config` (#24)
   - [x] journal logging and `--log-level` (#25)
-  - [ ] keyring (#26), remaining commands (#27)
+  - [x] keyring: `--remember`, `forget` (#26)
+  - [ ] remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
@@ -730,3 +742,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | After a `connect()` that stops once the client started (`GPAuthError` family, `GPTimeout`, Ctrl-C), the library runs `disconnect` (best effort, no passcode asked, its failure only logged) and re-raises the original error; errors before the client starts skip it. Checked once on the VM (stopped at the username prompt, ended Disconnected); the OTP-stage case is covered by tests only | from user (#30) |
 | 2026-12-14 | Settings file (#24): `config list\|get\|set`, CLI names `language`/`theme`/`notifications`/`log-level`; reading never fails, writing keeps unknown keys, an unparsable file is kept as `settings.ini.broken`, atomic replace; CLI language order `--lang` > settings > system | Claude, during #24 |
 | 2026-12-14 | Journal logging (#25): `journal.log_to_journal()`, `--log-level` > `log-level` setting > info; without `/dev/log` the CLI logs to stderr only with `--log-level` (replaces "falls back to stderr"); the journal socket is probed before use; tests never write to the real journal | Claude, during #25 |
+| 2026-12-14 | Saved passwords (#26): libsecret without unlock prompts (locked/missing keyring = unavailable, ask every time); rejected saved password → ask again, retry once, offer to save; `forget [PORTAL] [-u USER]` instead of `forget --portal X`; `remove-user` also clears ours for the last-used portal | Claude, during #26 |
