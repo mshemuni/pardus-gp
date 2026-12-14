@@ -142,8 +142,9 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   - pip: `pip install pardus-gp` (core), `pardus-gp[gui]` (adds PyGObject).
   - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
     `gir1.2-ayatanaappindicator3-0.1`; no bundled interpreter, no pip-built PyGObject.
-- **License: GNU GPL v3.** Full text in `LICENSE`; SPDX id in `pyproject.toml` and `debian/copyright`;
-  short SPDX header (`# SPDX-License-Identifier: ...`) in every source file.
+- **License: GNU GPL v3 or later (`GPL-3.0-or-later`).** Full text in `LICENSE`; SPDX id in `pyproject.toml`
+  (`license = "GPL-3.0-or-later"`) and `debian/copyright`; header `# SPDX-License-Identifier: GPL-3.0-or-later`
+  in every source file.
   GPL v3 also lets us reuse code from GPL-3.0 projects such as `cwaldbieser/globalprotect_cli` (with attribution).
 - pytest for tests, ruff for linting/formatting
 - GUI toolkit: **GTK 3** via PyGObject (`gi`), tray icon via **Ayatana AppIndicator**
@@ -180,7 +181,6 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
       girepository-2.0, not in Debian 12, so pin an older version), or run the GUI with the system Python + `python3-gi`? (2026-12-14)
       Note: the dev machine is Debian 12 (Python 3.11 < 3.13), so system Python can't run the project here;
       a Debian 13 VM/container may be needed for .deb and GUI testing.
-- [ ] GPL v3 SPDX id: `GPL-3.0-only` or `GPL-3.0-or-later` ("or any later version")? (2026-12-14)
 - [ ] Is this a graduation project? Deadlines or required deliverables? (2026-12-14)
 
 ## Change
@@ -197,3 +197,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | GUI is a system tray app: GTK 3 + Ayatana AppIndicator (GTK 4 / libadwaita dropped, no tray support) | from user |
 | 2026-12-14 | Python ≥ 3.13 (Debian 13 system Python; tested on 3.13 and 3.14). Distribution: pip and .deb (.deb uses system `python3` + `python3-gi`) | from user; 3.14-only rejected because Debian 13 has no Python 3.14 |
 | 2026-12-14 | License: GNU GPL v3 | from user; "only" vs "or later" moved to Open questions |
+| 2026-12-14 | License SPDX id: `GPL-3.0-or-later` | from user |
