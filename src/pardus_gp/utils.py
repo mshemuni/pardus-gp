@@ -14,7 +14,7 @@ Conventions (todo.md §5):
 import math
 import re
 from pathlib import Path
-from typing import Final
+from typing import Final, TypeIs
 
 from pardus_gp.i18n import _
 
@@ -39,6 +39,42 @@ GP_VERSION_PATTERN: Final = re.compile(
 GP_UNAVAILABLE_MARKER: Final = "Cannot parse your input."
 # One command per line in the help list, e.g. " launch-ui [--recover]".
 GP_COMMAND_LINE_PATTERN: Final = re.compile(r"^\s*[a-z][a-z-]*(?:\s|$)")
+# `import-certificate` success text (from Palo Alto docs; verify on the CLI-only client, M2).
+GP_IMPORT_CERTIFICATE_OK: Final = "Import certificate is successful"
+
+# ---------------------------------------------------------------- interactive commands (pty)
+
+# Seconds `connect` may run, not counting the time the user spends answering prompts.
+CONNECT_TIMEOUT: Final = 180.0
+# Seconds of silence after which output that looks like a prompt is treated as one.
+PROMPT_IDLE_SECONDS: Final = 0.3
+# Bytes read from the pseudo-terminal at a time.
+PTY_READ_SIZE: Final = 4096
+# The last line looks like a question: ends in ":" or "?" (e.g. "Password: ", "(y/n)?").
+PROMPT_SHAPE_PATTERN: Final = re.compile(r"[:?]\s*$")
+# Prompt rules, first match wins: (prompt kind name, case-insensitive regex on the prompt line).
+# The words differ per command: "passcode" is the certificate passphrase for import-certificate,
+# but a one-time code during connect.
+CONNECT_PROMPT_RULES: Final = (
+    ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
+    # Strong MFA words first, so "One-time password:" is a challenge, not the login password.
+    ("CHALLENGE", r"\b(otp|one[- ]time|challenge|token|passcode|sms|verification)\b"),
+    ("PASSWORD", r"\bpassword\b"),
+    ("USERNAME", r"\buser\s*name\b|\buser\b|\blogin\b"),
+    ("CHALLENGE", r"\b(code|pin|response)\b"),
+)
+CERTIFICATE_PROMPT_RULES: Final = (
+    ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
+    ("PASSPHRASE", r"\b(passcode|passphrase|password|pin)\b"),
+)
+# A challenge mentioning these words is an SMS code; other challenges are authenticator codes.
+SMS_CHALLENGE_PATTERN: Final = re.compile(r"\bsms\b|text message|\bphone\b", re.IGNORECASE)
+CONFIRM_YES: Final = "y"
+CONFIRM_NO: Final = "n"
+# Host name, IPv4 or [IPv6] address, optional :port. Must not start with "-".
+HOST_PATTERN: Final = re.compile(r"(?=.{1,253}$)[A-Za-z0-9\[][A-Za-z0-9.:\[\]_-]*")
+# Shown instead of secrets in repr() and logs.
+SECRET_MASK: Final = "***"  # noqa: S105 - the mask, not a secret
 
 # ---------------------------------------------------------------- languages (i18n)
 
@@ -57,8 +93,12 @@ class Checker:
     """Checks values. Every method returns a ``bool`` and never raises."""
 
     @staticmethod
-    def is_number(value: object) -> bool:
-        """Return True if `value` is a finite ``int`` or ``float`` (``bool`` is not a number)."""
+    def is_number(value: object) -> TypeIs[int | float]:
+        """Return True if `value` is a finite ``int`` or ``float`` (``bool`` is not a number).
+
+        Typed as ``TypeIs``, so after ``if Checker.is_number(x):`` type checkers know `x` is a
+        number and callers need no second ``isinstance`` check.
+        """
         if isinstance(value, bool) or not isinstance(value, int | float):
             return False
         return math.isfinite(value)
@@ -66,12 +106,20 @@ class Checker:
     @staticmethod
     def is_positive_number(value: object) -> bool:
         """Return True if `value` is a finite number greater than zero."""
-        return Checker.is_number(value) and isinstance(value, int | float) and value > 0
+        return Checker.is_number(value) and value > 0
 
     @staticmethod
     def is_string_sequence(value: object) -> bool:
         """Return True if `value` is a list or tuple whose items are all strings."""
         return isinstance(value, list | tuple) and all(isinstance(item, str) for item in value)
+
+    @staticmethod
+    def is_host(value: object) -> bool:
+        """Return True if `value` looks like a host name or IP address (no spaces, no leading -).
+
+        Guards against values that the CLI would read as an option, e.g. ``"--gateway"``.
+        """
+        return isinstance(value, str) and bool(HOST_PATTERN.fullmatch(value))
 
     @staticmethod
     def is_language(value: object) -> bool:

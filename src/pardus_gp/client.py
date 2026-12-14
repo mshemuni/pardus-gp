@@ -1,48 +1,96 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""`GlobalProtect`: the public API of the library.
-
-Milestone M1 covers the client itself: which version is installed and which commands it accepts.
-Connecting, status and the other commands follow in M2.
+r"""`GlobalProtect`: the public API of the library.
 
 Example::
 
-    from pardus_gp import GlobalProtect
+    from pardus_gp import GlobalProtect, UsernameAuth
 
     gp = GlobalProtect()
-    print(gp.version())                  # 6.2.8-1057
-    print(gp.supports("show", "--status"))
+    print(gp.version())                         # 6.2.8-1057
+    print(gp.supports("show", ["--status"]))
+
+    def ask(challenge):                         # MFA: called for every code/question
+        return input(f"{challenge.message}\n{challenge.prompt} ")
+
+    gp.connect("vpn.example.com", auth=UsernameAuth("ali", "secret"), on_challenge=ask)
+
+``connect`` and ``import_certificate`` are wired to the prompt/MFA machinery; how their output
+looks on success must still be verified against the CLI-only client (todo.md M2).
 """
 
+import errno
 from collections.abc import Sequence
+from pathlib import Path
 
-from pardus_gp.errors import GPCommandFailed, GPCommandUnavailable, GPUnsupportedVersion
+from pardus_gp.auth import Authentication, CertificateAuth
+from pardus_gp.challenge import (
+    CERTIFICATE_PROMPTS,
+    CONNECT_PROMPTS,
+    Challenge,
+    ChallengeHandler,
+    Prompt,
+    PromptKind,
+    PromptPatterns,
+)
+from pardus_gp.errors import (
+    GPAuthError,
+    GPChallengeCancelled,
+    GPChallengeRequired,
+    GPCommandFailed,
+    GPCommandUnavailable,
+    GPUnsupportedVersion,
+)
 from pardus_gp.i18n import _
 from pardus_gp.models import CommandResult, CommandSpec, Version
 from pardus_gp.parser import is_unavailable, parse_commands, parse_version
-from pardus_gp.runner import Runner, SubprocessRunner
-from pardus_gp.utils import DEFAULT_TIMEOUT, MIN_GP_VERSION, Checker
+from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
+from pardus_gp.utils import (
+    CONFIRM_YES,
+    CONNECT_TIMEOUT,
+    DEFAULT_TIMEOUT,
+    GP_IMPORT_CERTIFICATE_OK,
+    MIN_GP_VERSION,
+    Checker,
+)
 
 
 class GlobalProtect:
     """Wrapper for the installed ``globalprotect`` CLI. Calls block until they finish."""
 
-    def __init__(self, runner: Runner | None = None, *, timeout: float = DEFAULT_TIMEOUT) -> None:
+    def __init__(
+        self,
+        runner: Runner | None = None,
+        *,
+        interactive_runner: InteractiveRunner | None = None,
+        auth: Authentication | None = None,
+        timeout: float = DEFAULT_TIMEOUT,
+        connect_timeout: float = CONNECT_TIMEOUT,
+    ) -> None:
         """Create a client.
 
         Args:
-            runner: runs the commands; by default a `SubprocessRunner` for the system client.
+            runner: runs one-shot commands; by default a `SubprocessRunner`.
+            interactive_runner: runs commands that ask questions; by default a `PtyRunner`.
+            auth: default login method for `connect` (can be overridden per call).
             timeout: seconds a one-shot command may run.
+            connect_timeout: seconds ``connect`` may run, not counting time spent answering.
 
         Raises:
-            ValueError: `timeout` is not a positive number.
+            ValueError: a timeout is not a positive number.
 
         """
-        if not Checker.is_positive_number(timeout):
-            raise ValueError(
-                _("Timeout must be a positive number, got {timeout!r}").format(timeout=timeout)
-            )
+        for value in (timeout, connect_timeout):
+            if not Checker.is_positive_number(value):
+                raise ValueError(
+                    _("Timeout must be a positive number, got {timeout!r}").format(timeout=value)
+                )
         self.runner: Runner = SubprocessRunner() if runner is None else runner
+        self.interactive_runner: InteractiveRunner = (
+            PtyRunner() if interactive_runner is None else interactive_runner
+        )
+        self.auth = auth
         self.timeout = timeout
+        self.connect_timeout = connect_timeout
         self._version: Version | None = None
         self._commands: tuple[CommandSpec, ...] | None = None
 
@@ -56,7 +104,11 @@ class GlobalProtect:
             GPCommandFailed: the command exited with a non-zero code.
 
         """
-        result = self.runner.run(args, timeout=self.timeout)
+        return self._check(self.runner.run(args, timeout=self.timeout))
+
+    @staticmethod
+    def _check(result: CommandResult) -> CommandResult:
+        """Return `result` if the command was accepted and succeeded; raise otherwise."""
         if is_unavailable(result.stdout):
             raise GPCommandUnavailable(result.command, parse_commands(result.stdout))
         if result.returncode != 0:
@@ -129,3 +181,142 @@ class GlobalProtect:
     def is_cli_build(self) -> bool:
         """Return True if this is the CLI-only build (it accepts ``connect``)."""
         return self.supports("connect")
+
+    # ------------------------------------------------------------ interactive commands
+
+    def _interact(
+        self,
+        args: Sequence[str],
+        *,
+        auth: Authentication | None,
+        on_challenge: ChallengeHandler | None,
+        patterns: PromptPatterns,
+        timeout: float,
+        auto_confirm: bool = False,
+    ) -> CommandResult:
+        """Run a command that may ask questions and answer them.
+
+        Who answers a prompt, in order:
+
+        1. `auth` (username, password, passphrase). If it is asked the same thing twice, the
+           first answer was rejected: `GPAuthError`.
+        2. ``y`` for a yes/no question, only if `auto_confirm` (the caller already asked for it).
+        3. `on_challenge`, with a `Challenge` (MFA codes, security questions, unknown prompts).
+
+        Raises:
+            GPChallengeRequired: a question came but `on_challenge` is None.
+            GPChallengeCancelled: `on_challenge` returned None.
+            GPAuthError: a credential was asked again (rejected).
+            TypeError: `on_challenge` returned something other than a string.
+            ValueError: an answer contains a line break.
+
+        """
+        answered: set[PromptKind] = set()
+
+        def respond(prompt: Prompt) -> str:
+            answer = auth.respond(prompt) if auth is not None else None
+            if answer is not None:
+                if prompt.kind in answered:
+                    raise GPAuthError()
+                answered.add(prompt.kind)
+            elif prompt.kind is PromptKind.CONFIRM and auto_confirm:
+                answer = CONFIRM_YES
+            elif on_challenge is None:
+                raise GPChallengeRequired(prompt.text)
+            else:
+                answer = on_challenge(Challenge.from_prompt(prompt))
+                if answer is None:
+                    raise GPChallengeCancelled(prompt.text)
+                if not isinstance(answer, str):
+                    raise TypeError(_("The answer to a question must be a string"))
+            if "\n" in answer or "\r" in answer:
+                raise ValueError(_("An answer must be a single line"))
+            return answer
+
+        result = self.interactive_runner.run_interactive(
+            args, respond=respond, patterns=patterns, timeout=timeout
+        )
+        return self._check(result)
+
+    def import_certificate(
+        self,
+        path: str | Path,
+        passphrase: str | None = None,
+        *,
+        on_challenge: ChallengeHandler | None = None,
+    ) -> None:
+        """Import a client certificate (``.p12``): ``globalprotect import-certificate``.
+
+        Args:
+            path: the certificate file.
+            passphrase: its passphrase; if None and one is asked, `on_challenge` is asked.
+            on_challenge: answers other questions.
+
+        Raises:
+            FileNotFoundError: `path` does not exist.
+            GPCommandFailed: the client did not report success.
+
+        """
+        path = Path(path)
+        if not path.is_file():
+            raise FileNotFoundError(
+                errno.ENOENT, _("Certificate file not found: {path}").format(path=path), str(path)
+            )
+        result = self._interact(
+            ["import-certificate", "--location", str(path)],
+            auth=CertificateAuth(path, passphrase),
+            on_challenge=on_challenge,
+            patterns=CERTIFICATE_PROMPTS,
+            timeout=self.timeout,
+        )
+        if GP_IMPORT_CERTIFICATE_OK not in result.stdout:
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
+
+    def connect(
+        self,
+        portal: str | None = None,
+        *,
+        gateway: str | None = None,
+        auth: Authentication | None = None,
+        ssl_only: bool = False,
+        on_challenge: ChallengeHandler | None = None,
+    ) -> CommandResult:
+        """Connect to `portal` (or straight to `gateway`): ``globalprotect connect``.
+
+        Credentials come from `auth` (or the client's default); MFA codes and other questions go
+        to `on_challenge`. Returns the command's output; reading the connection state from it is
+        added once the CLI-only client's output is known (todo.md M2).
+
+        Raises:
+            ValueError: neither `portal` nor `gateway` given, or one is not a valid host name.
+            GPCommandUnavailable: this client cannot connect (UI build).
+            GPChallengeRequired, GPChallengeCancelled, GPAuthError: see `_interact`.
+            GPTimeout: no result within ``connect_timeout`` seconds.
+
+        """
+        if portal is None and gateway is None:
+            raise ValueError(_("Give a portal or a gateway to connect to"))
+        for host in (portal, gateway):
+            if host is not None and not Checker.is_host(host):
+                raise ValueError(_("Not a valid host name: {host!r}").format(host=host))
+        if not self.supports("connect"):
+            raise GPCommandUnavailable("connect", self.commands())
+        auth = self.auth if auth is None else auth
+        if auth is not None:
+            auth.prepare(self)
+        args = ["connect"]
+        if portal is not None:
+            args += ["--portal", portal]
+        if gateway is not None:
+            args += ["--gateway", gateway]
+        if auth is not None:
+            args += auth.connect_args()
+        if ssl_only:
+            args.append("--ssl-only")
+        return self._interact(
+            args,
+            auth=auth,
+            on_challenge=on_challenge,
+            patterns=CONNECT_PROMPTS,
+            timeout=self.connect_timeout,
+        )

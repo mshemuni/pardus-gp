@@ -5,8 +5,20 @@ Pardus GP Client is a client for Palo Alto Networks GlobalProtect. It is not aff
 endorsed by Palo Alto Networks.
 """
 
+from pardus_gp.auth import Authentication, CertificateAuth, SAMLAuth, UsernameAuth
+from pardus_gp.challenge import (
+    Challenge,
+    ChallengeHandler,
+    ChallengeKind,
+    Prompt,
+    PromptKind,
+    PromptPatterns,
+)
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
+    GPAuthError,
+    GPChallengeCancelled,
+    GPChallengeRequired,
     GPCommandFailed,
     GPCommandUnavailable,
     GPError,
@@ -17,13 +29,21 @@ from pardus_gp.errors import (
 )
 from pardus_gp.i18n import get_language, set_language
 from pardus_gp.models import CommandResult, CommandSpec, Version
-from pardus_gp.runner import Runner, SubprocessRunner
+from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 
 __version__ = "0.1.0.dev0"
 
 __all__ = [
+    "Authentication",
+    "CertificateAuth",
+    "Challenge",
+    "ChallengeHandler",
+    "ChallengeKind",
     "CommandResult",
     "CommandSpec",
+    "GPAuthError",
+    "GPChallengeCancelled",
+    "GPChallengeRequired",
     "GPCommandFailed",
     "GPCommandUnavailable",
     "GPError",
@@ -32,8 +52,15 @@ __all__ = [
     "GPTimeout",
     "GPUnsupportedVersion",
     "GlobalProtect",
+    "InteractiveRunner",
+    "Prompt",
+    "PromptKind",
+    "PromptPatterns",
+    "PtyRunner",
     "Runner",
+    "SAMLAuth",
     "SubprocessRunner",
+    "UsernameAuth",
     "Version",
     "__version__",
     "get_language",

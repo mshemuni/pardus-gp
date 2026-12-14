@@ -1,0 +1,243 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for GlobalProtect's interactive commands: connect, import_certificate, MFA challenges."""
+
+from pathlib import Path
+
+import pytest
+
+from fakes import FakeRunner, ScriptedInteractiveRunner, fixture, ui_build_runner
+from pardus_gp.auth import CertificateAuth, SAMLAuth, UsernameAuth
+from pardus_gp.challenge import CONNECT_PROMPTS, Challenge, ChallengeKind
+from pardus_gp.client import GlobalProtect
+from pardus_gp.errors import (
+    GPAuthError,
+    GPChallengeCancelled,
+    GPChallengeRequired,
+    GPCommandFailed,
+    GPCommandUnavailable,
+)
+from pardus_gp.runner import PtyRunner
+
+CLI_HELP = "  connect --portal <gp-portal>\n  disconnect\n  import-certificate\n  show --status\n"
+
+
+def cli_client(steps: list[str], final: str = "Connected\n", **kwargs: object) -> GlobalProtect:
+    return GlobalProtect(
+        FakeRunner({"help": CLI_HELP}),
+        interactive_runner=ScriptedInteractiveRunner(steps, final),
+        **kwargs,  # type: ignore[arg-type]
+    )
+
+
+def scripted(client: GlobalProtect) -> ScriptedInteractiveRunner:
+    runner = client.interactive_runner
+    assert isinstance(runner, ScriptedInteractiveRunner)
+    return runner
+
+
+class Handler:
+    """Records challenges and answers them from a list (None = cancel)."""
+
+    def __init__(self, *answers: str | None) -> None:
+        self.answers = list(answers)
+        self.challenges: list[Challenge] = []
+
+    def __call__(self, challenge: Challenge) -> str | None:
+        self.challenges.append(challenge)
+        return self.answers.pop(0)
+
+
+class TestConnect:
+    def test_username_password_and_sms(self) -> None:
+        client = cli_client(
+            ["username: ", "Password: ", "Code sent by SMS to +90***12\nChallenge: "],
+            connect_timeout=60,
+        )
+        handler = Handler("424242")
+        result = client.connect(
+            "vpn.example.com", auth=UsernameAuth("ali", "s3cret"), on_challenge=handler
+        )
+        runner = scripted(client)
+        assert runner.calls == [
+            (("connect", "--portal", "vpn.example.com", "--username", "ali"), 60)
+        ]
+        assert runner.answers == ["ali", "s3cret", "424242"]
+        assert [c.kind for c in handler.challenges] == [ChallengeKind.SMS]
+        assert handler.challenges[0].message == "Code sent by SMS to +90***12"
+        assert result.stdout.endswith("Connected\n")
+
+    def test_wrong_code_is_asked_again(self) -> None:
+        client = cli_client(["Password: ", "OTP: ", "Wrong code\nOTP: "])
+        handler = Handler("111111", "222222")
+        client.connect("vpn.example.com", auth=UsernameAuth("ali", "pw"), on_challenge=handler)
+        assert [c.message for c in handler.challenges] == ["", "Wrong code"]
+        assert scripted(client).answers == ["pw", "111111", "222222"]
+
+    def test_rejected_password(self) -> None:
+        client = cli_client(["Password: ", "Login failed\nPassword: "])
+        with pytest.raises(GPAuthError) as info:
+            client.connect("vpn.example.com", auth=UsernameAuth("ali", "wrong"))
+        assert info.value.code == "auth_failed"
+
+    def test_no_handler(self) -> None:
+        client = cli_client(["Password: ", "OTP: "])
+        with pytest.raises(GPChallengeRequired) as info:
+            client.connect("vpn.example.com", auth=UsernameAuth("ali", "pw"))
+        assert info.value.prompt == "OTP:"
+
+    def test_cancelled(self) -> None:
+        client = cli_client(["OTP: "])
+        with pytest.raises(GPChallengeCancelled) as info:
+            client.connect("vpn.example.com", on_challenge=Handler(None))
+        assert info.value.code == "challenge_cancelled"
+
+    def test_certificate_question_is_never_auto_accepted(self) -> None:
+        client = cli_client(["The portal certificate is not trusted.\nContinue (y/n)? "])
+        handler = Handler("n")
+        client.connect("vpn.example.com", on_challenge=handler)
+        assert handler.challenges[0].kind is ChallengeKind.CONFIRM
+        assert scripted(client).answers == ["n"]
+
+    def test_missing_credentials_go_to_the_handler(self) -> None:
+        client = cli_client(["username: "])
+        handler = Handler("ali")
+        client.connect("vpn.example.com", on_challenge=handler)
+        assert handler.challenges[0].kind is ChallengeKind.UNKNOWN
+
+    def test_default_auth_and_gateway_and_ssl_only(self) -> None:
+        client = cli_client(["username: "], auth=SAMLAuth("ali"))
+        client.connect(gateway="gw.example.com", ssl_only=True)
+        assert scripted(client).calls[0][0] == (
+            "connect",
+            "--gateway",
+            "gw.example.com",
+            "--username",
+            "ali",
+            "--ssl-only",
+        )
+
+    def test_portal_and_gateway(self) -> None:
+        client = cli_client([])
+        client.connect("vpn.example.com", gateway="10.0.0.1")
+        assert scripted(client).calls[0][0] == (
+            "connect",
+            "--portal",
+            "vpn.example.com",
+            "--gateway",
+            "10.0.0.1",
+        )
+
+    def test_certificate_auth_imports_first(self, tmp_path: Path) -> None:
+        cert = tmp_path / "me.p12"
+        cert.write_bytes(b"x")
+        client = GlobalProtect(
+            FakeRunner({"help": CLI_HELP}),
+            interactive_runner=ScriptedInteractiveRunner(
+                [],
+                "Connected\n",
+                by_command={
+                    "import-certificate": (
+                        ["Please input passcode: "],
+                        "Import certificate is successful.\n",
+                    )
+                },
+            ),
+        )
+        client.connect("vpn.example.com", auth=CertificateAuth(cert, "pw"))
+        assert [call[0][0] for call in scripted(client).calls] == ["import-certificate", "connect"]
+        assert scripted(client).answers == ["pw"]
+
+    @pytest.mark.parametrize(
+        ("portal", "gateway"), [(None, None), ("--evil", None), ("a b", None), (None, "")]
+    )
+    def test_bad_hosts(self, portal: str | None, gateway: str | None) -> None:
+        with pytest.raises(ValueError):
+            cli_client([]).connect(portal, gateway=gateway)
+
+    def test_ui_build_cannot_connect(self) -> None:
+        client = GlobalProtect(ui_build_runner(), interactive_runner=ScriptedInteractiveRunner([]))
+        with pytest.raises(GPCommandUnavailable) as info:
+            client.connect("vpn.example.com")
+        assert info.value.command == "connect"
+        assert scripted(client).calls == []
+
+    def test_rejected_by_client(self) -> None:
+        client = cli_client([], final=fixture("help"))
+        with pytest.raises(GPCommandUnavailable):
+            client.connect("vpn.example.com")
+
+    @pytest.mark.parametrize("answer", ["12\n34", "12\r"])
+    def test_multi_line_answer_refused(self, answer: str) -> None:
+        with pytest.raises(ValueError, match="single line"):
+            cli_client(["OTP: "]).connect("vpn.example.com", on_challenge=Handler(answer))
+
+    def test_non_string_answer_refused(self) -> None:
+        with pytest.raises(TypeError):
+            cli_client(["OTP: "]).connect(
+                "vpn.example.com",
+                on_challenge=lambda challenge: 1234,  # type: ignore[arg-type,return-value]
+            )
+
+
+class TestImportCertificate:
+    def make(self, steps: list[str], final: str) -> GlobalProtect:
+        return GlobalProtect(
+            ui_build_runner(), interactive_runner=ScriptedInteractiveRunner(steps, final)
+        )
+
+    def test_success(self, tmp_path: Path) -> None:
+        cert = tmp_path / "me.p12"
+        cert.write_bytes(b"x")
+        client = self.make(["Please input passcode: "], "Import certificate is successful.\n")
+        client.import_certificate(cert, "pw")
+        assert scripted(client).calls[0][0] == ("import-certificate", "--location", str(cert))
+        assert scripted(client).answers == ["pw"]
+
+    def test_passphrase_asked_from_handler(self, tmp_path: Path) -> None:
+        cert = tmp_path / "me.p12"
+        cert.write_bytes(b"x")
+        client = self.make(["Please input passcode: "], "Import certificate is successful.\n")
+        handler = Handler("pw")
+        client.import_certificate(cert, on_challenge=handler)
+        assert handler.challenges[0].prompt == "Please input passcode:"
+
+    def test_failure(self, tmp_path: Path) -> None:
+        cert = tmp_path / "me.p12"
+        cert.write_bytes(b"x")
+        client = self.make(["Please input passcode: "], "Wrong passcode.\n")
+        with pytest.raises(GPCommandFailed):
+            client.import_certificate(cert, "bad")
+
+    def test_missing_file(self, tmp_path: Path) -> None:
+        with pytest.raises(FileNotFoundError, match="Certificate file not found"):
+            self.make([], "").import_certificate(tmp_path / "missing.p12")
+
+
+def test_default_interactive_runner() -> None:
+    assert isinstance(GlobalProtect().interactive_runner, PtyRunner)
+
+
+def test_bad_connect_timeout() -> None:
+    with pytest.raises(ValueError, match="Timeout"):
+        GlobalProtect(connect_timeout=0)
+
+
+def test_connect_patterns_are_used() -> None:
+    client = cli_client(["Password: "])
+    client.connect("vpn.example.com", auth=UsernameAuth("ali", "pw"))
+    assert scripted(client).prompts[0].kind.name == "PASSWORD"
+    assert CONNECT_PROMPTS.detect("Password: ") is not None
+
+
+def test_auto_confirm_answers_yes() -> None:
+    # For commands the caller already confirmed (e.g. remove_user), yes/no questions get "y".
+    client = cli_client(["Do you want to continue(y/n)? "])
+    client._interact(
+        ["remove-user"],
+        auth=None,
+        on_challenge=None,
+        patterns=CONNECT_PROMPTS,
+        timeout=5,
+        auto_confirm=True,
+    )
+    assert scripted(client).answers == ["y"]

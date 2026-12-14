@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 09:29+0300\n"
+"POT-Creation-Date: 2026-12-14 09:36+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -15,9 +15,48 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/pardus_gp/auth.py
+#, python-brace-format
+msgid "{name} must be a string"
+msgstr "{name} bir metin olmalı"
+
+#: src/pardus_gp/auth.py
+#, python-brace-format
+msgid "{name} must not be empty"
+msgstr "{name} boş olamaz"
+
+#: src/pardus_gp/challenge.py
+msgid "Unknown prompt kind: {kind!r}"
+msgstr "Bilinmeyen istem türü: {kind!r}"
+
+#: src/pardus_gp/challenge.py
+msgid "Invalid prompt pattern {pattern!r}: {error}"
+msgstr "Geçersiz istem kalıbı {pattern!r}: {error}"
+
 #: src/pardus_gp/client.py src/pardus_gp/runner.py
 msgid "Timeout must be a positive number, got {timeout!r}"
 msgstr "Zaman aşımı pozitif bir sayı olmalı, {timeout!r} verildi"
+
+#: src/pardus_gp/client.py
+msgid "The answer to a question must be a string"
+msgstr "Bir sorunun yanıtı metin olmalı"
+
+#: src/pardus_gp/client.py
+msgid "An answer must be a single line"
+msgstr "Yanıt tek satır olmalı"
+
+#: src/pardus_gp/client.py
+#, python-brace-format
+msgid "Certificate file not found: {path}"
+msgstr "Sertifika dosyası bulunamadı: {path}"
+
+#: src/pardus_gp/client.py
+msgid "Give a portal or a gateway to connect to"
+msgstr "Bağlanmak için bir portal ya da ağ geçidi verin"
+
+#: src/pardus_gp/client.py
+msgid "Not a valid host name: {host!r}"
+msgstr "Geçerli bir sunucu adı değil: {host!r}"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -27,7 +66,8 @@ msgstr "GlobalProtect kurulu değil: {binary} bulunamadı"
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "GlobalProtect command '{command}' timed out after {timeout:g} s"
-msgstr "GlobalProtect komutu '{command}' {timeout:g} sn sonra zaman aşımına uğradı"
+msgstr ""
+"GlobalProtect komutu '{command}' {timeout:g} sn sonra zaman aşımına uğradı"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -41,7 +81,8 @@ msgstr ""
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "GlobalProtect command '{command}' failed (exit code {returncode})"
-msgstr "GlobalProtect komutu '{command}' başarısız oldu (çıkış kodu {returncode})"
+msgstr ""
+"GlobalProtect komutu '{command}' başarısız oldu (çıkış kodu {returncode})"
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -54,6 +95,20 @@ msgid ""
 "GlobalProtect {found} is too old: version {minimum} or newer is required"
 msgstr ""
 "GlobalProtect {found} çok eski: {minimum} veya daha yeni bir sürüm gerekli"
+
+#: src/pardus_gp/errors.py
+msgid "GlobalProtect login failed"
+msgstr "GlobalProtect girişi başarısız oldu"
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "GlobalProtect asks '{prompt}' but there is no handler to answer it"
+msgstr "GlobalProtect '{prompt}' soruyor ancak bunu yanıtlayacak bir işleyici yok"
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "Cancelled at '{prompt}'"
+msgstr "'{prompt}' adımında iptal edildi"
 
 #: src/pardus_gp/runner.py
 msgid "Command arguments must be a list of strings"

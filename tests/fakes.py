@@ -4,6 +4,7 @@
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from pardus_gp.challenge import Prompt, PromptPatterns, Responder
 from pardus_gp.models import CommandResult
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -47,3 +48,44 @@ def ui_build_runner() -> FakeRunner:
         {"show --version": fixture("show--version"), "show": fixture("show")},
         default=fixture("help"),
     )
+
+
+class ScriptedInteractiveRunner:
+    """Plays a conversation: prints each step, answers prompts through `respond`, then `final`."""
+
+    def __init__(
+        self,
+        steps: Sequence[str],
+        final: str = "",
+        returncode: int = 0,
+        by_command: Mapping[str, tuple[Sequence[str], str]] | None = None,
+    ) -> None:
+        self.steps = list(steps)
+        self.final = final
+        self.returncode = returncode
+        # Optional per-command scripts, keyed by the first argument (e.g. "import-certificate").
+        self.by_command = dict(by_command or {})
+        self.calls: list[tuple[tuple[str, ...], float]] = []
+        self.prompts: list[Prompt] = []
+        self.answers: list[str] = []
+
+    def run_interactive(
+        self,
+        args: Sequence[str],
+        *,
+        respond: Responder,
+        patterns: PromptPatterns,
+        timeout: float,
+    ) -> CommandResult:
+        args = tuple(args)
+        self.calls.append((args, timeout))
+        steps, final = self.by_command.get(args[0], (self.steps, self.final))
+        transcript = ""
+        for step in steps:
+            transcript += step
+            prompt = patterns.detect(step)
+            if prompt is not None:
+                self.prompts.append(prompt)
+                self.answers.append(respond(prompt))
+        transcript += final
+        return CommandResult(args=args, returncode=self.returncode, stdout=transcript)

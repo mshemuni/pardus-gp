@@ -492,9 +492,14 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     `tests/fixtures/ui-6.2.8-1057/`). Non-zero exit codes still raise `GPCommandFailed`.
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
+  - `connect()` is wired (arguments, auth, prompts, MFA) and returns the transcript; still needed: read the
+    result/state from the real CLI-only output.
 - [ ] M2 All other subcommands from §10 (verify options with `help` / `--help` first)
-- [ ] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` (verify prompts against the real client)
-- [ ] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`)
+- [x] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` — built and tested with fakes
+  - [ ] verify prompt texts and `import-certificate` success text against the real client
+- [x] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`) — tested with stand-in
+  programs (echo off, timeouts, process-group kill, answering time not counted)
+  - [ ] verify against the real client (codes read from the tty or stdin; text after a wrong code)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
@@ -558,3 +563,5 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Pinned to Debian 13 versions: `textual==2.1.2`, `PyGObject==3.50.0`, build `setuptools==78.1.1`; dev tools pinned exactly, transitive ones in `constraints-dev.txt` | M0; versions checked on sources.debian.org and PyPI |
 | 2026-12-14 | M0 scaffold done: package, `utils.py` (Fixer/Checker), gettext i18n (en, tr), tox green (py313, py314, lint, type, i18n; 100 % branch coverage) | M0 |
 | 2026-12-14 | M1 done: `SubprocessRunner`, `GlobalProtect.version()/check_version()/commands()/supports()/is_cli_build()`, errors, parser, real UI-build fixtures; rejected commands detected by text (exit code is always 0) | M1 |
+| 2026-12-14 | M2 (without real client): `PtyRunner`, `PromptPatterns` (per-command rules: `passcode` = certificate passphrase for `import-certificate`, MFA code for `connect`; strong MFA words before `password`), `Challenge`/`on_challenge`, auth classes, `connect()`, `import_certificate()`. A credential asked twice = rejected (`GPAuthError`); answers must be one line; portal/gateway must look like a host (no leading `-`); time spent answering does not count toward the timeout | Claude, during M2 |
+| 2026-12-14 | `Checker.is_number` is typed `TypeIs[int \| float]` so callers need no second `isinstance` | from user's review |

@@ -18,3 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SubprocessRunner` and the `Runner` protocol for running `globalprotect` (timeouts, no shell).
 - Exceptions: `GPError`, `GPNotInstalled`, `GPTimeout`, `GPCommandUnavailable`, `GPCommandFailed`,
   `GPParseError`, `GPUnsupportedVersion` (stable `code`, translated messages).
+- `PtyRunner`: runs commands that ask questions in a pseudo-terminal, detects prompts and answers them
+  (echo off, so secrets never appear in output).
+- Prompts and MFA: `PromptPatterns`, `Prompt`, `Challenge`, `ChallengeKind` and the `on_challenge` callback.
+- Login methods: `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` (secrets masked in `repr`).
+- `GlobalProtect.connect()` and `import_certificate()` (output format still to be verified on the
+  CLI-only client).
+- Exceptions: `GPAuthError`, `GPChallengeRequired`, `GPChallengeCancelled`.

@@ -126,3 +126,39 @@ class GPUnsupportedVersion(GPError):
         )
         self.found = found
         self.minimum = minimum
+
+
+class GPAuthError(GPError):
+    """Login failed: credentials rejected, or a question could not be answered."""
+
+    code: ClassVar[str] = "auth_failed"
+
+    def __init__(self, message: str | None = None) -> None:
+        """Use `message`, or a general "login failed" message."""
+        super().__init__(message or _("GlobalProtect login failed"))
+
+
+class GPChallengeRequired(GPAuthError):
+    """GlobalProtect asked a question (e.g. an MFA code) but no ``on_challenge`` handler exists."""
+
+    code: ClassVar[str] = "challenge_required"
+
+    def __init__(self, prompt: str) -> None:
+        """Build the message for the unanswered `prompt`."""
+        super().__init__(
+            _("GlobalProtect asks '{prompt}' but there is no handler to answer it").format(
+                prompt=prompt
+            )
+        )
+        self.prompt = prompt
+
+
+class GPChallengeCancelled(GPAuthError):
+    """The person cancelled a question (the ``on_challenge`` handler returned None)."""
+
+    code: ClassVar[str] = "challenge_cancelled"
+
+    def __init__(self, prompt: str) -> None:
+        """Build the message for the cancelled `prompt`."""
+        super().__init__(_("Cancelled at '{prompt}'").format(prompt=prompt))
+        self.prompt = prompt
