@@ -10,6 +10,7 @@ from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
     GP_COMMAND_LINE_PATTERN,
     GP_ERROR_LINE_PATTERN,
+    GP_NOT_CONNECTED_MARKERS,
     GP_UNAVAILABLE_MARKERS,
     GP_USAGE_ERROR_MARKERS,
     GP_VERSION_PATTERN,
@@ -86,6 +87,18 @@ def find_usage_error(output: str) -> str | None:
     """
     text = clean_output(output).strip()
     if not text.startswith(GP_USAGE_ERROR_MARKERS):
+        return None
+    return text.splitlines()[0].strip()
+
+
+def find_not_connected(output: str) -> str | None:
+    """Return the first line of `output` if the client found no connection to act on, else None.
+
+    With nothing connected, the CLI-only build's ``disconnect`` prints ``Configuration was not
+    downloaded, cannot be disconnected.`` and exits with code 0 (#17).
+    """
+    text = clean_output(output).strip()
+    if not text.startswith(GP_NOT_CONNECTED_MARKERS):
         return None
     return text.splitlines()[0].strip()
 

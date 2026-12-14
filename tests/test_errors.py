@@ -10,6 +10,7 @@ from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPError,
+    GPNotConnected,
     GPNotInstalled,
     GPParseError,
     GPTimeout,
@@ -26,6 +27,7 @@ ALL = [
     GPParseError("show --version", "???"),
     GPUnsupportedVersion(Version(6, 1, 0), Version(6, 2, 8)),
     GPUsageError("set-config", 0, "Usage: x", "Usage: x"),
+    GPNotConnected("disconnect", 0, "x", "x"),
 ]
 
 
@@ -77,6 +79,15 @@ def test_usage_error_is_command_failed() -> None:
     assert isinstance(error, GPCommandFailed)
     assert str(error) == "GlobalProtect rejected the options of 'set-config': Usage: set-config"
     assert error.reason == "Usage: set-config"
+
+
+def test_not_connected_is_command_failed() -> None:
+    reason = "Configuration was not downloaded, cannot be disconnected."
+    error = GPNotConnected("disconnect", 0, reason + "\n", reason)
+    assert isinstance(error, GPCommandFailed)
+    assert error.code == "not_connected"
+    assert str(error) == f"GlobalProtect is not connected; 'disconnect' did nothing: {reason}"
+    assert (error.returncode, error.reason) == (0, reason)
 
 
 def test_messages_are_translated(locale_dir: Path) -> None:

@@ -132,6 +132,28 @@ class GPUsageError(GPCommandFailed):
         )
 
 
+class GPNotConnected(GPCommandFailed):
+    """``globalprotect`` found no connection to act on (#17).
+
+    ``disconnect`` with nothing connected prints ``Configuration was not downloaded, cannot be
+    disconnected.`` and exits with code 0. Callers that only want the tunnel down can catch this
+    one and carry on.
+    """
+
+    code: ClassVar[str] = "not_connected"
+
+    def __init__(self, command: str, returncode: int, output: str, reason: str) -> None:
+        """Build the message for `command` that found no connection, with the client's `reason`."""
+        super().__init__(command, returncode, output, reason)
+
+    @staticmethod
+    def _describe(command: str, returncode: int, reason: str | None) -> str:
+        """Return the translated message."""
+        return _("GlobalProtect is not connected; '{command}' did nothing: {reason}").format(
+            command=command, reason=reason
+        )
+
+
 class GPParseError(GPError):
     """The output of ``globalprotect`` was not understood (a new client version?)."""
 

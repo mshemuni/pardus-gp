@@ -39,6 +39,7 @@ from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPError,
+    GPNotConnected,
     GPParseError,
     GPUnsupportedVersion,
     GPUsageError,
@@ -48,6 +49,7 @@ from pardus_gp.models import CommandResult, CommandSpec, KnownPortal, Version
 from pardus_gp.parser import (
     clean_output,
     find_error,
+    find_not_connected,
     find_usage_error,
     is_unavailable,
     parse_commands,
@@ -127,6 +129,7 @@ class GlobalProtect:
         Raises:
             GPCommandUnavailable: the client rejected the command.
             GPUsageError: the client rejected the command's options.
+            GPNotConnected: there is no connection to act on (e.g. ``disconnect``).
             GPCommandFailed: the command failed (see `_check`).
 
         """
@@ -138,8 +141,9 @@ class GlobalProtect:
 
         The CLI-only build exits with code 0 on errors too (#7), so the output decides: a
         rejection, a usage message, an ``Error: …`` line, empty output from a ``show`` option, or a
-        non-zero exit code. The output of ``help`` and ``show --error`` looks like an error but is
-        data, so only the rejection and the exit code count there.
+        non-zero exit code. A "not connected" message (#17) raises `GPNotConnected`. The output of
+        ``help`` and ``show --error`` looks like an error but is data, so only the rejection and
+        the exit code count there.
         """
         if is_unavailable(result.stdout):
             # Only the UI build lists the accepted commands after its rejection (#2).
@@ -153,6 +157,9 @@ class GlobalProtect:
         usage = None if is_data else find_usage_error(output)
         if usage is not None:
             raise GPUsageError(result.command, result.returncode, output, usage)
+        not_connected = None if is_data else find_not_connected(output)
+        if not_connected is not None:
+            raise GPNotConnected(result.command, result.returncode, output, not_connected)
         reason = None if is_data else find_error(output)
         if reason is None and result.args[:1] == ("show",) and not clean_output(output).strip():
             reason = _("no output")

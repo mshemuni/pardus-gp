@@ -65,6 +65,7 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   `_check` reads them (#7): `Error: …` → `GPCommandFailed` (with `reason`); `Wrong usage`/`Usage:`/
   `Unknown debug level.` → `GPUsageError`; empty `show --x` output → `GPCommandFailed`. `help` (starts with
   `Usage: globalprotect`) and `show --error` (prints `Error: …`) are data: only rejection and exit code count.
+  `Configuration was not downloaded, …` → `GPNotConnected(GPCommandFailed)` (#17).
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
 - `show --status` → `GlobalProtect status: Disconnected`; `--details`/`--statistics` print `Key: value`
   lines with empty values when disconnected. `show --error` keeps the last error.
@@ -75,7 +76,7 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
 - `connect` has **no `--ssl-only`**; SSL-only is `set-config --ssl-only [yes|no]` (usage text; the man page says
   a toggle). `show --ssl-only` → `no(Not allowed to change)`.
 - `disconnect` takes `--reason`, `--passcode`, `--ticket`; without a configuration it prints
-  `Configuration was not downloaded, cannot be disconnected.`
+  `Configuration was not downloaded, cannot be disconnected.` (exit 0) → `GPNotConnected` (#17).
 - `PtyRunner` works against it: prompt found, answered, no processes left behind. The test suite passes on
   the VM's Python 3.13.5.
 - **Findings are filed as GitHub issues #1–#15** (mshemuni/pardus-gp); bugs and enhancements are fixed only
@@ -635,3 +636,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Bugs and enhancements are never fixed directly: every finding becomes a GitHub issue (created with `gh` as mshemuni on mshemuni/pardus-gp, existing labels); work happens per issue. VM findings filed as #1–#15 | from user |
 | 2026-12-14 | `supports(cmd, options)` takes options from a per-release table copied from `man globalprotect` (§10) when `help` lists none; the man page is never parsed at runtime | #6 |
 | 2026-12-14 | Errors are detected from the output, since the CLI-only build always exits 0: `Error: …` → `GPCommandFailed(reason=…)`; usage messages → new `GPUsageError(GPCommandFailed)`; empty output of a `show` option → `GPCommandFailed`; `help` and `show --error` output is data | #7 |
+| 2026-12-14 | `disconnect` with nothing connected (`Configuration was not downloaded, …`) raises new `GPNotConnected(GPCommandFailed)`, code `not_connected`, client text as `reason`; not a success, but catchable on its own | #17 (user chose the subclass) |

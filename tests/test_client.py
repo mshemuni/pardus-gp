@@ -8,6 +8,7 @@ from pardus_gp.client import GlobalProtect, ends_at
 from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
+    GPNotConnected,
     GPNotInstalled,
     GPParseError,
     GPUnsupportedVersion,
@@ -141,6 +142,20 @@ class TestErrorText:
             client._run("disconnect")
         assert (info.value.returncode, info.value.reason) == (4, "boom")
 
+    def test_disconnect_without_configuration(self) -> None:
+        # Exit code 0 and no "Error:" line, yet nothing was disconnected (#17).
+        output = fixture("disconnect", CLI_BUILD)
+        client = GlobalProtect(FakeRunner({"disconnect": output}))
+        with pytest.raises(GPNotConnected) as info:
+            client._run("disconnect")
+        assert info.value.code == "not_connected"
+        assert info.value.reason == "Configuration was not downloaded, cannot be disconnected."
+        assert (info.value.command, info.value.returncode, info.value.output) == (
+            "disconnect",
+            0,
+            output,
+        )
+
     def test_show_error_reports_an_error(self) -> None:
         # The output of `show --error` is the last error: data, not a failure.
         output = clean_output(fixture("show--error", CLI_BUILD))
@@ -171,7 +186,7 @@ class TestErrorText:
         client = GlobalProtect(FakeRunner({"resubmit-hip": ""}))
         assert client._run("resubmit-hip").stdout == ""
 
-    @pytest.mark.parametrize("name", ["show--status", "show--details", "disconnect"])
+    @pytest.mark.parametrize("name", ["show--status", "show--details"])
     def test_normal_output(self, name: str) -> None:
         output = clean_output(fixture(name, CLI_BUILD))
         command = name.replace("--", " --")

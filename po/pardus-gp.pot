@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 12:00+0300\n"
+"POT-Creation-Date: 2026-12-14 13:05+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,6 +94,11 @@ msgstr ""
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "GlobalProtect rejected the options of '{command}': {reason}"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid "GlobalProtect is not connected; '{command}' did nothing: {reason}"
 msgstr ""
 
 #: src/pardus_gp/errors.py

@@ -45,6 +45,9 @@ GP_ERROR_LINE_PATTERN: Final = re.compile(r"^Error:[ \t]*(?P<message>.*?)[ \t]*$
 # Output that starts with one of these: the client rejected the options or their values, e.g.
 # "Wrong usage, …" (`connect --help`), "Usage: …" (`set-config`), "Unknown debug level. …".
 GP_USAGE_ERROR_MARKERS: Final = ("Wrong usage", "Usage:", "Unknown debug level.")
+# Output that starts with one of these: there is no connection to act on, e.g. `disconnect` with
+# nothing connected prints "Configuration was not downloaded, cannot be disconnected." (#17).
+GP_NOT_CONNECTED_MARKERS: Final = ("Configuration was not downloaded",)
 # Commands whose output looks like an error but is data: `help` starts with "Usage: globalprotect …"
 # and `show --error` prints the client's last error ("Error: …").
 GP_DATA_OUTPUT_ARGS: Final = (("help",), ("show", "--error"))

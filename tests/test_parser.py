@@ -9,6 +9,7 @@ from pardus_gp.models import CommandSpec, Version
 from pardus_gp.parser import (
     clean_output,
     find_error,
+    find_not_connected,
     find_usage_error,
     is_unavailable,
     parse_command_line,
@@ -155,6 +156,18 @@ class TestFindUsageError:
     def test_help_looks_like_one(self) -> None:
         # Why `_check` treats `help` output as data (GP_DATA_OUTPUT_ARGS).
         assert find_usage_error(fixture("help", CLI_BUILD)).startswith("Usage: globalprotect")  # type: ignore[union-attr]
+
+
+class TestFindNotConnected:
+    def test_disconnect_without_configuration(self) -> None:
+        # Recorded with nothing connected; the spinner clear comes first (#17).
+        assert find_not_connected(fixture("disconnect", CLI_BUILD)) == (
+            "Configuration was not downloaded, cannot be disconnected."
+        )
+
+    @pytest.mark.parametrize("name", ["show--status", "show--error", "set-config"])
+    def test_other_output(self, name: str) -> None:
+        assert find_not_connected(fixture(name, CLI_BUILD)) is None
 
 
 class TestParseCommands:

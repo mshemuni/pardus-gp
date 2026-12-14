@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release, from `man globalprotect` (6.2.8) (#6).
 - `GPUsageError` (a `GPCommandFailed`, code `wrong_usage`): the client rejected a command's options; and
   `GPCommandFailed.reason`, the client's own error text (#7).
+- `GPNotConnected` (a `GPCommandFailed`, code `not_connected`) and `parser.find_not_connected()`: the client
+  found no connection to act on (#17).
 
 ### Fixed
 
@@ -59,3 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GlobalProtect.connect()` no longer returns as a success when the client stops right after a yes/no question,
   e.g. after `n` to the untrusted-certificate question (exit code 0, nothing printed after it): it raises
   `GPChallengeCancelled`. The client's output decides, not the answer text (#9).
+- `disconnect` with nothing connected (`Configuration was not downloaded, cannot be disconnected.`, exit
+  code 0) no longer counts as a success: it raises `GPNotConnected`, which callers that only want the tunnel
+  down can catch (#17).
