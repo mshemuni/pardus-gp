@@ -1,0 +1,38 @@
+# Turkish translation of Pardus GP Client.
+# This file is distributed under the same license as the pardus-gp package (GPL-3.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: pardus-gp\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 09:22+0300\n"
+"PO-Revision-Date: 2026-12-14 09:30+0300\n"
+"Last-Translator: Pardus GP Client contributors\n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/pardus_gp/utils.py
+msgid "Not a number: {value!r}"
+msgstr "Sayı değil: {value!r}"
+
+#: src/pardus_gp/utils.py
+#, python-brace-format
+msgid "Expected a number or a string, got {type}"
+msgstr "Sayı ya da metin bekleniyordu, {type} verildi"
+
+#: src/pardus_gp/utils.py
+msgid "Not a finite number: {value!r}"
+msgstr "Sonlu bir sayı değil: {value!r}"
+
+#: src/pardus_gp/utils.py
+#, python-brace-format
+msgid "Expected a string, got {type}"
+msgstr "Metin bekleniyordu, {type} verildi"
+
+#: src/pardus_gp/utils.py
+msgid "Unsupported language: {value!r} (supported: {supported})"
+msgstr "Desteklenmeyen dil: {value!r} (desteklenenler: {supported})"

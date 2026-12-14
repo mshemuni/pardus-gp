@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Exact versions of every development dependency, direct and transitive (todo.md §14).
+# Used by tox (PIP_CONSTRAINT) and: pip install -c constraints-dev.txt -e ".[dev]"
+# Regenerate after a deliberate pin bump: pip freeze --exclude-editable, then add setuptools.
+setuptools==78.1.1
+ast_serialize==0.13.1
+cachetools==8.0.5
+colorama==0.4.6
+coverage==7.18.0
+distlib==0.4.5
+filelock==4.5.3
+iniconfig==2.3.1
+librt==0.17.0
+mypy==2.4.1
+mypy_extensions==1.2.0
+packaging==26.4
+pathspec==1.1.1
+platformdirs==4.14.10
+pluggy==1.7.0
+Pygments==2.21.0
+pyproject-api==1.14.0
+pytest==9.2.0
+pytest-cov==7.1.0
+python-discovery==1.9.12
+ruff==0.17.7
+tomli_w==1.2.0
+tox==4.68.4
+typing_extensions==4.16.0
+virtualenv==21.17.5

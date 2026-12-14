@@ -2,3 +2,24 @@
 .idea/
 __pycache__/
 *.pyc
+
+# pyenv (machine-specific interpreter list)
+.python-version
+
+# tooling
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# build output
+build/
+dist/
+*.egg-info/
+
+# compiled translations (built from po/)
+*.mo
+src/pardus_gp/locale/

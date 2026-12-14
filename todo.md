@@ -406,8 +406,14 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - **Python ≥ 3.13** (`requires-python = ">=3.13"`); tested on 3.13 and 3.14. Core uses only the standard library.
   3.13 because it is the system Python of Debian 13, so the .deb can use the system `python3` and `python3-gi`.
 - **Distribution: pip and .deb.**
-  - pip: `pip install pardus-gp` (core), `pardus-gp[tui]` (adds Textual), `pardus-gp[gui]` (adds PyGObject),
-    `pardus-gp[keyring]` (adds PyGObject for libsecret; system `gir1.2-secret-1` needed).
+  - pip: `pip install pardus-gp` (core, no dependencies) plus **combinable extras**, e.g.
+    `pip install "pardus-gp[test,docs,gui]"`:
+    - runtime: `tui` (`textual==2.1.2`), `gui` (`PyGObject==3.50.0`), `keyring` (`PyGObject==3.50.0`; system
+      `gir1.2-secret-1` needed)
+    - development: `test` (pytest, pytest-cov), `lint` (ruff), `type` (mypy), `docs` (ruff, checks docstrings),
+      `dev` (tox + test, lint, type, docs)
+    - `all`: every extra above
+    Transitive dev dependencies are pinned in `constraints-dev.txt` (used by tox via `PIP_CONSTRAINT`).
   - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
     `gir1.2-ayatanaappindicator3-0.1`, `python3-textual`, `gir1.2-secret-1`;
     Recommends `gnome-keyring`; no bundled interpreter, no pip-built PyGObject.
@@ -422,8 +428,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - Every pin bump is deliberate and gets a row in **Change**.
 - **TUI toolkit: Textual.** Clickable widgets, focus, scrolling and keyboard navigation built in.
   `connect` and other blocking calls run in Textual workers (`@work(thread=True)`); MFA challenges open a modal
-  screen (message + code input + Cancel). Minimum Textual version = the one in Debian 13 (listings disagree:
-  0.52.1 vs 2.1.2; verify in the VM) so the .deb works with the system package.
+  screen (message + code input + Cancel). Textual version = the one in Debian 13: **2.1.2** (checked on
+  sources.debian.org; PyGObject there is 3.50.0, setuptools 78.1.1).
 - **Documentation language: English only** (README, docs, docstrings, CHANGELOG). The *software* is still
   translated (§12); only the docs are English-only.
 - **Docs = `README.md` + docstrings.** No generated API site (no Sphinx). Every public module, class and
@@ -475,8 +481,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   container. Bitbucket runs no CI.
 
 ### 16. Milestones
-- [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text, gettext setup + `po/`)
-- [ ] M0 `tox.ini` (py313, py314, lint, type, i18n), run locally
+- [x] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text, gettext setup + `po/`)
+- [x] M0 `tox.ini` (py313, py314, lint, type, i18n), run locally
 - [ ] M0 GitHub repo + Bitbucket mirror
 - [ ] Later: GitHub Actions running the tox envs
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
@@ -544,3 +550,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Releases: SemVer from `0.1.0`, `CHANGELOG.md` (Keep a Changelog), tags `vX.Y.Z`, .deb `X.Y.Z-N` | from user (approved Claude's recommendation) |
 | 2026-12-14 | Documentation in English only (software UI stays translated) | from user; API-docs tool still open |
 | 2026-12-14 | Docs: README + docstrings only, no generated API docs | from user |
+| 2026-12-14 | Combinable pip extras: `tui`, `gui`, `keyring`, `test`, `lint`, `type`, `docs`, `dev`, `all` | from user |
+| 2026-12-14 | Pinned to Debian 13 versions: `textual==2.1.2`, `PyGObject==3.50.0`, build `setuptools==78.1.1`; dev tools pinned exactly, transitive ones in `constraints-dev.txt` | M0; versions checked on sources.debian.org and PyPI |
+| 2026-12-14 | M0 scaffold done: package, `utils.py` (Fixer/Checker), gettext i18n (en, tr), tox green (py313, py314, lint, type, i18n; 100 % branch coverage) | M0 |

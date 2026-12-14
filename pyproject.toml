@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[build-system]
+requires = ["setuptools==78.1.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pardus-gp"
+dynamic = ["version"]
+description = "Pardus GP Client: Python wrapper, CLI, TUI and GUI for the GlobalProtect Linux CLI"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+dependencies = []
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: English",
+    "Natural Language :: Turkish",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Networking",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+# Combine freely: pip install "pardus-gp[test,docs,gui]", or "pardus-gp[all]" for everything.
+# Runtime extras: exact pins to the versions Debian 13 (trixie) ships.
+tui = ["textual==2.1.2"]
+gui = ["PyGObject==3.50.0"]
+keyring = ["PyGObject==3.50.0"]
+# Development extras: exact pins. Transitive dependencies are pinned in constraints-dev.txt.
+test = ["pytest==9.2.0", "pytest-cov==7.1.0"]
+lint = ["ruff==0.17.7"]
+type = ["mypy==2.4.1"]
+# Docs are README + docstrings (no generated site); docstrings are checked by ruff's "D" rules.
+docs = ["ruff==0.17.7"]
+dev = ["tox==4.68.4", "pardus-gp[test,lint,type,docs]"]
+all = ["pardus-gp[tui,gui,keyring,dev]"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pardus_gp.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pardus_gp = ["py.typed", "locale/*/LC_MESSAGES/*.mo"]
+
+# ---------------------------------------------------------------- pytest / coverage
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+xfail_strict = true
+
+[tool.coverage.run]
+branch = true
+source = ["pardus_gp"]
+# GTK window code is excluded from the coverage gate (todo.md §15).
+omit = ["*/pardus_gp/gui/windows/*"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+# ---------------------------------------------------------------- ruff
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests", "tools"]
+extend-exclude = [
+    "main.py",  # PyCharm sample script, not part of the project
+    "*.md",     # keep design-doc code sketches as written
+]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "SIM",      # simplify
+    "RUF",      # ruff-specific
+    "S",        # bandit (security)
+    "PTH",      # use pathlib
+    "D",        # docstrings
+]
+# Turkish letters are expected in strings and comments.
+allowed-confusables = ["ı", "İ"]
+ignore = [
+    "D203",  # one blank line before class docstring (conflicts with D211)
+    "D213",  # multi-line summary on second line (conflicts with D212)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D"]   # assert and docstrings are fine in tests
+"tools/**" = ["S603", "S607"]  # tools run gettext binaries by name
+
+# ---------------------------------------------------------------- mypy
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests", "tools"]
+mypy_path = "src"
+warn_unreachable = true
