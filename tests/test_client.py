@@ -4,7 +4,7 @@
 import pytest
 
 from fakes import CLI_BUILD, FakeRunner, cli_build_runner, fixture, ui_build_runner
-from pardus_gp.client import GlobalProtect
+from pardus_gp.client import GlobalProtect, ends_at
 from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
@@ -274,3 +274,21 @@ class TestCommands:
         client.commands()
         client.supports("show")
         assert len(runner.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("output", "answer", "expected"),
+    [
+        ("Retrieving configuration...\nContinue(y/n)?", "n", True),
+        ("Continue(y/n)?n\n", "n", True),  # echoed answer
+        ("Continue(y/n)? n\n\n", "n", True),
+        ("Continue(y/n)?  \n\n", "", True),
+        ("Continue(y/n)?y\nRetrieving configuration...\n", "y", False),
+        ("Continue(y/n)? Connected\n", "n", False),  # same line, but not the answer
+        ("Continue(y/n)?\nConnected\n", "n", False),
+        ("no question here\n", "n", False),
+        ("Continue(y/n)?\nContinue(y/n)?", "n", True),  # the last one counts
+    ],
+)
+def test_ends_at(output: str, answer: str, expected: bool) -> None:
+    assert ends_at(output, "Continue(y/n)?", answer) is expected

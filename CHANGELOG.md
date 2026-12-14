@@ -56,3 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Error: …` line raises `GPCommandFailed` (e.g. `connect` to a host that is not a GlobalProtect portal),
   `Wrong usage, …`, `Usage: …` and `Unknown debug level. …` raise `GPUsageError`, and empty output from a
   `show` option raises `GPCommandFailed`. The output of `help` and `show --error` is data and not checked (#7).
+- `GlobalProtect.connect()` no longer returns as a success when the client stops right after a yes/no question,
+  e.g. after `n` to the untrusted-certificate question (exit code 0, nothing printed after it): it raises
+  `GPChallengeCancelled`. The client's output decides, not the answer text (#9).

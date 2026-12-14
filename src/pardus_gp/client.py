@@ -67,6 +67,18 @@ from pardus_gp.utils import (
 )
 
 
+def ends_at(output: str, question: str, answer: str = "") -> bool:
+    """Return True if `output` prints nothing after the last `question` (the command stopped there).
+
+    `answer` right after the question is skipped: a terminal with echo on shows it there (the
+    recorded fixtures show ``(y/n)?n``), and it is not output of the command.
+    """
+    _before, found, after = output.rpartition(question)
+    if not found:
+        return False
+    return not after.lstrip(" ").removeprefix(answer).strip()
+
+
 class GlobalProtect:
     """Wrapper for the installed ``globalprotect`` CLI. Calls block until they finish."""
 
@@ -266,15 +278,21 @@ class GlobalProtect:
         2. ``y`` for a yes/no question, only if `auto_confirm` (the caller already asked for it).
         3. `on_challenge`, with a `Challenge` (MFA codes, security questions, unknown prompts).
 
+        If the command ends right after a yes/no question, with nothing printed after it, it did
+        not go on: the CLI-only build stops that way, with exit code 0 and no error, when ``n`` is
+        answered to the untrusted-certificate question (#9). That raises `GPChallengeCancelled`.
+
         Raises:
             GPChallengeRequired: a question came but `on_challenge` is None.
-            GPChallengeCancelled: `on_challenge` returned None.
+            GPChallengeCancelled: `on_challenge` returned None, or the command stopped right after
+                a yes/no question.
             GPAuthError: a credential was asked again (rejected).
             TypeError: `on_challenge` returned something other than a string.
             ValueError: an answer contains a line break.
 
         """
         answered: set[PromptKind] = set()
+        confirms: list[tuple[str, str]] = []  # yes/no questions asked and their answers
 
         def respond(prompt: Prompt) -> str:
             answer = auth.respond(prompt) if auth is not None else None
@@ -294,12 +312,17 @@ class GlobalProtect:
                     raise TypeError(_("The answer to a question must be a string"))
             if "\n" in answer or "\r" in answer:
                 raise ValueError(_("An answer must be a single line"))
+            if prompt.kind is PromptKind.CONFIRM:
+                confirms.append((prompt.text, answer))
             return answer
 
         result = self.interactive_runner.run_interactive(
             args, respond=respond, patterns=patterns, timeout=timeout
         )
-        return self._check(result)
+        result = self._check(result)
+        if confirms and ends_at(result.stdout, *confirms[-1]):
+            raise GPChallengeCancelled(confirms[-1][0])
+        return result
 
     def import_certificate(
         self,
@@ -352,7 +375,9 @@ class GlobalProtect:
         Raises:
             ValueError: neither `portal` nor `gateway` given, or one is not a valid host name.
             GPCommandUnavailable: this client cannot connect (UI build).
-            GPChallengeRequired, GPChallengeCancelled, GPAuthError: see `_interact`.
+            GPChallengeCancelled: a question was cancelled, or the client stopped after a yes/no
+                question, e.g. ``n`` to the untrusted-certificate warning (#9).
+            GPChallengeRequired, GPAuthError: see `_interact`.
             GPTimeout: no result within ``connect_timeout`` seconds.
 
         """

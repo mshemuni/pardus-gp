@@ -171,6 +171,28 @@ class TestConnect:
         assert info.value.reason == "Cannot connect to GlobalProtect Portal."
         assert scripted(client).answers == ["y"]
 
+    def test_stopped_after_certificate_question(self) -> None:
+        # Recorded: "n" to the untrusted-certificate question; exit code 0, nothing after it (#9).
+        transcript = fixture("connect-untrusted-no", CLI_BUILD)
+        question, echo = transcript.split("(y/n)?", 1)
+        client = cli_client([question + "(y/n)?"], final=echo)
+        with pytest.raises(GPChallengeCancelled) as info:
+            client.connect("portal.invalid", on_challenge=Handler("n"))
+        assert info.value.prompt == "Do you want to continue(y/n)?"
+        assert scripted(client).answers == ["n"]
+
+    def test_stopped_after_question_without_echo(self) -> None:
+        # The PtyRunner turns echo off: the output ends with the question itself.
+        client = cli_client(["Do you want to continue(y/n)?"], final="")
+        with pytest.raises(GPChallengeCancelled):
+            client.connect("vpn.example.com", on_challenge=Handler("n"))
+
+    def test_output_after_question_is_not_a_stop(self) -> None:
+        # The client's result decides, not the answer text.
+        client = cli_client(["Continue (y/n)? "], final="\nConnected\n")
+        result = client.connect("vpn.example.com", on_challenge=Handler("n"))
+        assert result.stdout.endswith("Connected\n")
+
     def test_rejected_by_client(self) -> None:
         client = cli_client([], final=fixture("help"))
         with pytest.raises(GPCommandUnavailable):
