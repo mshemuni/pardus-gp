@@ -145,13 +145,14 @@ tests/
 - **`Fixer`:** only `@staticmethod`s. Takes a value, **returns a corrected value** of the right type.
   E.g. `Fixer.number("42") -> 42`, `Fixer.number(42) -> 42`. If it can't be fixed → raises (`ValueError`/`TypeError`,
   per §7); never returns `None` silently.
-- **`Checker`:** only `@staticmethod`s. **Raises on failure, returns `None` on success**; never returns a bool.
-  E.g. `Checker.is_number(value)` raises `TypeError`/`ValueError` if not a number. Names read as assertions;
-  each docstring says "Raises …".
+- **`Checker`:** only `@staticmethod`s, named `is_…` / `has_…`. **Returns a `bool`, never raises**
+  (any input, even the wrong type, just gives `False`). E.g. `Checker.is_number("42") -> False`,
+  `Checker.is_number(42) -> True`. **The caller decides and raises** the right error (§7):
+  `if not Checker.is_number(value): raise TypeError(_("…"))`.
 - **Sub-packages extend the parent:** `tui/utils.py` has `class Fixer(pardus_gp.utils.Fixer)` and
   `class Checker(pardus_gp.utils.Checker)`, adding their own static methods; code in a sub-package imports from its
   own `utils.py` and gets both.
-- Errors raised by `Checker`/`Fixer` follow §7 (built-ins first) and carry translated messages (§12).
+- Errors raised by `Fixer` and by callers of `Checker` follow §7 (built-ins first) and carry translated messages (§12).
 
 ### 6. Data model
 - `ConnectionState` (enum): DISCONNECTED, CONNECTING, CONNECTED, DISCONNECTING, ERROR, UNKNOWN
@@ -502,3 +503,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | Sync API only; no asyncio API (frontends use worker threads) | from user |
 | 2026-12-14 | Status detection: `show --status` is the source of truth with adaptive polling; event-log mtime only triggers an immediate poll, log text never parsed | from user (approved Claude's recommendation) |
 | 2026-12-14 | `utils.py` in every package: UPPER_CASE constants, `Fixer` (static, returns corrected value) and `Checker` (static, raises, never returns bool); sub-package versions inherit from the parent's | from user; `Final` typing and error details proposed by Claude |
+| 2026-12-14 | `Checker` methods (`is_…`) return `bool` and never raise; the caller raises the error. Replaces the earlier "Checker raises" rule | from user |
