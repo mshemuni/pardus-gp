@@ -9,7 +9,8 @@
 - Wrap the Palo Alto GlobalProtect Linux CLI (`/usr/bin/globalprotect`). **Four parts**, all on one core:
   1. **Python library** `pardus_gp`: typed API (the core)
   2. **CLI** `pardus-gp <command>`: one-shot commands for scripts and quick use
-  3. **TUI** `pardus-gp --tui`: full-screen interactive terminal app (menus, live status, keyboard navigation)
+  3. **TUI** `pardus-gp --tui`: full-screen interactive terminal app (menus, live status, keyboard navigation,
+     **mouse clicks**: every button/menu item/field is clickable; everything also works keyboard-only)
   4. **GUI** `pardus-gp --gui`: GTK 3 desktop app with a **system tray icon**
 - CLI, TUI and GUI contain no GlobalProtect logic of their own: they only call the library.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
@@ -293,7 +294,7 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 - [ ] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`)
 - [ ] M2 `known_portals()` reader for `pangpa.xml` (verify the CLI-only client writes it)
 - [ ] M3 `pardus-gp` command-line tool
-- [ ] M4 TUI (full-screen terminal app: status, connect/disconnect, MFA prompts, advanced commands)
+- [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login and details windows)
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13)
@@ -301,8 +302,9 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] TUI toolkit: `curses` (stdlib, no new dependency; more work, plainer) or Textual (nicer, faster to build;
-      new dependency, optional `pardus-gp[tui]`, check the Debian 13 package)? Suggested: `curses`. (2026-12-14)
+- [ ] TUI toolkit (must support mouse clicks): `curses` (stdlib, no new dependency; mouse via `curses.mousemask`/
+      `KEY_MOUSE` = raw click coordinates, we map them to our own widgets by hand) or Textual (clickable widgets
+      built in; new dependency: optional `pardus-gp[tui]`, Debian 13 has `python3-textual`)? (2026-12-14)
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -327,3 +329,4 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
 | 2026-12-14 | No user switching: pardus-gp always runs `globalprotect` as the invoking user (no `run_as`, no root-mode GUI) | from user; multi-user / sudo GUI idea rejected |
 | 2026-12-14 | Support every `globalprotect` subcommand and option (§10 Command reference); yes/no prompts handled as `CONFIRM` challenges, security questions never auto-accepted | from user |
 | 2026-12-14 | Four parts: Python library, CLI, full-screen TUI (`--tui`) and GTK GUI (`--gui`); frontends only call the library | from user; TUI toolkit moved to Open questions |
+| 2026-12-14 | TUI must support mouse clicks (and stay fully usable by keyboard) | from user |
