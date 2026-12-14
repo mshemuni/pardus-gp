@@ -448,9 +448,14 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - MFA: `FakeRunner` replays scripted conversations (password → `Challenge:` → wrong code → `Challenge:` → connected),
   plus cancel, timeout, no-handler and unknown-prompt cases. No real portal needed.
 - Manual integration test against the real client on the dev machine
+- **Hosting:** **GitHub is the main repo** (commits, issues, pull requests). **Bitbucket is a read-only mirror**,
+  updated automatically from GitHub (push mirror on every push to `main` and tags).
+- **CI: GitHub Actions only** (main repo). Matrix Python 3.13 + 3.14 on Debian 13 (container): ruff, tests,
+  i18n checks; .deb build check. Bitbucket runs no CI.
 
 ### 16. Milestones
 - [ ] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text, gettext setup + `po/`)
+- [ ] M0 GitHub repo + Bitbucket mirror + GitHub Actions CI (3.13, 3.14)
 - [ ] M1 Runner + version / supported-command detection (works with the current UI build)
 - [ ] M2 Install the CLI-only package on the dev machine; capture real output as fixtures
 - [ ] M2 Status / connect / disconnect
@@ -468,7 +473,6 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- [ ] Hosting and CI: where is the repo (GitHub, Pardus GitLab, …)? CI on Python 3.13 + 3.14? (2026-12-14)
 - [ ] Code quality: strict type checking (mypy/pyright)? Minimum test coverage? (2026-12-14)
 - [ ] Releases: SemVer + CHANGELOG? (2026-12-14)
 - [ ] Docs: README/docs in English only or English + Turkish? Generated API docs (Sphinx)? (2026-12-14)
@@ -514,3 +518,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | `utils.py` in every package: UPPER_CASE constants, `Fixer` (static, returns corrected value) and `Checker` (static, raises, never returns bool); sub-package versions inherit from the parent's | from user; `Final` typing and error details proposed by Claude |
 | 2026-12-14 | `Checker` methods (`is_…`) return `bool` and never raise; the caller raises the error. Replaces the earlier "Checker raises" rule | from user |
 | 2026-12-14 | Logging to the systemd journal via stdlib `SysLogHandler` (ident `pardus-gp`); no own log file; level setting; secrets never logged; library adds no handlers | from user (journal); design proposed by Claude |
+| 2026-12-14 | Hosting: GitHub main repo, Bitbucket read-only mirror. CI: GitHub Actions only, Python 3.13 + 3.14 | from user |
