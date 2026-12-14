@@ -19,6 +19,7 @@ Example::
 """
 
 import errno
+import logging
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -45,6 +46,7 @@ from pardus_gp.errors import (
     GPNotConnected,
     GPParseError,
     GPPortalChanged,
+    GPTimeout,
     GPUnsupportedVersion,
     GPUsageError,
 )
@@ -86,9 +88,12 @@ from pardus_gp.utils import (
     GP_REMOVE_USER_OK,
     GP_SET_NOT_ALLOWED,
     GP_SSL_ONLY_VALUES,
+    LOGGER_NAME,
     MIN_GP_VERSION,
     Checker,
 )
+
+logger = logging.getLogger(LOGGER_NAME)
 
 
 def ends_at(output: str, question: str, answer: str = "") -> bool:
@@ -493,6 +498,12 @@ class GlobalProtect:
         which runs `remove_user` first: that disconnects and clears the saved credentials. A
         connect with only a `gateway` is not checked.
 
+        If the attempt stops once the client has started (a question not answered or cancelled,
+        credentials rejected, a timeout, Ctrl-C), the agent may keep it going on its own (#30):
+        ``show --status`` stayed at ``Discovering network...``. So ``disconnect`` is run before
+        the error is raised again. That is best effort: if it fails, or asks for a passcode, the
+        original error is still the one raised.
+
         Raises:
             ValueError: neither `portal` nor `gateway` given, or one is not a valid host name.
             TypeError: `forget_saved` is not a bool.
@@ -533,16 +544,33 @@ class GlobalProtect:
             args += ["--gateway", gateway]
         if auth is not None:
             args += auth.connect_args()
-        result = self._interact(
-            args,
-            auth=auth,
-            on_challenge=on_challenge,
-            patterns=CONNECT_PROMPTS,
-            timeout=self.connect_timeout,
-        )
+        try:
+            result = self._interact(
+                args,
+                auth=auth,
+                on_challenge=on_challenge,
+                patterns=CONNECT_PROMPTS,
+                timeout=self.connect_timeout,
+            )
+        except (GPAuthError, GPTimeout, KeyboardInterrupt) as error:
+            self._end_failed_connect(error)
+            raise
         if not reports_connected(result.stdout):
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
         return result
+
+    def _end_failed_connect(self, error: BaseException) -> None:
+        """Run ``disconnect`` after `error` stopped a connect; never raises (#30)."""
+        logger.info("connect stopped (%s); disconnecting", type(error).__name__)
+        try:
+            self.disconnect()
+        except GPNotConnected:
+            pass
+        except (GPError, OSError) as cleanup_error:
+            logger.warning(
+                "disconnect after a failed connect failed: %s",
+                getattr(cleanup_error, "code", type(cleanup_error).__name__),
+            )
 
     def _remembered_portal(self) -> str | None:
         """Return the portal whose credentials GlobalProtect may have saved (the last-used one)."""

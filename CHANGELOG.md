@@ -78,6 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `connect()` that stops once the client has started (question not answered or cancelled, credentials
+  rejected, timeout, Ctrl-C) now runs `disconnect` before raising: the agent kept the attempt going and
+  `show --status` stayed at `Discovering network...`. Best effort; a failing disconnect never replaces the
+  original error (#30).
 - `status()` reads the step a connect is at (`Discovering network...`, `Retrieving configuration...`) as
   `CONNECTING`; it was `UNKNOWN` (#29).
 - `last_error()` returns None for `No error.`, which `show --error` prints when no error is remembered;

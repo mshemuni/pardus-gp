@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests for GlobalProtect's interactive commands: connect, disconnect, import_certificate, MFA."""
 
+import contextlib
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,7 @@ from pardus_gp.errors import (
     GPCommandUnavailable,
     GPNotConnected,
     GPPortalChanged,
+    GPTimeout,
 )
 from pardus_gp.runner import PtyRunner
 
@@ -328,6 +330,116 @@ class TestConnect:
                 "vpn.example.com",
                 on_challenge=lambda challenge: 1234,  # type: ignore[arg-type,return-value]
             )
+
+
+class TestFailedConnectIsDisconnected:
+    """A connect that stops once the client started is followed by a disconnect (#30)."""
+
+    def make(self, steps: list[str], disconnect_final: str = DISCONNECTED) -> GlobalProtect:
+        return GlobalProtect(
+            FakeRunner({"help": CLI_HELP}),
+            interactive_runner=ScriptedInteractiveRunner(
+                steps, CONNECTED, by_command={"disconnect": ([], disconnect_final)}
+            ),
+        )
+
+    def commands(self, client: GlobalProtect) -> list[str]:
+        return [call[0][0] for call in scripted(client).calls]
+
+    def test_no_handler(self) -> None:
+        client = self.make(["OTP: "])
+        with pytest.raises(GPChallengeRequired):
+            client.connect("vpn.example.com")
+        assert self.commands(client) == ["connect", "disconnect"]
+
+    def test_cancelled(self) -> None:
+        client = self.make(["OTP: "])
+        with pytest.raises(GPChallengeCancelled):
+            client.connect("vpn.example.com", on_challenge=Handler(None))
+        assert self.commands(client) == ["connect", "disconnect"]
+
+    def test_rejected_credentials(self) -> None:
+        client = self.make(["Password: ", "Password: "])
+        with pytest.raises(GPAuthError):
+            client.connect("vpn.example.com", auth=UsernameAuth("ali", "wrong"))
+        assert self.commands(client) == ["connect", "disconnect"]
+
+    def test_interrupted(self) -> None:
+        def interrupt(challenge: Challenge) -> str:
+            raise KeyboardInterrupt
+
+        client = self.make(["OTP: "])
+        with pytest.raises(KeyboardInterrupt):
+            client.connect("vpn.example.com", on_challenge=interrupt)
+        assert self.commands(client) == ["connect", "disconnect"]
+
+    def test_timeout(self) -> None:
+        class TimingOut(ScriptedInteractiveRunner):
+            def run_interactive(self, args, **kwargs):  # type: ignore[no-untyped-def]
+                if args[0] == "connect":
+                    self.calls.append((tuple(args), kwargs["timeout"]))
+                    raise GPTimeout("connect", kwargs["timeout"])
+                return super().run_interactive(args, **kwargs)
+
+        runner = TimingOut([], DISCONNECTED)
+        client = GlobalProtect(FakeRunner({"help": CLI_HELP}), interactive_runner=runner)
+        with pytest.raises(GPTimeout):
+            client.connect("vpn.example.com")
+        assert [call[0][0] for call in runner.calls] == ["connect", "disconnect"]
+
+    @pytest.mark.parametrize(
+        "disconnect_final",
+        [
+            "Configuration was not downloaded, cannot be disconnected.\n",  # not connected
+            "\nError: something\n",  # failed
+            "",  # no Disconnected line
+        ],
+    )
+    def test_cleanup_failure_keeps_the_original_error(self, disconnect_final: str) -> None:
+        client = self.make(["OTP: "], disconnect_final)
+        with pytest.raises(GPChallengeRequired):
+            client.connect("vpn.example.com")
+
+    def test_cleanup_passcode_is_not_asked(self) -> None:
+        client = GlobalProtect(
+            FakeRunner({"help": CLI_HELP}),
+            interactive_runner=ScriptedInteractiveRunner(
+                ["OTP: "], CONNECTED, by_command={"disconnect": (["Passcode: "], DISCONNECTED)}
+            ),
+        )
+        handler = Handler(None)
+        with pytest.raises(GPChallengeCancelled):
+            client.connect("vpn.example.com", on_challenge=handler)
+        assert [c.prompt for c in handler.challenges] == ["OTP:"]
+
+    def test_cleanup_os_error(self) -> None:
+        class Broken(ScriptedInteractiveRunner):
+            def run_interactive(self, args, **kwargs):  # type: ignore[no-untyped-def]
+                if args[0] == "disconnect":
+                    raise PermissionError("denied")
+                return super().run_interactive(args, **kwargs)
+
+        client = GlobalProtect(
+            FakeRunner({"help": CLI_HELP}), interactive_runner=Broken(["OTP: "], CONNECTED)
+        )
+        with pytest.raises(GPChallengeRequired):
+            client.connect("vpn.example.com")
+
+    @pytest.mark.parametrize(
+        "final", [CONNECTED, "\nError: Cannot connect to GlobalProtect Portal.\n"]
+    )
+    def test_not_after_success_or_client_error(self, final: str) -> None:
+        client = cli_client([], final=final)
+        with contextlib.suppress(GPCommandFailed):
+            client.connect("vpn.example.com")
+        assert self.commands(client) == ["connect"]
+
+    def test_not_before_the_client_starts(self) -> None:
+        remember("old.example.com")
+        client = self.make([])
+        with pytest.raises(GPPortalChanged):
+            client.connect("vpn.example.com")
+        assert self.commands(client) == []
 
 
 class TestConnectResult:
