@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:55+0300\n"
+"POT-Creation-Date: 2026-12-14 15:02+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -48,6 +48,11 @@ msgstr "metin yerine JSON yaz"
 #: src/pardus_gp/cli.py
 msgid "language of the output for this run"
 msgstr "bu çalıştırmada çıktının dili"
+
+#: src/pardus_gp/cli.py
+msgid ""
+"how much to log to the journal for this run (journalctl --user -t pardus-gp)"
+msgstr "bu çalıştırmada günlüğe ne kadar yazılacağı (journalctl --user -t pardus-gp)"
 
 #: src/pardus_gp/cli.py
 msgid "COMMAND"
@@ -346,6 +351,10 @@ msgstr ""
 #, python-brace-format
 msgid "Cancelled at '{prompt}'"
 msgstr "'{prompt}' adımında iptal edildi"
+
+#: src/pardus_gp/journal.py
+msgid "Not a log level: {name!r} (choose from {choices})"
+msgstr "Geçerli bir günlük düzeyi değil: {name!r} (seçenekler: {choices})"
 
 #: src/pardus_gp/output.py
 msgid "Connected"

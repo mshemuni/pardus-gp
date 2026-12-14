@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:55+0300\n"
+"POT-Creation-Date: 2026-12-14 15:02+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -49,6 +49,11 @@ msgstr ""
 
 #: src/pardus_gp/cli.py
 msgid "language of the output for this run"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid ""
+"how much to log to the journal for this run (journalctl --user -t pardus-gp)"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -336,6 +341,10 @@ msgstr ""
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "Cancelled at '{prompt}'"
+msgstr ""
+
+#: src/pardus_gp/journal.py
+msgid "Not a log level: {name!r} (choose from {choices})"
 msgstr ""
 
 #: src/pardus_gp/output.py

@@ -9,6 +9,7 @@ from the command line. Exit codes: 0 ok, 1 GlobalProtect or OS error, 2 usage, 1
 import argparse
 import getpass
 import io
+import logging
 import os
 import sys
 from collections.abc import Callable, Sequence
@@ -21,6 +22,7 @@ from pardus_gp.challenge import Challenge, ChallengeHandler, ChallengeKind, Prom
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPChallengeCancelled, GPChallengeRequired, GPError, GPPortalChanged
 from pardus_gp.i18n import _, set_language
+from pardus_gp.journal import log_to_journal
 from pardus_gp.output import (
     ActionDone,
     ErrorReport,
@@ -49,11 +51,15 @@ from pardus_gp.utils import (
     EXIT_INTERRUPTED,
     EXIT_OK,
     EXIT_USAGE,
+    LOG_LEVELS,
+    LOGGER_NAME,
     NO_COLOR_ENV,
     SSL_ONLY_CHOICES,
     SUPPORTED_LANGUAGES,
     TTY_PATH,
 )
+
+logger = logging.getLogger(f"{LOGGER_NAME}.cli")
 
 
 class UsageError(Exception):
@@ -195,10 +201,15 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _pre_parse(argv: Sequence[str]) -> argparse.Namespace:
-    """Read ``--lang`` and ``-m`` before the real parser is built (its help is translated)."""
+    """Read ``--lang``, ``-m`` and ``--log-level`` before the real parser is built.
+
+    The language must be set before the parser exists (its help is translated), and logging must
+    run before the command does.
+    """
     parser = _Parser(add_help=False)
     parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES)
     parser.add_argument("-m", "--machine-readable", action="store_true")
+    parser.add_argument("--log-level", choices=LOG_LEVELS)
     known, _rest = parser.parse_known_args(argv)
     return known
 
@@ -216,6 +227,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--lang", choices=SUPPORTED_LANGUAGES, help=_("language of the output for this run")
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=LOG_LEVELS,
+        help=_("how much to log to the journal for this run (journalctl --user -t pardus-gp)"),
     )
     parser.add_argument("--version", action="version", version=f"{CLI_PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar=_("COMMAND"), required=True)
@@ -412,6 +428,21 @@ def _hint(error: GPError) -> str | None:
     return None
 
 
+def _report(
+    code: str, message: str, exit_code: int, *, machine_readable: bool, hint: str | None = None
+) -> int:
+    """Print a failure: JSON on stdout with `machine_readable`, else text on stderr.
+
+    Returns `exit_code`.
+    """
+    if machine_readable:
+        print(format_result(ErrorReport(code, message), machine_readable=True), file=sys.stdout)
+    else:
+        text = _("{prog}: error: {message}").format(prog=CLI_PROG, message=message)
+        print(text if hint is None else f"{text}\n{hint}", file=sys.stderr)
+    return exit_code
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -421,6 +452,10 @@ def main(
 ) -> int:
     """Run the ``pardus-gp`` command line and return its exit code.
 
+    The language comes from ``--lang``, the settings file or the system; the log level from
+    ``--log-level`` or the settings file. The log goes to the journal; without one, to stderr
+    if ``--log-level`` is given, else nowhere.
+
     Args:
         argv: the arguments; by default ``sys.argv[1:]``.
         machine_readable: print JSON, as if ``-m`` was given.
@@ -429,21 +464,39 @@ def main(
 
     """
     argv = list(sys.argv[1:] if argv is None else argv)
-    stdout, stderr = sys.stdout, sys.stderr
-
-    def report(code: str, message: str, exit_code: int, hint: str | None = None) -> int:
-        if machine_readable:
-            print(format_result(ErrorReport(code, message), machine_readable=True), file=stdout)
-        else:
-            text = _("{prog}: error: {message}").format(prog=CLI_PROG, message=message)
-            print(text if hint is None else f"{text}\n{hint}", file=stderr)
-        return exit_code
-
     try:
         early = _pre_parse(argv)
-        machine_readable = machine_readable or early.machine_readable
-        set_language(resolve_language(early.lang, load_settings()))
+    except UsageError as error:
+        return _report(CLI_USAGE_CODE, str(error), EXIT_USAGE, machine_readable=machine_readable)
+    machine_readable = machine_readable or early.machine_readable
+    settings = load_settings()
+    set_language(resolve_language(early.lang, settings))
+    # Without a journal, stderr gets the log only when --log-level asks for it: errors are
+    # printed anyway, and repeating them as log lines is noise.
+    with log_to_journal(
+        early.log_level or settings.log_level,
+        fallback=None if early.log_level is None else sys.stderr,
+    ):
+        return _run(argv, machine_readable=machine_readable, client=client, terminal=terminal)
+
+
+def _run(
+    argv: Sequence[str],
+    *,
+    machine_readable: bool,
+    client: GlobalProtect | None,
+    terminal: Terminal | None,
+) -> int:
+    """Parse `argv`, run the command, print its result or failure; return the exit code."""
+
+    def report(code: str, message: str, exit_code: int, hint: str | None = None) -> int:
+        return _report(code, message, exit_code, machine_readable=machine_readable, hint=hint)
+
+    command = "?"
+    try:
         args = build_parser().parse_args(argv)
+        command = args.command
+        logger.debug("command: %s", command)
         result = run_command(
             args,
             GlobalProtect() if client is None else client,
@@ -457,13 +510,16 @@ def main(
     except ValueError as error:  # values the library refused (e.g. not a host name)
         return report(CLI_USAGE_CODE, str(error), EXIT_USAGE)
     except GPError as error:
+        logger.warning("%s failed: %s", command, error.code)
         return report(error.code, str(error), EXIT_ERROR, _hint(error))
     except OSError as error:
+        logger.warning("%s failed: %s (errno %s)", command, type(error).__name__, error.errno)
         return report(CLI_OS_ERROR_CODE, str(error), EXIT_ERROR)
     except KeyboardInterrupt:
+        logger.info("%s interrupted", command)
         return report(CLI_INTERRUPTED_CODE, _("Interrupted"), EXIT_INTERRUPTED)
     print(
-        format_result(result, machine_readable=machine_readable, color=_uses_color(stdout)),
-        file=stdout,
+        format_result(result, machine_readable=machine_readable, color=_uses_color(sys.stdout)),
+        file=sys.stdout,
     )
     return EXIT_OK

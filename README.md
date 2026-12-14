@@ -56,7 +56,8 @@ pardus-gp config list
 ```
 
 Passwords are asked with a hidden prompt (or read with `--password-stdin`), never taken from the
-command line. `pardus-gp --help` lists every command; `--lang tr` shows Turkish. Exit codes: 0 ok,
+command line. `pardus-gp --help` lists every command; `--lang tr` shows Turkish. The log goes to
+the systemd journal: `journalctl --user -t pardus-gp -f` (`--log-level debug` for more). Exit codes: 0 ok,
 1 error, 2 wrong usage, 130 interrupted.
 
 ## Development

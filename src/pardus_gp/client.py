@@ -297,7 +297,9 @@ class GlobalProtect:
             GPParseError: the output has no ``GlobalProtect status:`` line (a new client version?).
 
         """
-        return parse_status(self._run("show", "--status").stdout)
+        status = parse_status(self._run("show", "--status").stdout)
+        logger.debug("status: %s (%s)", status.state.value, status.text)
+        return status
 
     def last_error(self) -> str | None:
         """Return the last error the client remembers (``show --error``), or None if it has none.
@@ -356,6 +358,7 @@ class GlobalProtect:
         result = self._run("set-config", "--ssl-only", GP_SSL_ONLY_VALUES[ssl_only])
         reason = find_set_failure(result.stdout)
         if reason is None:
+            logger.info("ssl-only set to %s", GP_SSL_ONLY_VALUES[ssl_only])
             return result
         if reason.rstrip(".").casefold() == GP_SET_NOT_ALLOWED.casefold():
             raise GPNotAllowed("ssl-only")
@@ -476,6 +479,7 @@ class GlobalProtect:
         )
         if GP_IMPORT_CERTIFICATE_OK not in result.stdout:
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("certificate imported: %s", path)
 
     def connect(
         self,
@@ -544,6 +548,7 @@ class GlobalProtect:
             args += ["--gateway", gateway]
         if auth is not None:
             args += auth.connect_args()
+        logger.info("connect: portal %s, gateway %s", portal, gateway)
         try:
             result = self._interact(
                 args,
@@ -553,10 +558,12 @@ class GlobalProtect:
                 timeout=self.connect_timeout,
             )
         except (GPAuthError, GPTimeout, KeyboardInterrupt) as error:
+            logger.warning("connect failed: %s", getattr(error, "code", type(error).__name__))
             self._end_failed_connect(error)
             raise
         if not reports_connected(result.stdout):
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("connected to %s in %.1fs", portal or gateway, result.duration)
         return result
 
     def _end_failed_connect(self, error: BaseException) -> None:
@@ -603,6 +610,7 @@ class GlobalProtect:
         )
         if GP_REMOVE_USER_OK not in result.stdout:
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("saved credentials removed")
         return result
 
     def disconnect(
@@ -664,4 +672,5 @@ class GlobalProtect:
         status = find_status(result.stdout)
         if status is None or status.state is not ConnectionState.DISCONNECTED:
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
+        logger.info("disconnected")
         return result

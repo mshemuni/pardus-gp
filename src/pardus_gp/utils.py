@@ -235,6 +235,16 @@ STATE_COLORS: Final[Mapping[ConnectionState, str]] = {
 # `ssl-only on|off`.
 SSL_ONLY_CHOICES: Final[Mapping[str, bool]] = {"on": True, "off": False}
 
+# ---------------------------------------------------------------- logging (todo.md §3)
+
+# The journal's syslog socket; messages from a normal user go to that user's journal.
+JOURNAL_SOCKET: Final = Path("/dev/log")
+# Syslog tag "pardus-gp[<pid>]: ": journald stores it as SYSLOG_IDENTIFIER
+# (`journalctl -t pardus-gp`).
+JOURNAL_IDENT: Final = "pardus-gp[{pid}]: "
+JOURNAL_FORMAT: Final = "%(name)s: %(message)s"
+STDERR_LOG_FORMAT: Final = "pardus-gp: %(levelname)s: %(name)s: %(message)s"
+
 # ---------------------------------------------------------------- our own settings (todo.md §12)
 
 # `$XDG_CONFIG_HOME/pardus-gp/settings.ini`, or `~/.config/pardus-gp/settings.ini` when the

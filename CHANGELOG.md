@@ -74,6 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wrong value gives the default), `save_settings()` (keeps unknown keys, keeps an unparsable file as
   `settings.ini.broken`, replaces the file in one step) and `settings_path()`. CLI: `pardus-gp config
   list|get|set`; the language order is now `--lang` > settings > system > English (#24).
+- Logging to the systemd journal (`journalctl --user -t pardus-gp`): `pardus_gp.journal.log_to_journal()`
+  sends the `pardus_gp` logger to `/dev/log` with the tag `pardus-gp`. The CLI uses it at the level from
+  `--log-level warning|info|debug` or the `log-level` setting (default info); without a journal it writes
+  to stderr only when `--log-level` is given. The library logs connect, disconnect and other changes at
+  info, commands and timings at debug, failures with their `code`; never passwords, codes or answers (#25).
 
 ### Changed
 

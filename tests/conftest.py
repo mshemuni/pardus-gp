@@ -31,6 +31,8 @@ def _no_real_settings(
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)  # nor ~/.config/pardus-gp (#24)
     # The CLI follows the system language unless told otherwise (#24): make that English.
     monkeypatch.setenv("LANGUAGE", "en")
+    # Nor write to the real journal (#25).
+    monkeypatch.setattr("pardus_gp.journal.JOURNAL_SOCKET", Path("/nonexistent/pardus-gp-test-log"))
 
 
 @pytest.fixture(scope="session")
