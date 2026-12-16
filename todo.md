@@ -19,7 +19,7 @@
   CLI: `pardus-gp about` prints those lines with the GlobalProtect client's version as the second line
   (`-m`: JSON `type: about`); if the client cannot be asked (missing, busy) the line says why and `about`
   still succeeds. `--version` prints only `pardus-gp <version>`. TUI: a copyright line
-  above the key footer on every full screen (#50); F1 or a click on it opens the About dialog. **GUI (M5, still to do):** the same
+  above the key footer on every full screen (#50); F1 or a click on it opens the About dialog. GUI (#51): the same
   copyright line at the bottom of the main window (a click opens About) and libadwaita's About dialog with the
   same text.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
@@ -797,12 +797,12 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] advanced screen: the remaining commands (#38)
   - [x] settings screen, theme, notifications (#39)
   - [x] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
-- [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
-- [ ] M5 GTK 4 + libadwaita desktop app (one window: main page with login, connect/disconnect and connection panel; Advanced page; Settings and About dialogs; dark/light; asks before closing; no tray icon)
+- [x] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
+- [x] M5 GTK 4 + libadwaita desktop app (one window: main page with login, connect/disconnect and connection panel; Advanced and Settings pages; About dialog; dark/light; asks before closing; no tray icon)
   - [x] app window and main page while disconnected (#51)
   - [x] connection panel and Disconnect while connected (#52)
   - [x] Advanced page (#53)
-  - [x] Settings dialog, theme and language (#54)
+  - [x] Settings page, theme and language (#54)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
@@ -920,3 +920,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | GUI Settings page (#54): F6, Ctrl+, or ☰ → Settings slides in a page like Advanced (not a dialog: libadwaita 1.2 has only a separate preferences window, so it is one look on every version); ←, Escape or F6 go back, F4 switches to Advanced. Not while an action runs; F2/F3 work only on the main page. Language, theme and notifications, each saved at once to `settings.ini`; the theme applies at once and System follows the desktop live (XFCE included). A new language asks to restart, and the same command starts again in its place (`run_gui` now returns `GuiExit(status, restart)`); under `--lang` it is only saved, with a note on the page and a "Saved." toast. Checked on the VM (XFCE dark/light switch, Light, English after restart, `--lang tr`, keys) and locally on libadwaita 1.2 | from user (#54; a page, not a dialog), Claude (restart in place) |
 | 2026-12-16 | GUI known-portal list (#55): a long line (portal and username) shortens in the middle when the list is narrow, with the whole line as its tooltip; GTK no longer warns at start. Checked on the VM | from user (#55), Claude (middle ellipsis) |
 | 2026-12-16 | The CLI does not echo the OTP either (#10): a real MFA login on the VM (CLI-only 6.2.8-1057) through `PtyRunner`, the code typed hidden by the user, gave `OTP Kodunu Giriniz:` then `Connecting...` / `Connected` with the code nowhere in the output. With the password result, secrets never reach `CommandResult.stdout`, so the runner needs no redaction | from user (confirm #10), Claude (probe) |
+| 2026-12-16 | M5 closed: the GTK 4 + libadwaita desktop app is done (#51-#55: main page, connected panel, Advanced and Settings pages, About, dark/light, asks before closing), built and checked on the Pardus 25.2 VM and on Pardus 23 (libadwaita 1.2). Next: M6 (Turkish translation complete, packaging) | from user |
