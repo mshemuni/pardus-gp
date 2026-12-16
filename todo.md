@@ -792,6 +792,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 4 + libadwaita desktop app (one window: main page with login, connect/disconnect and connection panel; Advanced page; Settings and About dialogs; dark/light; asks before closing; no tray icon)
+  - [ ] app window and main page while disconnected (#51)
+  - [ ] connection panel and Disconnect while connected (#52)
+  - [ ] Advanced page (#53)
+  - [ ] Settings dialog, theme and language (#54)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
@@ -901,3 +905,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | GUI toolkit: GTK 4 + libadwaita (replaces GTK 3, which was only for the tray). Debian 13: GTK 4.18.6, libadwaita 1.7.6; .deb depends on `gir1.2-gtk-4.0` and `gir1.2-adw-1`. Dark mode through `Adw.StyleManager`, forced from our own `system` detection (libadwaita's default would miss XFCE's dark theme) | from user (GTK 4, libadwaita), Claude (versions from the VM, dark-mode note) |
 | 2026-12-16 | Closing the GUI's main window asks first like the TUI's Quit, then quits; the VPN connection is left as it is and nothing runs in the background. On start the GUI reads the status and shows Disconnect if already connected | from user |
 | 2026-12-16 | GUI layout: one window (single instance) with a ☰ menu; the main page mirrors the TUI's main screen (login rows, one Connect/Disconnect button, connection panel while connected, F5); Advanced is a page in the window, Settings an `Adw.PreferencesDialog`, About `Adw.AboutDialog`; copyright line at the bottom opens About. Keys: the TUI's F-keys plus GNOME's (Ctrl+, Ctrl+?, Escape). App icon is a placeholder (`network-vpn-symbolic`, one constant) until an own icon | from user (window, main page, keys, placeholder icon), Claude (single instance, busy spinner, dialogs) |
+| 2026-12-16 | M5 split into issues #51 (app window, main page while disconnected) → #52 (connected view) → #53 (Advanced page) → #54 (Settings); built and checked on the Pardus 25.2 VM with the system Python and `python3-gi` | from user |
