@@ -20,7 +20,8 @@
   (`-m`: JSON `type: about`); if the client cannot be asked (missing, busy) the line says why and `about`
   still succeeds. `--version` prints only `pardus-gp <version>`. TUI: a copyright line
   above the key footer on every full screen (#50); F1 or a click on it opens the About dialog. **GUI (M5, still to do):** the same
-  copyright line at the bottom of its windows and an About dialog with the same text.
+  copyright line at the bottom of the main window (a click opens About) and libadwaita's About dialog with the
+  same text.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
 - **Single user, no user switching:** library, CLI and GUI always run `globalprotect` as the user who started them.
   No `run_as`, no user picker, no sudo/pkexec helper, even when that user has root rights. Reason: the
@@ -506,7 +507,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 - On the UI build only `collect-log`, `import-certificate`, `launch-ui`, `show --version` work; other methods raise
   `GPCommandUnavailable`.
 - CLI, TUI and GUI expose all of these too (TUI/GUI: the common ones on the main screen / main window,
-  the rest in an "Advanced" screen/window).
+  the rest in an "Advanced" screen / page).
 
 ### 10a. Command-line tool (`pardus-gp`, M3)
 Short verbs of our own, not the `globalprotect` names; each maps to one library method (#23).
@@ -588,7 +589,7 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
   `settings.ini.broken` instead of overwriting it, and replaces the file atomically (temp file +
   rename). Keys: `[ui] language`, `theme`, `notifications = on | off`, `[log] level`; CLI names
   `language`, `theme`, `notifications`, `log-level`. `XDG_CONFIG_HOME` that is not absolute is ignored.
-- **Changing it:** GUI Settings window (language dropdown: System default / English / Türkçe); TUI Settings
+- **Changing it:** GUI Settings dialog (language dropdown: System default / English / Türkçe); TUI Settings
   screen; CLI `pardus-gp config list | get NAME | set NAME VALUE`. Change applies on next start (the GUI/TUI offer a restart).
 - **What is translated:** every user-facing text: exception messages, CLI help/output, TUI and GUI labels,
   dialogs, `.desktop` file (Name/Comment).
@@ -624,7 +625,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   `App.dark` in old versions, `App.theme` in new ones; check against the Debian 13 version). Applies live.
   `system` uses the portal when a desktop session exists, otherwise light.
 - **CLI:** no themes. Colors only on a TTY, and never when `NO_COLOR` is set.
-- **Settings UI:** GUI Settings window and TUI Settings screen get a theme dropdown (System / Light / Dark);
+- **Settings UI:** GUI Settings dialog and TUI Settings screen get a theme dropdown (System / Light / Dark);
   CLI `pardus-gp config set theme dark`.
 
 ### 14. Tech stack
@@ -697,9 +698,31 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   `gi.require_version('Adw', '1')`). Debian 13 versions (checked on the Pardus 25.2 VM, 2026-12-16):
   `gir1.2-gtk-4.0` 4.18.6, `gir1.2-adw-1` 1.7.6, `python3-gi` 3.50.0; .deb ranges `(>= 4.18.6), (<< 4.19)` and
   `(>= 1.7.6), (<< 1.8)`. **No tray icon** and no Ayatana AppIndicator (abandoned 2026-12-16).
-- The GUI is ordinary windows: a main window with the connection state, login (portal list from
-  `known_portals()`), connect and disconnect, and windows for details and settings. Like the TUI it reads the
-  status on start: if GlobalProtect is already connected it shows the connected view with Disconnect.
+- **One window** (`Adw.Application` + `Adw.ApplicationWindow`, single instance: starting the GUI again
+  raises the open window). Header bar with the title and a ☰ menu: Advanced, Settings, About, Quit.
+  - **Main page** mirrors the TUI's main screen in libadwaita widgets: a status line coloured by state; while
+    not connected the login form as rows (portal entry with a ▼ list of `known_portals()`, last used filled
+    in and marked; username; Remember password switch); **one pill button**, Connect, or Disconnect (red)
+    while connected (#49). While connected the form gives way to the **connection panel** (#48): portal,
+    gateway `name (address)`, assigned address, connected since `HH:MM (H:MM:SS)`, counted on every second;
+    `show --details` read when it comes up and on F5. Like the TUI it reads the status on start: if
+    GlobalProtect is already connected it shows the panel with Disconnect.
+  - **Busy:** while an action of ours runs or GlobalProtect is busy, a spinner with the same message as the
+    TUI's busy notice ("Connecting…", "GlobalProtect is busy with another command…") covers the main page.
+  - **Questions** (login prompts, MFA codes, yes/no) open libadwaita dialogs over the window
+    (`Adw.AlertDialog`, with an entry for answers; secrets hidden), No/Cancel focused for yes/no.
+  - **Advanced** is a page pushed inside the window (`Adw.NavigationView`, ← back): a sidebar list with the
+    TUI's information views and actions (#38) and the chosen one beside it.
+  - **Settings** is an `Adw.PreferencesDialog`: language, theme, notifications (as the TUI's, #39), saved
+    at once; a new language offers a restart.
+  - **About** is `Adw.AboutDialog` with `output.about_lines` (version, copyright, GPL-3.0-or-later).
+  - **Copyright line** `© TÜBİTAK BİLGEM` at the bottom of the main window; a click opens About (#42).
+- **Keys:** the TUI's keys work the same (F1 About, F2 Connect, F3 Disconnect, F4 Advanced, F5 Refresh,
+  F6 Settings, Ctrl+Q Quit), plus the GNOME ones (Ctrl+, Settings, Ctrl+? shortcuts window, Escape closes a
+  dialog or goes back from Advanced).
+- **App icon: a placeholder** for now, the icon theme's `network-vpn-symbolic`, named in one constant
+  (`gui/utils.py`) so an own icon can replace it later without other changes. Used for the window, the
+  `.desktop` file and notifications.
 - **Closing the main window** (title-bar close or Ctrl+Q) asks first, like the TUI's Quit (#43): a yes/no
   dialog with No focused, saying the VPN connection is left as it is. Yes quits the GUI only; nothing stays
   running in the background, and reopening the GUI finds the connection as above.
@@ -768,7 +791,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] settings screen, theme, notifications (#39)
   - [x] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
-- [ ] M5 GTK 4 + libadwaita desktop app (main window with login, connect/disconnect; details and settings windows, dark/light; asks before closing; no tray icon)
+- [ ] M5 GTK 4 + libadwaita desktop app (one window: main page with login, connect/disconnect and connection panel; Advanced page; Settings and About dialogs; dark/light; asks before closing; no tray icon)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
@@ -877,3 +900,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | Tray icon abandoned: the GUI is ordinary GTK windows, no tray icon, no Ayatana AppIndicator dependency. Reopens GTK 3 vs GTK 4 and what closing the main window does (Open questions) | from user |
 | 2026-12-16 | GUI toolkit: GTK 4 + libadwaita (replaces GTK 3, which was only for the tray). Debian 13: GTK 4.18.6, libadwaita 1.7.6; .deb depends on `gir1.2-gtk-4.0` and `gir1.2-adw-1`. Dark mode through `Adw.StyleManager`, forced from our own `system` detection (libadwaita's default would miss XFCE's dark theme) | from user (GTK 4, libadwaita), Claude (versions from the VM, dark-mode note) |
 | 2026-12-16 | Closing the GUI's main window asks first like the TUI's Quit, then quits; the VPN connection is left as it is and nothing runs in the background. On start the GUI reads the status and shows Disconnect if already connected | from user |
+| 2026-12-16 | GUI layout: one window (single instance) with a ☰ menu; the main page mirrors the TUI's main screen (login rows, one Connect/Disconnect button, connection panel while connected, F5); Advanced is a page in the window, Settings an `Adw.PreferencesDialog`, About `Adw.AboutDialog`; copyright line at the bottom opens About. Keys: the TUI's F-keys plus GNOME's (Ctrl+, Ctrl+?, Escape). App icon is a placeholder (`network-vpn-symbolic`, one constant) until an own icon | from user (window, main page, keys, placeholder icon), Claude (single instance, busy spinner, dialogs) |
