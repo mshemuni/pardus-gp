@@ -28,7 +28,6 @@ from pardus_gp.errors import (
 from pardus_gp.frontend import (
     Terminal,
     TerminalAuth,
-    about_lines,
     challenge_handler,
     connect_flow,
     last_portal,
@@ -38,6 +37,7 @@ from pardus_gp.journal import log_to_journal
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import HostState
 from pardus_gp.output import (
+    AboutReport,
     ActionDone,
     ErrorReport,
     GatewayList,
@@ -46,7 +46,6 @@ from pardus_gp.output import (
     Result,
     SettingsReport,
     SettingValue,
-    VersionReport,
     WelcomePage,
     format_result,
 )
@@ -149,25 +148,6 @@ def _pre_parse(argv: Sequence[str]) -> argparse.Namespace:
     return known
 
 
-class _VersionAction(argparse.Action):
-    """``--version``: print the About lines as they are (argparse's own would rewrap them)."""
-
-    def __init__(self, option_strings: Sequence[str], dest: str, help: str | None = None) -> None:
-        """Take no value."""
-        super().__init__(option_strings, dest, nargs=0, default=argparse.SUPPRESS, help=help)
-
-    def __call__(
-        self,
-        parser: argparse.ArgumentParser,
-        namespace: argparse.Namespace,
-        values: object,
-        option_string: str | None = None,
-    ) -> None:
-        """Print the version, copyright and license, then exit with 0."""
-        print("\n".join(about_lines(CLI_PROG, __version__)))
-        parser.exit()
-
-
 def build_parser() -> argparse.ArgumentParser:
     """Return the parser of the ``pardus-gp`` command line, in the current language."""
     parser = _Parser(
@@ -187,9 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=LOG_LEVELS,
         help=_("how much to log to the journal for this run (journalctl --user -t pardus-gp)"),
     )
-    parser.add_argument(
-        "--version", action=_VersionAction, help=_("show the version, copyright and license")
-    )
+    parser.add_argument("--version", action="version", version=f"{CLI_PROG} {__version__}")
     parser.add_argument(
         "--tui", action="store_true", help=_("open the full-screen terminal app (needs Textual)")
     )
@@ -227,7 +205,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("portals", help=_("list the portals GlobalProtect remembers"))
     commands.add_parser("last-error", help=_("show the last error GlobalProtect remembers"))
-    commands.add_parser("version", help=_("show the GlobalProtect and Pardus GP Client versions"))
+    commands.add_parser(
+        "about",
+        help=_("show versions (also GlobalProtect's), copyright and license"),
+    )
 
     ssl_only = commands.add_parser("ssl-only", help=_("show or change the SSL-only setting"))
     ssl_only.add_argument(
@@ -472,7 +453,7 @@ def run_command(
         "disconnect": lambda: _disconnect(args, client, terminal),
         "portals": client.known_portals,
         "last-error": lambda: LastError(client.last_error()),
-        "version": lambda: VersionReport(client.version(), __version__),
+        "about": lambda: _about(client),
         "ssl-only": lambda: _ssl_only(args, client),
         "remove-user": lambda: _remove_user(args, client, terminal, keyring),
         "forget": lambda: _forget(args, client, keyring),
@@ -497,6 +478,14 @@ def run_command(
 def _uses_color(stream: TextIO) -> bool:
     """Return True if `stream` is a terminal and ``NO_COLOR`` is not set."""
     return stream.isatty() and not os.environ.get(NO_COLOR_ENV)
+
+
+def _about(client: GlobalProtect) -> AboutReport:
+    """Return the About report; a client that cannot be asked only leaves its version out."""
+    try:
+        return AboutReport(__version__, client.version())
+    except GPError as error:
+        return AboutReport(__version__, None, str(error))
 
 
 def _hint(error: GPError) -> str | None:

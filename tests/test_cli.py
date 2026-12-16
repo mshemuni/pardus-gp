@@ -411,13 +411,32 @@ class TestReadCommands:
         assert code == 0
         assert json.loads(out)["message"] is None
 
-    def test_version(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_about(self, capsys: pytest.CaptureFixture[str]) -> None:
         from pardus_gp import __version__
 
         client = make_client({"show --version": fixture("show--version", CLI_BUILD)})
-        code, out, _err = run(capsys, "version", client=client)
+        code, out, _err = run(capsys, "about", client=client)
         assert code == 0
-        assert out == f"GlobalProtect 6.2.8-1057\nPardus GP Client {__version__}\n"
+        assert out.splitlines() == [
+            f"pardus-gp {__version__}",
+            "GlobalProtect 6.2.8-1057",
+            "Connects to GlobalProtect VPNs through the GlobalProtect Linux client.",
+            "© TÜBİTAK BİLGEM",
+            "License: GPL-3.0-or-later",
+        ]
+
+    def test_about_without_the_client(self, capsys: pytest.CaptureFixture[str]) -> None:
+        # GlobalProtect missing or busy: About still shows ours, with the reason (#42).
+        busy = CommandResult(
+            ("show", "--version"), returncode=1, stdout=fixture("show--status-busy", CLI_BUILD)
+        )
+        client = make_client({"show --version": busy})
+        code, out, _err = run(capsys, "-m", "about", client=client)
+        assert code == 0
+        data = json.loads(out)
+        assert data["client"] is None
+        assert "busy" in data["client_error"]
+        assert data["copyright"] == "© TÜBİTAK BİLGEM"
 
 
 class TestSslOnly:
@@ -516,13 +535,7 @@ class TestCommandLine:
         from pardus_gp import __version__
 
         code, out, _err = run(capsys, "--version")
-        assert code == 0
-        assert out.splitlines() == [
-            f"pardus-gp {__version__}",
-            "Connects to GlobalProtect VPNs through the GlobalProtect Linux client.",
-            "© TÜBİTAK BİLGEM",
-            "License: GPL-3.0-or-later",
-        ]
+        assert (code, out) == (0, f"pardus-gp {__version__}\n")  # only the version (#42)
 
     @pytest.mark.parametrize("argv", [[], ["bogus"], ["--lang", "de", "status"]])
     def test_usage_error(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:

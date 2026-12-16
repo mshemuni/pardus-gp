@@ -33,7 +33,14 @@ from pardus_gp.models import (
     Status,
     Version,
 )
-from pardus_gp.utils import ANSI_RESET, JSON_SCHEMA, STATE_COLORS
+from pardus_gp.utils import (
+    ANSI_RESET,
+    APP_COPYRIGHT,
+    APP_LICENSE,
+    CLI_PROG,
+    JSON_SCHEMA,
+    STATE_COLORS,
+)
 
 
 @dataclass(frozen=True)
@@ -62,11 +69,33 @@ class LastError:
 
 
 @dataclass(frozen=True)
-class VersionReport:
-    """The GlobalProtect client's version and this package's own."""
+class AboutReport:
+    """``pardus-gp about`` (#42): this package and the GlobalProtect client.
 
-    client: Version
+    Attributes:
+        pardus_gp: this package's version.
+        client: the GlobalProtect client's version; None if it could not be read.
+        client_error: why it could not be read (translated), else None.
+
+    """
+
     pardus_gp: str
+    client: Version | None
+    client_error: str | None = None
+
+
+def about_lines(name: str, version: str) -> tuple[str, ...]:
+    """Return the About text, one line each: `name` and `version`, what it is, copyright, license.
+
+    ``pardus-gp about`` prints it (with the program name and the client's version after the first
+    line); the TUI and GUI show it in their About dialogs (with the app name).
+    """
+    return (
+        f"{name} {version}",
+        _("Connects to GlobalProtect VPNs through the GlobalProtect Linux client."),
+        APP_COPYRIGHT,
+        _("License: {license}").format(license=APP_LICENSE),
+    )
 
 
 @dataclass(frozen=True)
@@ -125,7 +154,7 @@ type Result = (
     | Sequence[KnownPortal]
     | ActionDone
     | LastError
-    | VersionReport
+    | AboutReport
     | SettingsReport
     | SettingValue
     | ErrorReport
@@ -175,8 +204,15 @@ def to_data(result: Result) -> dict[str, Any]:
             data = {**details, "type": "done", "action": action, "target": target}
         case LastError(message=message):
             data = {"type": "last_error", "message": message}
-        case VersionReport(client=client, pardus_gp=own):
-            data = {"type": "version", "client": str(client), "pardus_gp": own}
+        case AboutReport(pardus_gp=own, client=client, client_error=client_error):
+            data = {
+                "type": "about",
+                "pardus_gp": own,
+                "client": None if client is None else str(client),
+                "client_error": client_error,
+                "copyright": APP_COPYRIGHT,
+                "license": APP_LICENSE,
+            }
         case SettingsReport(path=path, values=values):
             data = {"type": "settings", "path": str(path), "settings": dict(values)}
         case SettingValue(name=name, value=value):
@@ -248,10 +284,15 @@ def to_text(result: Result, *, color: bool = False) -> str:
             return message
         case LastError(message=message):
             return message if message is not None else _("No error remembered.")
-        case VersionReport(client=client, pardus_gp=own):
-            return _("GlobalProtect {client}\nPardus GP Client {own}").format(
-                client=client, own=own
-            )
+        case AboutReport(pardus_gp=own, client=client, client_error=client_error):
+            first, *rest = about_lines(CLI_PROG, own)
+            if client is not None:
+                client_line = f"GlobalProtect {client}"
+            else:
+                client_line = _("GlobalProtect: version unknown ({reason})").format(
+                    reason=client_error
+                )
+            return "\n".join([first, client_line, *rest])
         case SettingsReport(path=path, values=values):
             lines = [f"{name} = {value}" for name, value in values.items()]
             return "\n".join([*lines, _("(file: {path})").format(path=path)])

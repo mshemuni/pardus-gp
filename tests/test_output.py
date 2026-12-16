@@ -22,6 +22,7 @@ from pardus_gp.models import (
     Version,
 )
 from pardus_gp.output import (
+    AboutReport,
     ActionDone,
     ErrorReport,
     GatewayList,
@@ -29,7 +30,6 @@ from pardus_gp.output import (
     Notifications,
     SettingsReport,
     SettingValue,
-    VersionReport,
     WelcomePage,
     to_data,
     to_text,
@@ -69,7 +69,18 @@ PORTALS = (
         ),
         (LastError("Invalid portal address"), "Invalid portal address"),
         (LastError(None), "No error remembered."),
-        (VersionReport(VERSION, "0.1.0"), "GlobalProtect 6.2.8-1057\nPardus GP Client 0.1.0"),
+        (
+            AboutReport("0.1.0", VERSION),
+            "pardus-gp 0.1.0\nGlobalProtect 6.2.8-1057\n"
+            "Connects to GlobalProtect VPNs through the GlobalProtect Linux client.\n"
+            "© TÜBİTAK BİLGEM\nLicense: GPL-3.0-or-later",
+        ),
+        (
+            AboutReport("0.1.0", None, "GlobalProtect is not installed"),
+            "pardus-gp 0.1.0\nGlobalProtect: version unknown (GlobalProtect is not installed)\n"
+            "Connects to GlobalProtect VPNs through the GlobalProtect Linux client.\n"
+            "© TÜBİTAK BİLGEM\nLicense: GPL-3.0-or-later",
+        ),
         (ErrorReport("usage", "bad"), "bad"),
         (PORTALS, "* vpn.example.com (user ali)\n  other.example.com"),
         ((), "No known portals."),
@@ -101,8 +112,26 @@ def test_text(result: object, text: str) -> None:
         ),
         (LastError(None), {"type": "last_error", "message": None}),
         (
-            VersionReport(VERSION, "0.1.0"),
-            {"type": "version", "client": "6.2.8-1057", "pardus_gp": "0.1.0"},
+            AboutReport("0.1.0", VERSION),
+            {
+                "type": "about",
+                "pardus_gp": "0.1.0",
+                "client": "6.2.8-1057",
+                "client_error": None,
+                "copyright": "© TÜBİTAK BİLGEM",
+                "license": "GPL-3.0-or-later",
+            },
+        ),
+        (
+            AboutReport("0.1.0", None, "busy"),
+            {
+                "type": "about",
+                "pardus_gp": "0.1.0",
+                "client": None,
+                "client_error": "busy",
+                "copyright": "© TÜBİTAK BİLGEM",
+                "license": "GPL-3.0-or-later",
+            },
         ),
         (
             ErrorReport("usage", "bad"),

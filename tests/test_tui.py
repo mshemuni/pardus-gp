@@ -14,9 +14,9 @@ from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPCommandFailed
-from pardus_gp.frontend import about_lines
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult, ConnectionState, Status
+from pardus_gp.output import about_lines
 from pardus_gp.settings import Settings
 from pardus_gp.tui import bridge, run_tui
 from pardus_gp.tui.app import PardusGPApp, StatusChanged, StatusFailed

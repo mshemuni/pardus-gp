@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:33+0300\n"
+"POT-Creation-Date: 2026-12-16 10:39+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -54,10 +54,6 @@ msgid ""
 "how much to log to the journal for this run (journalctl --user -t pardus-gp)"
 msgstr ""
 "bu çalıştırmada günlüğe ne kadar yazılacağı (journalctl --user -t pardus-gp)"
-
-#: src/pardus_gp/cli.py
-msgid "show the version, copyright and license"
-msgstr "sürümü, telif hakkını ve lisansı göster"
 
 #: src/pardus_gp/cli.py
 msgid "open the full-screen terminal app (needs Textual)"
@@ -120,8 +116,8 @@ msgid "show the last error GlobalProtect remembers"
 msgstr "GlobalProtect'in hatırladığı son hatayı göster"
 
 #: src/pardus_gp/cli.py
-msgid "show the GlobalProtect and Pardus GP Client versions"
-msgstr "GlobalProtect ve Pardus GP İstemcisi sürümlerini göster"
+msgid "show versions (also GlobalProtect's), copyright and license"
+msgstr "sürümleri (GlobalProtect'inki dahil), telif hakkını ve lisansı göster"
 
 #: src/pardus_gp/cli.py
 msgid "show or change the SSL-only setting"
@@ -519,15 +515,6 @@ msgid "Cancelled at '{prompt}'"
 msgstr "'{prompt}' adımında iptal edildi"
 
 #: src/pardus_gp/frontend.py
-msgid "Connects to GlobalProtect VPNs through the GlobalProtect Linux client."
-msgstr "GlobalProtect Linux istemcisi üzerinden GlobalProtect VPN'lerine bağlanır."
-
-#: src/pardus_gp/frontend.py
-#, python-brace-format
-msgid "License: {license}"
-msgstr "Lisans: {license}"
-
-#: src/pardus_gp/frontend.py
 msgid "The saved password was rejected; type it again."
 msgstr "Kayıtlı parola kabul edilmedi; yeniden yazın."
 
@@ -580,6 +567,16 @@ msgstr "varsayılan anahtarlık yok"
 #: src/pardus_gp/keyring.py
 msgid "the default keyring is locked"
 msgstr "varsayılan anahtarlık kilitli"
+
+#: src/pardus_gp/output.py
+msgid "Connects to GlobalProtect VPNs through the GlobalProtect Linux client."
+msgstr ""
+"GlobalProtect Linux istemcisi üzerinden GlobalProtect VPN'lerine bağlanır."
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid "License: {license}"
+msgstr "Lisans: {license}"
 
 #: src/pardus_gp/output.py
 msgid "Connected"
@@ -640,12 +637,8 @@ msgstr "Hatırlanan bir hata yok."
 
 #: src/pardus_gp/output.py
 #, python-brace-format
-msgid ""
-"GlobalProtect {client}\n"
-"Pardus GP Client {own}"
-msgstr ""
-"GlobalProtect {client}\n"
-"Pardus GP İstemcisi {own}"
+msgid "GlobalProtect: version unknown ({reason})"
+msgstr "GlobalProtect: sürüm bilinmiyor ({reason})"
 
 #: src/pardus_gp/output.py
 #, python-brace-format
@@ -894,3 +887,21 @@ msgstr "Aralık pozitif bir sayı olmalı, {value!r} verildi"
 #: src/pardus_gp/watcher.py
 msgid "The status watcher is already running"
 msgstr "Durum izleyici zaten çalışıyor"
+
+#~ msgid ""
+#~ "show the pardus-gp version and ask GlobalProtect for its own (see also --"
+#~ "version)"
+#~ msgstr ""
+#~ "pardus-gp sürümünü göster ve GlobalProtect'e kendi sürümünü sor (ayrıca "
+#~ "bkz. --version)"
+
+#~ msgid "show the GlobalProtect and Pardus GP Client versions"
+#~ msgstr "GlobalProtect ve Pardus GP İstemcisi sürümlerini göster"
+
+#, python-brace-format
+#~ msgid ""
+#~ "GlobalProtect {client}\n"
+#~ "Pardus GP Client {own}"
+#~ msgstr ""
+#~ "GlobalProtect {client}\n"
+#~ "Pardus GP İstemcisi {own}"

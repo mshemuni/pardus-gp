@@ -21,11 +21,11 @@ from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, Stat
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPPortalChanged
-from pardus_gp.frontend import about_lines, connect_flow
+from pardus_gp.frontend import connect_flow
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import ConnectionState, KnownPortal, Status
-from pardus_gp.output import to_text
+from pardus_gp.output import about_lines, to_text
 from pardus_gp.settings import Settings, load_settings
 from pardus_gp.tui.bridge import (
     ScreenTerminal,
