@@ -512,6 +512,22 @@ class Fixer:
         return number
 
     @staticmethod
+    def language_code(value: str) -> str | None:
+        """Return the supported language code of a language or locale name, or None.
+
+        Like `language`, but never raises and never translates: `pardus_gp.i18n` uses it to read
+        the system locale before any language is loaded (a translated error there would ask for
+        the language again, #57).
+        """
+        code = value.strip()
+        for separator in (".", "@", "_", "-"):
+            code = code.split(separator, 1)[0]
+        # Language codes are ASCII, so ASCII lower-casing is safe (no Turkish dotted/dotless i).
+        if code.isascii():
+            code = code.lower()
+        return code if Checker.is_language(code) else None
+
+    @staticmethod
     def language(value: object) -> str:
         """Return the supported language code for a language or locale name.
 
@@ -524,13 +540,8 @@ class Fixer:
         """
         if not isinstance(value, str):
             raise TypeError(_("Expected a string, got {type}").format(type=type(value).__name__))
-        code = value.strip()
-        for separator in (".", "@", "_", "-"):
-            code = code.split(separator, 1)[0]
-        # Language codes are ASCII, so ASCII lower-casing is safe (no Turkish dotted/dotless i).
-        if code.isascii():
-            code = code.lower()
-        if not Checker.is_language(code):
+        code = Fixer.language_code(value)
+        if code is None:
             raise ValueError(
                 _("Unsupported language: {value!r} (supported: {supported})").format(
                     value=value, supported=", ".join(SUPPORTED_LANGUAGES)

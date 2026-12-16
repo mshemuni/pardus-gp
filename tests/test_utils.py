@@ -86,6 +86,13 @@ class TestFixerLanguage:
         with pytest.raises(TypeError, match="Expected a string"):
             Fixer.language(None)
 
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [("tr_TR.UTF-8", "tr"), ("EN", "en"), ("de_DE.UTF-8", None), ("C.UTF-8", None), ("", None)],
+    )
+    def test_code_never_raises(self, value: str, expected: str | None) -> None:
+        assert Fixer.language_code(value) == expected
+
 
 def test_error_messages_are_translated(locale_dir: Path) -> None:
     set_language("tr", localedir=locale_dir)
