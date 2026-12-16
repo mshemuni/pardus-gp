@@ -37,18 +37,30 @@ def toolbar(header: Gtk.Widget, content: Gtk.Widget, bottom: Gtk.Widget) -> Gtk.
 class SwitchRow:
     """A row with a title and a switch (`Adw.SwitchRow` from 1.4)."""
 
-    def __init__(self, title: str) -> None:
+    def __init__(self, title: str, subtitle: str = "") -> None:
         """Build the row titled `title`; `widget` goes into the list."""
         if hasattr(Adw, "SwitchRow"):
-            row = Adw.SwitchRow(title=title)
+            row = Adw.SwitchRow(title=title, subtitle=subtitle)
             self.widget: Gtk.Widget = row
-            self.get_active: Callable[[], bool] = row.get_active
+            self._switch: Adw.SwitchRow | Gtk.Switch = row
             return
         switch = Gtk.Switch(valign=Gtk.Align.CENTER)
-        action_row = Adw.ActionRow(title=title, activatable_widget=switch)
+        action_row = Adw.ActionRow(title=title, subtitle=subtitle, activatable_widget=switch)
         action_row.add_suffix(switch)
         self.widget = action_row
-        self.get_active = switch.get_active
+        self._switch = switch
+
+    def get_active(self) -> bool:
+        """Return True if the switch is on."""
+        return self._switch.get_active()
+
+    def set_active(self, on: bool) -> None:
+        """Turn the switch on or off."""
+        self._switch.set_active(on)
+
+    def on_toggled(self, toggled: Callable[[bool], None]) -> None:
+        """Call `toggled` with the new value when the switch changes."""
+        self._switch.connect("notify::active", lambda switch, _spec: toggled(switch.get_active()))
 
 
 def spinner() -> Gtk.Widget:

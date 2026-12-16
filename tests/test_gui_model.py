@@ -275,11 +275,13 @@ def test_run_gui_builds_and_runs_the_app(monkeypatch: pytest.MonkeyPatch) -> Non
     import sys
     import types
 
-    from pardus_gp.gui import run_gui
+    from pardus_gp.gui import GuiExit, run_gui
 
     made: list[dict[str, object]] = []
 
     class GuiApp:
+        restart = True  # a new language was chosen
+
         def __init__(self, **kwargs: object) -> None:
             made.append(kwargs)
 
@@ -289,8 +291,10 @@ def test_run_gui_builds_and_runs_the_app(monkeypatch: pytest.MonkeyPatch) -> Non
     module = types.ModuleType("app")
     module.GuiApp = GuiApp  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "pardus_gp.gui.windows.app", module)
-    assert run_gui(theme="dark") == 3
-    assert made == [{"client": None, "keyring": None, "settings": None, "theme": "dark"}]
+    assert run_gui(theme="dark", language="tr") == GuiExit(3, restart=True)
+    assert made == [
+        {"client": None, "keyring": None, "settings": None, "theme": "dark", "language": "tr"}
+    ]
 
 
 class TestButton:

@@ -535,7 +535,7 @@ def main(
 
 def _restart_process() -> None:
     """Start this command again in place of this process (a new language needs a new start)."""
-    logger.info("tui restarting")
+    logger.info("restarting")
     sys.stdout.flush()
     sys.stderr.flush()
     os.execv(sys.executable, sys.orig_argv)  # noqa: S606 - the same command, no shell wanted
@@ -578,8 +578,12 @@ def _run_gui(
     report: Callable[[str, str, int], int],
     *,
     theme: str | None = None,
+    language: str | None = None,
 ) -> int:
-    """Run the desktop app; a missing PyGObject, GTK 4 or libadwaita is reported like an error."""
+    """Run the desktop app; a missing PyGObject, GTK 4 or libadwaita is reported like an error.
+
+    When the person asks for a restart (Settings, a new language), the command starts again.
+    """
     try:
         from pardus_gp.gui import run_gui
         from pardus_gp.gui.windows import app as _app  # noqa: F401 - fails without GTK
@@ -593,7 +597,10 @@ def _run_gui(
             ),
             EXIT_ERROR,
         )
-    return EXIT_OK if run_gui(client=client, keyring=keyring, theme=theme) == 0 else EXIT_ERROR
+    ended = run_gui(client=client, keyring=keyring, theme=theme, language=language)
+    if ended.restart:
+        _restart_process()
+    return EXIT_OK if ended.status == 0 else EXIT_ERROR
 
 
 def _run(
@@ -621,7 +628,7 @@ def _run(
         if args.gui:
             if args.command is not None:
                 raise UsageError(_("--gui takes no command"))
-            return _run_gui(client, keyring, report, theme=args.theme)
+            return _run_gui(client, keyring, report, theme=args.theme, language=args.lang)
         if args.theme is not None:
             raise UsageError(_("--theme needs --tui or --gui"))
         if args.command is None:

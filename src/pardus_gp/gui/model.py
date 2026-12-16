@@ -439,6 +439,7 @@ def shortcut_titles() -> dict[str, str]:
         "app.advanced": _("Advanced"),
         "app.refresh": _("Refresh"),
         "app.back": _("Back"),
+        "app.settings": _("Settings"),
         "app.about": _("About"),
         "app.shortcuts": _("Keyboard Shortcuts"),
         "app.quit": _("Quit"),

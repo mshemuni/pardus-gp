@@ -7,9 +7,18 @@ The core package never imports this sub-package, and GTK is imported only when t
 show and do is decided in `pardus_gp.gui.model`, which needs no GTK.
 """
 
+from typing import NamedTuple
+
 from pardus_gp.client import GlobalProtect
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.settings import Settings
+
+
+class GuiExit(NamedTuple):
+    """How the desktop app ended: its exit `status`, and whether a `restart` was asked for."""
+
+    status: int
+    restart: bool = False
 
 
 def run_gui(
@@ -18,11 +27,13 @@ def run_gui(
     keyring: PasswordKeyring | None = None,
     settings: Settings | None = None,
     theme: str | None = None,
-) -> int:
-    """Run the desktop app until the person quits; return its exit status.
+    language: str | None = None,
+) -> GuiExit:
+    """Run the desktop app until the person quits; return how it ended.
 
-    A second start only brings the running window to the front. `theme` is ``--theme`` (this run
-    only).
+    A second start only brings the running window to the front. `theme` and `language` are
+    ``--theme`` and ``--lang`` (this run only). A restart is asked for after a new language
+    (Settings, #54): the caller starts the same command again.
 
     Raises:
         ImportError: PyGObject is not installed.
@@ -31,4 +42,6 @@ def run_gui(
     """
     from pardus_gp.gui.windows.app import GuiApp
 
-    return GuiApp(client=client, keyring=keyring, settings=settings, theme=theme).run()
+    app = GuiApp(client=client, keyring=keyring, settings=settings, theme=theme, language=language)
+    status = app.run()
+    return GuiExit(status, app.restart)

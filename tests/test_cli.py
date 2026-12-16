@@ -21,6 +21,7 @@ from pardus_gp.cli import TtyTerminal, main
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPChallengeCancelled, GPChallengeRequired
 from pardus_gp.frontend import TerminalAuth
+from pardus_gp.gui import GuiExit
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult
 from pardus_gp.parser import clean_output
@@ -586,15 +587,27 @@ class TestGui:
     ) -> None:
         calls: list[dict[str, object]] = []
 
-        def run_gui(**kwargs: object) -> int:
+        def run_gui(**kwargs: object) -> GuiExit:
             calls.append(kwargs)
-            return status
+            return GuiExit(status)
 
         monkeypatch.setattr("pardus_gp.gui.run_gui", run_gui)
         client = make_client()
-        assert run(capsys, "--gui", "--theme", "light", client=client)[0] == code
+        assert run(capsys, "--gui", "--theme", "light", "--lang", "tr", client=client)[0] == code
         assert calls[0]["theme"] == "light"
+        assert calls[0]["language"] == "tr"
         assert calls[0]["client"] is client
+
+    @pytest.mark.usefixtures("windows")
+    def test_restart(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        started: list[tuple[str, list[str]]] = []
+        monkeypatch.setattr("pardus_gp.gui.run_gui", lambda **_kwargs: GuiExit(0, restart=True))
+        monkeypatch.setattr(sys, "orig_argv", ["python3", "/usr/bin/pardus-gp", "--gui"])
+        monkeypatch.setattr(os, "execv", lambda path, args: started.append((path, args)))
+        assert run(capsys, "--gui")[0] == 0
+        assert started == [(sys.executable, ["python3", "/usr/bin/pardus-gp", "--gui"])]
 
     @pytest.mark.parametrize("error", [ImportError("no gi"), ValueError("Namespace Adw")])
     def test_without_gtk(

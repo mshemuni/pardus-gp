@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:55+0300\n"
+"POT-Creation-Date: 2026-12-16 16:08+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -601,8 +601,8 @@ msgstr "Ana makine durumu"
 msgid "Gateways"
 msgstr "Ağ geçitleri"
 
-#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
-#: src/pardus_gp/tui/settings.py
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/gui/windows/settings.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
 msgid "Notifications"
 msgstr "Bildirimler"
 
@@ -876,6 +876,11 @@ msgstr "Yenile"
 msgid "Back"
 msgstr "Geri"
 
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Settings"
+msgstr "Ayarlar"
+
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "About"
 msgstr "Hakkında"
@@ -889,6 +894,67 @@ msgstr "Klavye Kısayolları"
 #: src/pardus_gp/tui/app.py
 msgid "Quit"
 msgstr "Çık"
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "System default"
+msgstr "Sistem varsayılanı"
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "Dark"
+msgstr "Koyu"
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "Light"
+msgstr "Açık"
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "System"
+msgstr "Sistem"
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "Used from the next start."
+msgstr "Bir sonraki başlatmada kullanılır."
+
+#: src/pardus_gp/gui/settings.py
+#, python-brace-format
+msgid "This run keeps --lang {lang}; start without it to use the setting."
+msgstr ""
+"Bu çalıştırma --lang {lang} ile sürüyor; ayarı kullanmak için onsuz başlatın."
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "System follows the desktop's dark or light mode."
+msgstr "Sistem, masaüstünün koyu veya açık kipini izler."
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+msgid "A pop-up when the connection changes."
+msgstr "Bağlantı değiştiğinde bir açılır bildirim."
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+#, python-brace-format
+msgid "Saved in {path}"
+msgstr "Kayıt yeri: {path}"
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/settings.py
+#, python-brace-format
+msgid "Settings not saved: {reason}"
+msgstr "Ayarlar kaydedilmedi: {reason}"
+
+#: src/pardus_gp/gui/settings.py
+msgid "Saved."
+msgstr "Kaydedildi."
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/app.py
+msgid ""
+"The new language is used from the next start. Restarting does not change the "
+"VPN connection."
+msgstr ""
+"Yeni dil bir sonraki başlatmada kullanılır. Yeniden başlatmak VPN "
+"bağlantısını değiştirmez."
+
+#: src/pardus_gp/gui/settings.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Restart {app} now?"
+msgstr "{app} şimdi yeniden başlatılsın mı?"
 
 #: src/pardus_gp/gui/windows/advanced.py src/pardus_gp/tui/advanced.py
 msgid "Loading…"
@@ -979,6 +1045,14 @@ msgstr "Parolayı hatırla"
 #: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/widgets.py
 msgid "Known portals"
 msgstr "Bilinen portallar"
+
+#: src/pardus_gp/gui/windows/settings.py src/pardus_gp/tui/settings.py
+msgid "Language"
+msgstr "Dil"
+
+#: src/pardus_gp/gui/windows/settings.py src/pardus_gp/tui/settings.py
+msgid "Theme"
+msgstr "Tema"
 
 #: src/pardus_gp/journal.py
 msgid "Not a log level: {name!r} (choose from {choices})"
@@ -1196,10 +1270,6 @@ msgid "— Actions —"
 msgstr "— İşlemler —"
 
 #: src/pardus_gp/tui/app.py
-msgid "Settings"
-msgstr "Ayarlar"
-
-#: src/pardus_gp/tui/app.py
 msgid "asked when needed"
 msgstr "gerektiğinde sorulur"
 
@@ -1210,65 +1280,6 @@ msgid ""
 msgstr ""
 "Kaydedildi. Bu çalıştırma --lang {lang} ile sürüyor; ayarı kullanmak için "
 "onsuz başlatın."
-
-#: src/pardus_gp/tui/app.py
-msgid ""
-"The new language is used from the next start. Restarting does not change the "
-"VPN connection."
-msgstr ""
-"Yeni dil bir sonraki başlatmada kullanılır. Yeniden başlatmak VPN "
-"bağlantısını değiştirmez."
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid "Restart {app} now?"
-msgstr "{app} şimdi yeniden başlatılsın mı?"
-
-#: src/pardus_gp/tui/settings.py
-msgid "System default"
-msgstr "Sistem varsayılanı"
-
-#: src/pardus_gp/tui/settings.py
-msgid "Dark"
-msgstr "Koyu"
-
-#: src/pardus_gp/tui/settings.py
-msgid "Light"
-msgstr "Açık"
-
-#: src/pardus_gp/tui/settings.py
-msgid "System"
-msgstr "Sistem"
-
-#: src/pardus_gp/tui/settings.py
-msgid "Language"
-msgstr "Dil"
-
-#: src/pardus_gp/tui/settings.py
-msgid "Used from the next start."
-msgstr "Bir sonraki başlatmada kullanılır."
-
-#: src/pardus_gp/tui/settings.py
-msgid "Theme"
-msgstr "Tema"
-
-#: src/pardus_gp/tui/settings.py
-msgid "System follows the desktop's dark or light mode."
-msgstr "Sistem, masaüstünün koyu veya açık kipini izler."
-
-#: src/pardus_gp/tui/settings.py
-msgid "A pop-up when the connection changes."
-msgstr "Bağlantı değiştiğinde bir açılır bildirim."
-
-#: src/pardus_gp/tui/settings.py
-#, python-brace-format
-msgid "Saved in {path}"
-msgstr "Kayıt yeri: {path}"
-
-#: src/pardus_gp/tui/settings.py
-#, python-brace-format
-msgid "Settings not saved: {reason}"
-msgstr "Ayarlar kaydedilmedi: {reason}"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"

@@ -45,6 +45,7 @@ ACCELS: Final[Mapping[str, tuple[str, ...]]] = {
     "app.advanced": ("F4",),
     "app.refresh": ("F5",),
     "app.back": ("Escape",),
+    "app.settings": ("F6", "<Control>comma"),
     "app.about": ("F1",),
     "app.shortcuts": ("<Control>question",),
     "app.quit": ("<Control>q",),

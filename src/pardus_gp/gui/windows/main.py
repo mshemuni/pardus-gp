@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The desktop app's main window (#51-#53): header bar with a menu, pages, copyright line.
+"""The desktop app's main window (#51-#54): header bar with a menu, pages, copyright line.
 
 The main page mirrors the terminal app's main screen: status line, login rows (or the connection
-panel while connected), one Connect or Disconnect button. The Advanced page slides in beside it
-(← or Escape goes back). While GlobalProtect or our own action is busy, a spinner page covers
-both.
+panel while connected), one Connect or Disconnect button. The Advanced and Settings pages slide
+in beside it (← or Escape goes back). While GlobalProtect or our own action is busy, a spinner
+page covers them all.
 """
 
 from collections.abc import Callable
@@ -31,14 +31,21 @@ from pardus_gp.utils import APP_COPYRIGHT, APP_NAME  # noqa: E402
 
 MAIN_PAGE = "main"
 ADVANCED_PAGE = "advanced"
+SETTINGS_PAGE = "settings"
 BUSY_PAGE = "busy"
 
 
+def _page_titles() -> dict[str, str]:
+    """Return the window subtitle of each page (none on the main page)."""
+    return {MAIN_PAGE: "", ADVANCED_PAGE: _("Advanced"), SETTINGS_PAGE: _("Settings")}
+
+
 def _menu() -> Gio.Menu:
-    """Return the ☰ menu: Advanced, then shortcuts and About, then Quit."""
+    """Return the ☰ menu: Advanced and Settings, then shortcuts and About, then Quit."""
     menu = Gio.Menu()
     pages = Gio.Menu()
     pages.append(_("Advanced"), "app.advanced")
+    pages.append(_("Settings"), "app.settings")
     menu.append_section(None, pages)
     help_section = Gio.Menu()
     help_section.append(_("Keyboard Shortcuts"), "app.shortcuts")
@@ -58,6 +65,7 @@ class MainWindow:
         application: Adw.Application,
         model: MainModel,
         advanced: Gtk.Widget,
+        settings: Gtk.Widget,
         *,
         on_connect: Callable[[], None],
         on_action: Callable[[], None],
@@ -101,6 +109,7 @@ class MainWindow:
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.stack.add_named(self._main_page(), MAIN_PAGE)
         self.stack.add_named(advanced, ADVANCED_PAGE)
+        self.stack.add_named(settings, SETTINGS_PAGE)
         self.stack.add_named(self._busy_page(), BUSY_PAGE)
         self.page = MAIN_PAGE
         self.main_size: tuple[int, int] | None = None  # the size before Advanced widened it
@@ -303,30 +312,45 @@ class MainWindow:
         else:
             self.busy_label.set_label(busy)
             self.stack.set_visible_child_name(BUSY_PAGE)
-        on_advanced = self.page == ADVANCED_PAGE
-        self.back.set_visible(on_advanced and busy is None)
-        self.title.set_subtitle(_("Advanced") if on_advanced else "")
+        self.back.set_visible(self.page != MAIN_PAGE and busy is None)
+        self.title.set_subtitle(_page_titles()[self.page])
 
     @property
     def advanced_shown(self) -> bool:
         """Return True while the Advanced page is the page in front."""
         return self.page == ADVANCED_PAGE
 
-    def show_advanced(self, shown: bool) -> None:
-        """Slide the Advanced page in (wider window) or back out (the size it had)."""
-        self.page = ADVANCED_PAGE if shown else MAIN_PAGE
+    @property
+    def settings_shown(self) -> bool:
+        """Return True while the Settings page is the page in front."""
+        return self.page == SETTINGS_PAGE
+
+    @property
+    def main_shown(self) -> bool:
+        """Return True while the main page is the page in front."""
+        return self.page == MAIN_PAGE
+
+    def show_page(self, page: str) -> None:
+        """Slide `page` in, or the main page back; Advanced widens the window while shown."""
+        if page == self.page:
+            return
+        if self.page == ADVANCED_PAGE and self.main_size is not None:
+            if not self.window.is_maximized():
+                self.window.set_default_size(*self.main_size)
+            self.main_size = None
         self.stack.set_transition_type(
-            Gtk.StackTransitionType.SLIDE_LEFT if shown else Gtk.StackTransitionType.SLIDE_RIGHT
+            Gtk.StackTransitionType.SLIDE_RIGHT
+            if page == MAIN_PAGE
+            else Gtk.StackTransitionType.SLIDE_LEFT
         )
-        if shown:
+        if page == ADVANCED_PAGE:
             width, height = self.window.get_width(), self.window.get_height()
-            self.main_size = (width, height)
+            self.main_size = (width, height)  # the size to go back to
             if width < ADVANCED_WIDTH or height < ADVANCED_HEIGHT:
                 self.window.set_default_size(
                     max(width, ADVANCED_WIDTH), max(height, ADVANCED_HEIGHT)
                 )
-        elif self.main_size is not None and not self.window.is_maximized():
-            self.window.set_default_size(*self.main_size)
+        self.page = page
         self.refresh()
         self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
 

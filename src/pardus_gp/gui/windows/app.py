@@ -16,11 +16,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib  # noqa: E402 - after require_version
 
 from pardus_gp import __version__  # noqa: E402
-from pardus_gp.appearance import (  # noqa: E402
-    ColorSchemeMonitor,
-    desktop_color_scheme,
-    resolve_theme,
-)
+from pardus_gp.appearance import ColorSchemeMonitor, desktop_color_scheme  # noqa: E402
 from pardus_gp.client import GlobalProtect  # noqa: E402
 from pardus_gp.errors import GPBusy  # noqa: E402
 from pardus_gp.gui.advanced import ActionRequest, AdvancedModel, ViewRead  # noqa: E402
@@ -31,6 +27,7 @@ from pardus_gp.gui.model import (  # noqa: E402
     Outcome,
     shortcut_rows,
 )
+from pardus_gp.gui.settings import Saved, SettingsModel  # noqa: E402
 from pardus_gp.gui.utils import (  # noqa: E402
     ACCELS,
     APP_ICON,
@@ -42,7 +39,13 @@ from pardus_gp.gui.utils import (  # noqa: E402
 from pardus_gp.gui.windows import compat  # noqa: E402
 from pardus_gp.gui.windows.advanced import AdvancedPage  # noqa: E402
 from pardus_gp.gui.windows.dialogs import GtkDialogHost  # noqa: E402
-from pardus_gp.gui.windows.main import MainWindow  # noqa: E402
+from pardus_gp.gui.windows.main import (  # noqa: E402
+    ADVANCED_PAGE,
+    MAIN_PAGE,
+    SETTINGS_PAGE,
+    MainWindow,
+)
+from pardus_gp.gui.windows.settings import SettingsPage  # noqa: E402
 from pardus_gp.i18n import _  # noqa: E402
 from pardus_gp.keyring import PasswordKeyring  # noqa: E402
 from pardus_gp.models import Status  # noqa: E402
@@ -63,10 +66,12 @@ class GuiApp:
         keyring: PasswordKeyring | None = None,
         settings: Settings | None = None,
         theme: str | None = None,
+        language: str | None = None,
     ) -> None:
         """Use `client`, `keyring` and `settings` (new or loaded ones by default).
 
-        `theme` is ``--theme``: for this run, over the settings.
+        `theme` and `language` are ``--theme`` and ``--lang``: for this run, over the settings
+        (the language is already set; Settings only needs to know that it is held).
         """
         client = GlobalProtect() if client is None else client
         settings = load_settings() if settings is None else settings
@@ -74,7 +79,9 @@ class GuiApp:
         self.model = MainModel(client, keyring, settings)
         self.advanced_model = AdvancedModel(client, keyring)
         self.advanced: AdvancedPage | None = None
-        self.theme_choice = theme or settings.theme  # system, light or dark
+        self.settings_model = SettingsModel(self.model, theme=theme, language_override=language)
+        self.settings_page: SettingsPage | None = None
+        self.restart = False  # quit to start again (a new language, #54)
         self.desktop_scheme: str | None = None
         self.window: MainWindow | None = None
         self.actions: dict[str, Gio.SimpleAction] = {}
@@ -121,6 +128,7 @@ class GuiApp:
             "refresh": self.refresh,
             "advanced": self.toggle_advanced,
             "back": self.go_back,
+            "settings": self.toggle_settings,
         }
         for name, handler in actions.items():
             action = Gio.SimpleAction.new(name, None)
@@ -145,10 +153,14 @@ class GuiApp:
             on_action=self.request_action,
             on_problem=self._toast,
         )
+        self.settings_page = SettingsPage(
+            self.settings_model, on_theme=self._apply_theme, on_saved=self._setting_saved
+        )
         self.window = MainWindow(
             self.app,
             self.model,
             self.advanced.widget,
+            self.settings_page.widget,
             on_connect=self.connect,
             on_action=self.press_action,
             on_about=self.show_about,
@@ -174,7 +186,7 @@ class GuiApp:
 
     def _apply_theme(self) -> None:
         """Force light or dark: ``system`` is our own reading of the desktop (XFCE too, #46)."""
-        dark = resolve_theme(self.theme_choice, self.desktop_scheme) == THEME_DARK
+        dark = self.settings_model.theme_shown(self.desktop_scheme) == THEME_DARK
         Adw.StyleManager.get_default().set_color_scheme(
             Adw.ColorScheme.FORCE_DARK if dark else Adw.ColorScheme.FORCE_LIGHT
         )
@@ -219,16 +231,20 @@ class GuiApp:
         """Show the model in the window; keys work only when their action can run."""
         if self.window is not None:
             self.window.refresh()
-        advanced = self.window is not None and self.window.advanced_shown
+        page = MAIN_PAGE if self.window is None else self.window.page
         free = not self.model.working
+        on_main = page == MAIN_PAGE
+        refreshable = {MAIN_PAGE: self.model.panel_shown, ADVANCED_PAGE: True}
         enabled = {
             # as in the TUI, F2 / F3 work only on the main page
-            "connect": self.model.can_connect and not advanced,
-            "disconnect": self.model.can_disconnect and not advanced,
+            "connect": self.model.can_connect and on_main,
+            "disconnect": self.model.can_disconnect and on_main,
             "refresh": free
-            and (self.advanced_model.can_refresh if advanced else self.model.panel_shown),
+            and refreshable.get(page, False)
+            and (page != ADVANCED_PAGE or self.advanced_model.can_refresh),
             "advanced": free,
-            "back": advanced and free,
+            "settings": free,
+            "back": not on_main and free,
         }
         for name, on in enabled.items():
             if name in self.actions:
@@ -251,6 +267,36 @@ class GuiApp:
         else:
             self.refresh_details()
 
+    # ------------------------------------------------------------ Settings
+
+    def toggle_settings(self) -> None:
+        """Open the Settings page (F6, Ctrl+comma, the menu), or go back from it (F6 again)."""
+        if self.window is None or self.settings_page is None or self.model.working:
+            return
+        if self.window.settings_shown:
+            self.go_back()
+            return
+        self.window.show_page(SETTINGS_PAGE)
+        self._refresh()
+        self.settings_page.open()
+
+    def _setting_saved(self, saved: Saved) -> None:
+        """Say why a setting was not saved; offer a restart after a new language."""
+        if saved.problem is not None:
+            self.show_error(saved.problem)
+        elif saved.note is not None:
+            self._toast(saved.note)
+        elif saved.restart:
+            self._ask(self.settings_model.restart_question(), self._restart)
+
+    def _restart(self) -> None:
+        """Quit so that `run_gui`'s caller starts the app again."""
+        if self.model.working:  # an action started while the question was open
+            return
+        logger.info("gui restarting")
+        self.restart = True
+        self._quit()
+
     # ------------------------------------------------------------ Advanced page
 
     def toggle_advanced(self) -> None:
@@ -260,15 +306,15 @@ class GuiApp:
         if self.window.advanced_shown:
             self.go_back()
             return
-        self.window.show_advanced(True)
+        self.window.show_page(ADVANCED_PAGE)
         self._refresh()
         self.advanced.open()
 
     def go_back(self) -> None:
         """Go back to the main page (←, Escape)."""
-        if self.window is None or not self.window.advanced_shown:
+        if self.window is None or self.window.main_shown:
             return
-        self.window.show_advanced(False)
+        self.window.show_page(MAIN_PAGE)
         self._refresh()
         if self.model.panel_shown:
             self.window.focus_action()
