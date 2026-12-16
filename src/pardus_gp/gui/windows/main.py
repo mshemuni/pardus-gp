@@ -14,6 +14,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402 - after require_version
 
 from pardus_gp.gui.model import MainModel  # noqa: E402
+from pardus_gp.gui.windows import compat  # noqa: E402
 from pardus_gp.gui.utils import (  # noqa: E402
     APP_ICON,
     CONTENT_MAX_WIDTH,
@@ -70,21 +71,17 @@ class MainWindow:
         self.toasts = Adw.ToastOverlay()
         self.window.set_content(self.toasts)
 
-        view = Adw.ToolbarView()
-        self.toasts.set_child(view)
         header = Adw.HeaderBar()
         header.pack_end(
             Gtk.MenuButton(
                 icon_name="open-menu-symbolic", menu_model=_menu(), tooltip_text=_("Main Menu")
             )
         )
-        view.add_top_bar(header)
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.stack.add_named(self._main_page(), MAIN_PAGE)
         self.stack.add_named(self._busy_page(), BUSY_PAGE)
-        view.set_content(self.stack)
-        view.add_bottom_bar(self._copyright(on_about))
+        self.toasts.set_child(compat.toolbar(header, self.stack, self._copyright(on_about)))
 
     # ------------------------------------------------------------ building
 
@@ -112,8 +109,8 @@ class MainWindow:
         self.username = Adw.EntryRow(title=_("Username"))
         self.username.connect("entry-activated", lambda _row: self.on_connect())
         self.form.add(self.username)
-        self.remember = Adw.SwitchRow(title=_("Remember password"))
-        self.form.add(self.remember)
+        self.remember = compat.SwitchRow(_("Remember password"))
+        self.form.add(self.remember.widget)
         box.append(self.form)
 
         self.action = Gtk.Button(
@@ -147,7 +144,7 @@ class MainWindow:
             valign=Gtk.Align.CENTER,
             halign=Gtk.Align.CENTER,
         )
-        box.append(Adw.Spinner(width_request=48, height_request=48))
+        box.append(compat.spinner())
         self.busy_label = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         self.busy_label.add_css_class("title-4")
         box.append(self.busy_label)
@@ -254,6 +251,4 @@ class MainWindow:
 
     def toast(self, message: str) -> None:
         """Show `message` briefly over the window."""
-        toast = Adw.Toast(title=message)
-        toast.set_use_markup(False)  # error texts may hold < or &
-        self.toasts.add_toast(toast)
+        self.toasts.add_toast(compat.toast(message))

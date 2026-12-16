@@ -12,6 +12,8 @@ mdurl==0.1.2
 rich==13.9.4
 textual==2.1.2
 uc-micro-py==1.0.3
+# PyGObject's dependency, for the `gui` extra in a dev venv (README "Development").
+pycairo==1.29.2
 ast_serialize==0.13.1
 cachetools==8.0.5
 colorama==0.4.6

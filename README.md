@@ -84,6 +84,14 @@ running the tests or `tox -e i18n`:
 sudo apt install gettext
 ```
 
+To run the desktop app (`pardus-gp --gui`) from the venv, build PyGObject into it. It needs
+GTK 4 and libadwaita, and their development headers (Pardus 23 and 25, Debian 12 and 13):
+
+```bash
+sudo apt install libgirepository1.0-dev libcairo2-dev pkg-config gir1.2-gtk-4.0 gir1.2-adw-1
+.venv/bin/pip install -c constraints-dev.txt -e ".[gui]"
+```
+
 Translation workflow:
 
 ```bash

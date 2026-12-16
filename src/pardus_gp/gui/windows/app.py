@@ -12,7 +12,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402 - after require_version
+from gi.repository import Adw, Gio, GLib  # noqa: E402 - after require_version
 
 from pardus_gp import __version__  # noqa: E402
 from pardus_gp.appearance import (  # noqa: E402
@@ -30,6 +30,7 @@ from pardus_gp.gui.utils import (  # noqa: E402
     NOTIFICATION_ID,
     WATCHER_STOP_TIMEOUT,
 )
+from pardus_gp.gui.windows import compat  # noqa: E402
 from pardus_gp.gui.windows.dialogs import GtkDialogHost  # noqa: E402
 from pardus_gp.gui.windows.main import MainWindow  # noqa: E402
 from pardus_gp.i18n import _  # noqa: E402
@@ -219,29 +220,22 @@ class GuiApp:
     def show_about(self) -> None:
         """Show the About dialog (F1, the menu, or a click on the copyright line)."""
         _name, description, copyright_line, _license = self.model.about()
-        about = Adw.AboutDialog(
-            application_name=APP_NAME,
-            application_icon=APP_ICON,
+        compat.about(
+            None if self.window is None else self.window.window,
+            name=APP_NAME,
+            icon=APP_ICON,
             version=__version__,
             comments=description,
-            copyright=copyright_line,
-            license_type=Gtk.License.GPL_3_0,
+            copyright_line=copyright_line,
         )
-        about.present(None if self.window is None else self.window.window)
 
     def show_shortcuts(self) -> None:
         """Show the keyboard shortcuts (Ctrl+?)."""
-        group = Gtk.ShortcutsGroup(title=_("Keyboard Shortcuts"))
-        for accelerator, title in shortcut_rows():
-            group.add_shortcut(Gtk.ShortcutsShortcut(accelerator=accelerator, title=title))
-        section = Gtk.ShortcutsSection(section_name="main")
-        section.add_group(group)
-        shortcuts = Gtk.ShortcutsWindow(
-            modal=True,
-            transient_for=None if self.window is None else self.window.window,
-        )
-        shortcuts.add_section(section)
-        shortcuts.present()
+        compat.shortcuts_window(
+            None if self.window is None else self.window.window,
+            _("Keyboard Shortcuts"),
+            shortcut_rows(),
+        ).present()
 
     # ------------------------------------------------------------ quit
 

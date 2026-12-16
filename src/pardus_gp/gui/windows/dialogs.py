@@ -14,9 +14,10 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402 - after require_version
+from gi.repository import GLib, Gtk  # noqa: E402 - after require_version
 
 from pardus_gp.gui.model import Confirm, Question  # noqa: E402
+from pardus_gp.gui.windows import compat  # noqa: E402
 from pardus_gp.i18n import _  # noqa: E402
 from pardus_gp.utils import DIALOG_POLL_SECONDS, LOGGER_NAME  # noqa: E402
 
@@ -27,40 +28,35 @@ Answer = Callable[[Any], None]
 
 def show_question(parent: Gtk.Widget | None, question: Question, answer: Answer) -> None:
     """Ask `question` for text; `answer` gets the text, or None if cancelled."""
-    dialog = Adw.AlertDialog(heading=question.prompt, body=question.message)
     entry: Gtk.Entry | Gtk.PasswordEntry
     if question.secret:
         entry = Gtk.PasswordEntry(show_peek_icon=True, activates_default=True)
     else:
         entry = Gtk.Entry(activates_default=True)
-    dialog.set_extra_child(entry)
-    dialog.add_response("cancel", _("Cancel"))
-    dialog.add_response("ok", _("OK"))
-    dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
-    dialog.set_default_response("ok")
-    dialog.set_close_response("cancel")
-
-    def responded(_dialog: Adw.AlertDialog, response: str) -> None:
-        answer(entry.get_text() if response == "ok" else None)
-
-    dialog.connect("response", responded)
-    dialog.present(parent)
-    dialog.set_focus(entry)
+    compat.alert(
+        parent,
+        question.prompt,
+        question.message,
+        [("cancel", _("Cancel")), ("ok", _("OK"))],
+        default="ok",
+        close="cancel",
+        suggested="ok",
+        extra=entry,
+        on_response=lambda response: answer(entry.get_text() if response == "ok" else None),
+    )
 
 
 def show_confirm(parent: Gtk.Widget | None, confirm: Confirm, answer: Answer) -> None:
     """Ask `confirm` with Yes and No (No is the default); `answer` gets True, False or None."""
-    dialog = Adw.AlertDialog(heading=confirm.question, body=confirm.message)
-    dialog.add_response("no", _("No"))
-    dialog.add_response("yes", _("Yes"))
-    dialog.set_default_response("no")
-    dialog.set_close_response("cancel")  # Escape: no answer, which counts as No
-
-    def responded(_dialog: Adw.AlertDialog, response: str) -> None:
-        answer({"yes": True, "no": False}.get(response))
-
-    dialog.connect("response", responded)
-    dialog.present(parent)
+    compat.alert(
+        parent,
+        confirm.question,
+        confirm.message,
+        [("no", _("No")), ("yes", _("Yes"))],
+        default="no",
+        close="cancel",  # Escape: no answer, which counts as No
+        on_response=lambda response: answer({"yes": True, "no": False}.get(response)),
+    )
 
 
 def show_dialog(parent: Gtk.Widget | None, spec: object, answer: Answer) -> None:

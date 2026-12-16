@@ -120,5 +120,5 @@ files = ["src", "tests", "tools"]
 mypy_path = "src:tests"
 warn_unreachable = true
 
-# PyGObject (`gi`) is not installed in the dev env; its types come from pygobject-stubs, built
-# for GTK 4 (tox -e type, README "Development"; #51).
+# PyGObject (`gi`) is optional in the dev env (the `gui` extra); its types come from
+# pygobject-stubs, built for GTK 4 (tox -e type, README "Development"; #51).
