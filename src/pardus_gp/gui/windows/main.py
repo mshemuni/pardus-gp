@@ -13,7 +13,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402 - after require_version
+from gi.repository import Adw, Gdk, Gio, Gtk, Pango  # noqa: E402 - after require_version
 
 from pardus_gp.gui.model import PANEL_ROWS, MainModel, panel_labels  # noqa: E402
 from pardus_gp.gui.windows import compat  # noqa: E402
@@ -236,7 +236,13 @@ class MainWindow:
             self.portals.remove(child)
             child = self.portals.get_first_child()
         for choice in self.model.portal_choices:
-            label = Gtk.Label(label=choice.label, xalign=0)
+            # A long line shortens in the middle when the list is narrow (#55); the tooltip has it all.
+            label = Gtk.Label(
+                label=choice.label,
+                xalign=0,
+                ellipsize=Pango.EllipsizeMode.MIDDLE,
+                tooltip_text=choice.label,
+            )
             if choice.last_used:
                 label.add_css_class("heading")
             self.portals.append(label)
