@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs every tox environment of tox.ini, one job each, on every push and pull request (#56).
+# The tests need neither GlobalProtect nor GTK: they use fakes and recorded fixtures.
+
+name: tox
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tox:
+    name: ${{ matrix.env }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: py313
+            python: "3.13"
+          - env: py314
+            python: "3.14"
+          - env: lint
+            python: "3.14"
+          - env: type
+            python: "3.14"
+          - env: i18n
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install GNU gettext
+        if: matrix.env == 'i18n'
+        run: sudo apt-get update && sudo apt-get install --yes gettext
+
+      - name: Install tox
+        run: python -m pip install tox==4.68.4
+
+      - name: Run tox -e ${{ matrix.env }}
+        run: tox -e ${{ matrix.env }}
