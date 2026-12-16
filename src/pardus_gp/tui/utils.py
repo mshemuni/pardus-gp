@@ -24,6 +24,10 @@ WATCHER_STOP_TIMEOUT: Final = 3.0
 DIALOG_POLL_SECONDS: Final = 0.2
 # Placeholder of the portal field.
 PORTAL_PLACEHOLDER: Final = "vpn.example.com"
+# A command refused because GlobalProtect is busy (e.g. our own status poll) is tried this many
+# times, this many seconds apart, before the Advanced screen reports it (#38).
+BUSY_RETRIES: Final = 4
+BUSY_RETRY_SECONDS: Final = 0.5
 # Rows of the known-portals list before it scrolls (#44).
 PORTAL_LIST_ROWS: Final = 6
 # States in which GlobalProtect is busy: the main screen is covered and cannot be used.

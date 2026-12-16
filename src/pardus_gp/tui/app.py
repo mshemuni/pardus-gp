@@ -27,6 +27,7 @@ from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import ConnectionState, KnownPortal, Status
 from pardus_gp.output import about_lines, to_text
 from pardus_gp.settings import Settings, load_settings
+from pardus_gp.tui.advanced import AdvancedScreen
 from pardus_gp.tui.bridge import (
     ScreenTerminal,
     dialog_challenge_handler,
@@ -83,6 +84,7 @@ class PardusGPApp(App[None]):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("f2", "connect", _("Connect")),
         Binding("f3", "disconnect", _("Disconnect")),
+        Binding("f4", "advanced", _("Advanced")),
         Binding("f1", "about", _("About")),
         Binding("ctrl+q", "quit", _("Quit")),
     ]
@@ -173,7 +175,12 @@ class PardusGPApp(App[None]):
         return None if self.status is None else self.status.state
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
-        """Dim F2 / F3 in the footer when Connect / Disconnect cannot be used."""
+        """Dim F2 / F3 when Connect / Disconnect cannot be used; hide them off the main screen."""
+        if (
+            action in ("connect", "disconnect", "advanced")
+            and self.screen is not self.screen_stack[0]
+        ):
+            return False
         if action == "connect":
             return True if self.can_connect else None
         if action == "disconnect":
@@ -295,7 +302,9 @@ class PardusGPApp(App[None]):
             "disconnect": self.action_disconnect,
             "quit": self._confirm_quit,
         }
-        actions[str(event.button.id)]()
+        action = actions.get(str(event.button.id))
+        if action is not None:
+            action()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Enter in the portal or username field connects."""
@@ -328,7 +337,7 @@ class PardusGPApp(App[None]):
             return
         username = self._main("#username", Input).value.strip() or None
         remember = self._main("#remember", Checkbox).value
-        self._set_busy(True, _("Connecting…"))
+        self.set_busy(True, _("Connecting…"))
         self.connect_worker(portal, username, remember)
 
     def action_disconnect(self) -> None:
@@ -341,8 +350,13 @@ class PardusGPApp(App[None]):
         """Disconnect, if it still can be done now that the question is answered."""
         if not self.can_disconnect:
             return
-        self._set_busy(True, _("Disconnecting…"))
+        self.set_busy(True, _("Disconnecting…"))
         self.disconnect_worker()
+
+    def action_advanced(self) -> None:
+        """Open the Advanced screen (F4, #38)."""
+        if self.screen is self.screen_stack[0]:
+            self.push_screen(AdvancedScreen())
 
     def action_about(self) -> None:
         """Show the About dialog (F1, or a click on the copyright line, #42)."""
@@ -379,7 +393,7 @@ class PardusGPApp(App[None]):
 
         self.push_screen(ConfirmScreen(message, question), answered)
 
-    def _set_busy(self, busy: bool, message: str = "") -> None:
+    def set_busy(self, busy: bool, message: str = "") -> None:
         """Mark an action of ours as running (`message` on the busy notice) or done."""
         self.busy = busy
         self._busy_message = message if busy else ""
@@ -421,7 +435,7 @@ class PardusGPApp(App[None]):
             logger.warning("connect failed: %s", getattr(error, "code", "invalid"))
             self.call_from_thread(self.notify, str(error), severity="error")
         finally:
-            self.call_from_thread(self._set_busy, False)
+            self.call_from_thread(self.set_busy, False)
             self.watcher.poll_now()
 
     def _ask_clear_saved(self, error: GPPortalChanged) -> bool:
@@ -446,5 +460,5 @@ class PardusGPApp(App[None]):
             logger.warning("disconnect failed: %s", error.code)
             self.call_from_thread(self.notify, str(error), severity="error")
         finally:
-            self.call_from_thread(self._set_busy, False)
+            self.call_from_thread(self.set_busy, False)
             self.watcher.poll_now()

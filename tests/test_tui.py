@@ -8,17 +8,20 @@ from typing import Any
 
 import pytest
 from textual.pilot import Pilot
-from textual.widgets import Button, Checkbox, Input, OptionList, Static
+from textual.widgets import Button, Checkbox, ContentSwitcher, Input, OptionList, Static, Tree
 
 from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
-from pardus_gp.errors import GPCommandFailed
+from pardus_gp.errors import GPBusy, GPCommandFailed
+from pardus_gp.frontend import resubmit_hip
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult, ConnectionState, Status
 from pardus_gp.output import about_lines
+from pardus_gp.parser import clean_output
 from pardus_gp.settings import Settings
 from pardus_gp.tui import bridge, run_tui
+from pardus_gp.tui.advanced import AdvancedScreen, Pane, when_free
 from pardus_gp.tui.app import PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.widgets import PortalField
@@ -43,8 +46,16 @@ def make_app(
     settings: Settings | None = None,
     keyring: PasswordKeyring | None = None,
     status: str | CommandResult | Exception = DISCONNECTED,
+    outputs: dict[str, str | CommandResult | BaseException] | None = None,
 ) -> tuple[PardusGPApp, Notes]:
-    runner = FakeRunner({"help": HELP, "show --version": "6.2.8-1057\n", "show --status": status})
+    runner = FakeRunner(
+        {
+            "help": HELP,
+            "show --version": "6.2.8-1057\n",
+            "show --status": status,
+            **(outputs or {}),
+        }
+    )
     interactive = ScriptedInteractiveRunner(
         LOGIN if steps is None else steps,
         final,
@@ -933,6 +944,454 @@ class TestBusyClient:
 
         run(app, script)
         assert notes == []
+
+
+def recorded(name: str) -> str:
+    return clean_output(fixture(name, CLI_BUILD))
+
+
+ADVANCED_OUTPUTS: dict[str, str | CommandResult | BaseException] = {
+    "help": recorded("help"),
+    "show --version": recorded("show--version"),
+    "show --details": recorded("show--details-connected-terminal"),
+    "show --statistics": recorded("show--statistics-connected-terminal"),
+    "show --host-state": recorded("show--host-state-report"),
+    "show --manual-gateway": recorded("show--manual-gateway-one"),
+    "show --notification": recorded("show--notification"),
+    "show --welcome-page": recorded("show--welcome-page"),
+    "show --error": recorded("show--error-none"),
+    "show --gp-dir": recorded("show--gp-dir"),
+    "show --ssl-only": recorded("show--ssl-only"),
+    "resubmit-hip": recorded("resubmit-hip"),
+    "collect-log": recorded("collect-log"),
+    "set-log --level dump": "\n",
+    "set-preferred-gateway --name GW_EXAMPLE": "Preferred gateway set.\n",  # not recorded yet
+    "set-config --ssl-only yes": "\n",
+}
+
+
+def advanced_app(**kwargs: Any) -> tuple[PardusGPApp, Notes]:
+    outputs = {**ADVANCED_OUTPUTS, **kwargs.pop("outputs", {})}
+    return make_app(outputs=outputs, **kwargs)
+
+
+def calls(app: PardusGPApp) -> list[str]:
+    return [" ".join(args) for args, _timeout in fake_runner(app).calls]
+
+
+async def open_item(pilot: Pilot[None], item: str) -> Pane:
+    """Open the Advanced screen (if needed) and choose `item` from its menu."""
+    app = pilot.app
+    if not isinstance(app.screen, AdvancedScreen):
+        await pilot.press("f4")
+        await until(pilot, lambda: isinstance(app.screen, AdvancedScreen))
+    menu = app.screen.query_one("#advanced-menu", OptionList)
+    menu.highlighted = menu.get_option_index(item)
+    menu.focus()
+    await pilot.press("enter")
+    pane = app.screen.query_one(f"#{item}", Pane)
+    await until(pilot, lambda: app.screen.query_one(ContentSwitcher).current == item)
+    return pane
+
+
+def pane_text(pane: Pane) -> str:
+    return str(pane.query_one(".pane-text", Static).render())
+
+
+async def press_button(pilot: Pilot[None], pane: Pane, button_id: str) -> None:
+    button = pane.query_one(f"#{button_id}", Button)
+    await until(pilot, lambda: not button.disabled)
+    button.press()
+    await pilot.pause()
+
+
+class TestAdvancedScreen:
+    def test_open_and_back(self) -> None:
+        app, _notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await pilot.press("f4")
+            await until(pilot, lambda: isinstance(app.screen, AdvancedScreen))
+            assert app.check_action("connect", ()) is False
+            assert app.check_action("advanced", ()) is False
+            pane = app.screen.query_one("#details", Pane)
+            await until(pilot, lambda: "Gateway:" in pane_text(pane))
+            await pilot.press("escape")
+            await until(pilot, lambda: app.screen is app.screen_stack[0])
+            assert app.check_action("advanced", ()) is True
+            app.action_advanced()
+            await until(pilot, lambda: isinstance(app.screen, AdvancedScreen))
+            app.action_advanced()  # not twice
+            await pilot.pause()
+            assert sum(isinstance(screen, AdvancedScreen) for screen in app.screen_stack) == 1
+
+        run(app, script)
+
+    @pytest.mark.parametrize(
+        ("item", "expected"),
+        [
+            ("details", "Assigned address: 10.0.0.5"),
+            ("statistics", "Bytes"),
+            ("notifications", "No notifications."),
+            ("welcome-page", "No welcome page."),
+            ("last-error", "No error remembered."),
+            ("directories", "User directory:"),
+            ("about", "GlobalProtect 6.2.8-1057"),
+        ],
+    )
+    def test_text_views(self, item: str, expected: str) -> None:
+        app, _notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, item)
+            await until(pilot, lambda: expected in pane_text(pane))
+
+        run(app, script)
+
+    def test_refresh_reads_again(self) -> None:
+        app, _notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "details")
+            await until(pilot, lambda: "Gateway:" in pane_text(pane))
+            before = calls(app).count("show --details")
+            await pilot.press("f5")
+            await until(pilot, lambda: calls(app).count("show --details") == before + 1)
+            pane.query_one(".refresh", Button).press()
+            await until(pilot, lambda: calls(app).count("show --details") == before + 2)
+            await open_item(pilot, "statistics")
+            await open_item(pilot, "details")  # already read: not again
+            await pilot.pause(0.1)
+            assert calls(app).count("show --details") == before + 2
+
+        run(app, script)
+
+    def test_errors_are_shown(self) -> None:
+        failure = GPCommandFailed("show --details", 1, "", "boom")
+        app, _notes = advanced_app(outputs={"show --details": failure})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "details")
+            await until(pilot, lambda: "boom" in pane_text(pane))
+
+        run(app, script)
+
+    def test_host_state_tree(self) -> None:
+        app, _notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "host-state")
+            tree = pane.query_one(Tree)
+            await until(pilot, lambda: len(tree.root.children) > 0)
+            labels = [str(node.label) for node in tree.root.children]
+            assert any(label.startswith("generate-time: ") for label in labels)
+            assert any(node.children for node in tree.root.children)  # a branch
+            pane.query_one(".refresh", Button).press()
+            await until(pilot, lambda: len(tree.root.children) > 0)
+
+        run(app, script)
+
+    @pytest.mark.parametrize(
+        ("output", "expected"),
+        [
+            (recorded("show--host-state"), "No host information has been collected."),
+            (GPCommandFailed("show --host-state", 1, "", "boom"), "boom"),
+        ],
+    )
+    def test_host_state_without_report(self, output: str | BaseException, expected: str) -> None:
+        app, _notes = advanced_app(outputs={"show --host-state": output})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "host-state")
+            tree = pane.query_one(Tree)
+            await until(pilot, lambda: expected in str(tree.root.label))
+            assert not tree.root.children
+
+        run(app, script)
+
+    def test_prefer_gateway(self) -> None:
+        app, notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "gateways")
+            options = pane.query_one("#gateway-list", OptionList)
+            await until(
+                pilot,
+                lambda: options.option_count == 1 and not options.get_option_at_index(0).disabled,
+            )
+            assert "GW_EXAMPLE" in str(options.get_option_at_index(0).prompt)
+            await press_button(pilot, pane, "prefer")
+            screen = await choose(pilot, yes=False)
+            assert screen.question == "Make GW_EXAMPLE the preferred gateway?"
+            assert "set-preferred-gateway --name GW_EXAMPLE" not in calls(app)
+            options.focus()
+            await pilot.press("enter")  # Enter on a gateway is Make preferred too
+            await choose(pilot, yes=True)
+            await idle(pilot)
+            await until(pilot, lambda: ("Preferred gateway: GW_EXAMPLE", "information") in notes)
+            assert "set-preferred-gateway --name GW_EXAMPLE" in calls(app)
+
+        run(app, script)
+
+    @pytest.mark.parametrize(
+        ("output", "expected"),
+        [
+            ("Name  Address  Preferred\n---\n", "No manual gateways."),
+            (GPCommandFailed("show --manual-gateway", 1, "", "boom"), "boom"),
+        ],
+    )
+    def test_no_gateways(self, output: str | BaseException, expected: str) -> None:
+        app, _notes = advanced_app(outputs={"show --manual-gateway": output})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "gateways")
+            options = pane.query_one("#gateway-list", OptionList)
+            await until(pilot, lambda: expected in str(options.get_option_at_index(0).prompt))
+            assert pane.query_one("#prefer", Button).disabled
+            pane.query_one(".refresh", Button).press()
+            await pilot.pause(0.1)
+
+        run(app, script)
+
+    def test_ssl_only_locked(self) -> None:
+        app, _notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "ssl-only")
+            value = pane.query_one("#ssl-only-value", Static)
+            await until(pilot, lambda: "does not allow" in str(value.render()))
+            assert pane.query_one("#ssl-on", Button).disabled
+            assert pane.query_one("#ssl-off", Button).disabled
+
+        run(app, script)
+
+    def test_ssl_only_turn_on(self) -> None:
+        app, notes = advanced_app(outputs={"show --ssl-only": "no\n"})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "ssl-only")
+            assert pane.query_one("#ssl-off", Button).disabled
+            await press_button(pilot, pane, "ssl-on")
+            await choose(pilot, yes=True)
+            await idle(pilot)
+            await until(pilot, lambda: ("SSL only turned on", "information") in notes)
+            pane.query_one(".refresh", Button).press()
+            await pilot.pause(0.1)
+
+        run(app, script)
+        assert "set-config --ssl-only yes" in calls(app)
+
+    def test_ssl_only_error(self) -> None:
+        failure = GPCommandFailed("show --ssl-only", 1, "", "boom")
+        app, _notes = advanced_app(outputs={"show --ssl-only": failure})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "ssl-only")
+            value = pane.query_one("#ssl-only-value", Static)
+            await until(pilot, lambda: "boom" in str(value.render()))
+
+        run(app, script)
+
+    @pytest.mark.parametrize(
+        ("item", "button", "question", "command", "message"),
+        [
+            (
+                "resubmit-hip",
+                "resubmit-hip-choice-0",
+                "Send the HIP report again?",
+                "resubmit-hip",
+                "HIP report sent.",
+            ),
+            (
+                "client-log",
+                "client-log-choice-1",
+                "Set GlobalProtect's log level to dump?",
+                "set-log --level dump",
+                "GlobalProtect's log level is now dump.",
+            ),
+            (
+                "collect-log",
+                "collect-log-choice-0",
+                "Save a support archive?",
+                "collect-log",
+                "Support archive saved: /home/pardus/.GlobalProtect/GlobalProtectLogs.tgz",
+            ),
+        ],
+    )
+    def test_actions_ask_first(
+        self, item: str, button: str, question: str, command: str, message: str
+    ) -> None:
+        app, notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, item)
+            await press_button(pilot, pane, button)
+            screen = await choose(pilot, yes=None)
+            assert screen.question == question
+            await pilot.pause(0.05)
+            assert command not in calls(app)
+            await press_button(pilot, pane, button)
+            await choose(pilot, yes=True)
+            await until(pilot, lambda: any(message in note for note, _sev in notes))
+            await idle(pilot)
+            assert not busy_screens(app)
+
+        run(app, script)
+        assert calls(app).count(command) == 1
+
+    def test_action_under_busy_notice(self) -> None:
+        app, _notes = advanced_app()
+        seen: list[str] = []
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "resubmit-hip")
+            original = app.client.resubmit_hip
+
+            def slow() -> CommandResult:
+                seen.extend(type(screen).__name__ for screen in app.screen_stack)
+                return original()
+
+            app.client.resubmit_hip = slow  # type: ignore[method-assign]
+            await press_button(pilot, pane, "resubmit-hip-choice-0")
+            await choose(pilot, yes=True)
+            await idle(pilot)
+            await until(pilot, lambda: not busy_screens(app))
+            assert isinstance(app.screen, AdvancedScreen)
+
+        run(app, script)
+        assert "BusyScreen" in seen
+
+    def test_action_error(self) -> None:
+        app, notes = advanced_app(status=DISCONNECTED)
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "rediscover")
+            await press_button(pilot, pane, "rediscover-choice-0")
+            await choose(pilot, yes=True)
+            await until(pilot, lambda: bool(notes) and notes[-1][1] == "error")
+            assert "not connected" in notes[-1][0]
+            await idle(pilot)
+
+        run(app, script)
+        assert not any(call.startswith("rediscover") for call in calls(app))
+
+    def test_rediscover_asks_for_the_otp(self) -> None:
+        app, notes = advanced_app(
+            status=STATUS_CONNECTED,
+            steps=["OTP: "],
+            by_command={"rediscover-network": (["OTP: "], CONNECTED)},
+        )
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "rediscover")
+            await press_button(pilot, pane, "rediscover-choice-0")
+            await choose(pilot, yes=True)
+            await answer(pilot, "123456", secret=True)
+            await until(
+                pilot,
+                lambda: (
+                    (
+                        "Connected again after rediscovering the network.",
+                        "information",
+                    )
+                    in notes
+                ),
+            )
+            await idle(pilot)
+
+        run(app, script)
+        assert interactive(app).answers == ["123456"]
+
+    def test_remove_saved_credentials(self) -> None:
+        remember("vpn.example.com")
+        keyring = PasswordKeyring(MemoryStore())
+        keyring.save("vpn.example.com", "ali", "secret")
+        removed: tuple[list[str], str] = ([], "Saved user credentials removed successfully\n")
+        app, notes = advanced_app(keyring=keyring, by_command={"remove-user": removed})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "remove-user")
+            await press_button(pilot, pane, "remove-user-choice-0")
+            screen = await choose(pilot, yes=True)
+            assert screen.question == "Clear the saved credentials and disconnect?"
+            await until(pilot, lambda: ("Saved credentials cleared.", "information") in notes)
+            await idle(pilot)
+
+        run(app, script)
+        assert keyring.lookup("vpn.example.com", "ali") is None
+
+    def test_import_certificate(self, tmp_path: Path) -> None:
+        certificate = tmp_path / "me.p12"
+        certificate.write_bytes(b"not really")
+        imported = (["Passphrase: "], "Import certificate is successful\n")
+        app, notes = advanced_app(by_command={"import-certificate": imported})
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "import-certificate")
+            await press_button(pilot, pane, "import-certificate-choice-0")
+            await pilot.pause()
+            assert notes[-1] == ("Type the certificate file to import.", "warning")
+            pane.query_one("#certificate-path", Input).value = str(tmp_path / "missing.p12")
+            await press_button(pilot, pane, "import-certificate-choice-0")
+            await choose(pilot, yes=True)
+            await until(pilot, lambda: notes[-1][1] == "error")
+            await idle(pilot)
+            pane.query_one("#certificate-path", Input).value = str(certificate)
+            await press_button(pilot, pane, "import-certificate-choice-0")
+            screen = await choose(pilot, yes=True)
+            assert screen.question == f"Import the certificate {certificate}?"
+            await answer(pilot, "pass", secret=True)
+            await until(pilot, lambda: ("Certificate imported.", "information") in notes)
+            await idle(pilot)
+
+        run(app, script)
+
+    def test_no_second_action_while_busy(self) -> None:
+        app, _notes = advanced_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            pane = await open_item(pilot, "resubmit-hip")
+            app.set_busy(True, "x")
+            pane.confirm_and_run("q", "m", lambda: resubmit_hip(app.client))
+            await pilot.pause(0.05)
+            assert not any(isinstance(s, ConfirmScreen) for s in app.screen_stack)
+            app.set_busy(False)
+            await press_button(pilot, pane, "resubmit-hip-choice-0")
+            await until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+            app.busy = True  # something else started meanwhile
+            await choose(pilot, yes=True)
+            await pilot.pause(0.05)
+            app.busy = False
+
+        run(app, script)
+        assert "resubmit-hip" not in calls(app)
+
+
+class TestWhenFree:
+    def test_retries_while_busy(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("pardus_gp.tui.advanced.time.sleep", lambda _s: None)
+        answers: list[object] = [GPBusy("x", 1, "", "busy"), GPBusy("x", 1, "", "busy"), "ok"]
+
+        def call() -> str:
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return str(answer)
+
+        assert when_free(call) == "ok"
+
+    def test_gives_up(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("pardus_gp.tui.advanced.time.sleep", lambda _s: None)
+        tries: list[int] = []
+
+        def call() -> str:
+            tries.append(1)
+            raise GPBusy("x", 1, "", "busy")
+
+        with pytest.raises(GPBusy):
+            when_free(call)
+        assert len(tries) == 4
 
 
 class TestBridge:

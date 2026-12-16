@@ -22,15 +22,22 @@ from pardus_gp.errors import (
     GPBusy,
     GPChallengeRequired,
     GPError,
-    GPKeyringUnavailable,
     GPPortalChanged,
 )
 from pardus_gp.frontend import (
     Terminal,
     TerminalAuth,
     challenge_handler,
+    collect_log,
     connect_flow,
+    import_certificate,
     last_portal,
+    prefer_gateway,
+    rediscover,
+    remove_saved_credentials,
+    resubmit_hip,
+    set_client_log,
+    set_ssl_only,
 )
 from pardus_gp.i18n import _, set_language
 from pardus_gp.journal import log_to_journal
@@ -336,10 +343,7 @@ def _ssl_only(args: argparse.Namespace, client: GlobalProtect) -> Result:
     """Show the SSL-only setting, or change it."""
     if args.value is None:
         return client.ssl_only()
-    enabled = SSL_ONLY_CHOICES[args.value]
-    client.set_config(ssl_only=enabled)
-    message = _("SSL only turned on") if enabled else _("SSL only turned off")
-    return ActionDone("ssl_only", message, args.value)
+    return set_ssl_only(client, SSL_ONLY_CHOICES[args.value])
 
 
 def _remove_user(
@@ -352,22 +356,14 @@ def _remove_user(
         answer = terminal.ask(_("Clear the saved credentials and disconnect? [y/N] "), secret=False)
         if (answer or "").strip().casefold() != CONFIRM_YES:
             return ActionDone("remove_user_cancelled", _("Nothing changed."))
-    portal = last_portal(client)
-    client.remove_user(on_challenge=challenge_handler(terminal))
-    if portal is not None:  # our own saved passwords for that portal go too (todo.md §8)
-        try:
-            keyring.forget(portal)
-        except (GPKeyringUnavailable, ValueError) as error:
-            logger.debug("keyring not cleared: %s", getattr(error, "code", "invalid"))
-    return ActionDone("remove_user", _("Saved credentials cleared."))
+    return remove_saved_credentials(client, keyring, challenge_handler(terminal))
 
 
 def _import_certificate(
     args: argparse.Namespace, client: GlobalProtect, terminal: Terminal
 ) -> Result:
     """Import a certificate; its passphrase, if asked, is asked on the terminal."""
-    client.import_certificate(args.file, on_challenge=challenge_handler(terminal))
-    return ActionDone("import_certificate", _("Certificate imported."), str(args.file))
+    return import_certificate(client, args.file, challenge_handler(terminal))
 
 
 def _config(args: argparse.Namespace) -> Result:
@@ -390,52 +386,17 @@ def _config(args: argparse.Namespace) -> Result:
     )
 
 
-def _done(action: Callable[[], object], name: str, message: str) -> ActionDone:
-    """Run `action` and report it as done."""
-    action()
-    return ActionDone(name, message)
-
-
 def _prefer_gateway(args: argparse.Namespace, client: GlobalProtect) -> Result:
     """Run ``prefer-gateway``."""
     try:
-        client.set_preferred_gateway(args.name)
+        return prefer_gateway(client, args.name)
     except ValueError as error:
         raise UsageError(str(error)) from error
-    return ActionDone(
-        "prefer_gateway",
-        _("Preferred gateway: {name}").format(name=args.name),
-        args.name,
-    )
 
 
 def _rediscover(client: GlobalProtect, terminal: Terminal) -> Result:
     """Run ``rediscover``; questions are asked on the terminal like for ``connect``."""
-    client.rediscover_network(auth=TerminalAuth(terminal), on_challenge=challenge_handler(terminal))
-    return ActionDone("rediscover", _("Connected again after rediscovering the network."))
-
-
-def _collect_log(client: GlobalProtect) -> Result:
-    """Run ``collect-log``."""
-    path = client.collect_log()
-    return ActionDone(
-        "collect_log",
-        _(
-            "Support archive saved: {path}\nIt contains logs and details of this computer; share "
-            "it only with your help desk."
-        ).format(path=path),
-        str(path),
-    )
-
-
-def _client_log(args: argparse.Namespace, client: GlobalProtect) -> Result:
-    """Run ``client-log``."""
-    client.set_log(args.level)
-    return ActionDone(
-        "client_log",
-        _("GlobalProtect's log level is now {level}.").format(level=args.level),
-        args.level,
-    )
+    return rediscover(client, TerminalAuth(terminal), challenge_handler(terminal))
 
 
 def run_command(
@@ -467,9 +428,9 @@ def run_command(
         "gateways": lambda: GatewayList(client.manual_gateways()),
         "prefer-gateway": lambda: _prefer_gateway(args, client),
         "rediscover": lambda: _rediscover(client, terminal),
-        "resubmit-hip": lambda: _done(client.resubmit_hip, "resubmit_hip", _("HIP report sent.")),
-        "collect-log": lambda: _collect_log(client),
-        "client-log": lambda: _client_log(args, client),
+        "resubmit-hip": lambda: resubmit_hip(client),
+        "collect-log": lambda: collect_log(client),
+        "client-log": lambda: set_client_log(client, args.level),
         "dirs": client.directories,
     }
     return commands[args.command]()

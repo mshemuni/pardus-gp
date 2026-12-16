@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What the command line and the TUI share: asking questions and the login flow (#37).
+"""What the command line and the TUI share: questions, the login flow (#37) and actions (#38).
 
 A frontend gives a `Terminal` (where questions are asked); `TerminalAuth` and `challenge_handler`
 answer the client's prompts through it, and `connect_flow` connects with saved passwords (#26).
@@ -8,6 +8,7 @@ Nothing here prints or draws: the CLI and TUI do that.
 
 import logging
 from collections.abc import Callable
+from pathlib import Path
 from typing import Protocol
 
 from pardus_gp.auth import Authentication
@@ -231,3 +232,80 @@ def remember_password(keyring: PasswordKeyring, host: str, auth: TerminalAuth) -
         return _("The password was not saved: {reason}").format(reason=error.reason), False
     logger.info("password saved for %s", host)
     return _("Password saved in the system keyring."), True
+
+
+# ---------------------------------------------------------------- actions (#38)
+# What the CLI commands and the TUI's Advanced screen do, so both say the same. Each runs one
+# library call and returns what to tell the person; errors are raised as they are.
+
+
+def remove_saved_credentials(
+    client: GlobalProtect, keyring: PasswordKeyring, on_challenge: ChallengeHandler | None
+) -> ActionDone:
+    """Clear GlobalProtect's saved credentials (it also disconnects) and ours for its portal."""
+    portal = last_portal(client)
+    client.remove_user(on_challenge=on_challenge)
+    if portal is not None:  # our own saved passwords for that portal go too (todo.md §8)
+        try:
+            keyring.forget(portal)
+        except (GPKeyringUnavailable, ValueError) as error:
+            logger.debug("keyring not cleared: %s", getattr(error, "code", "invalid"))
+    return ActionDone("remove_user", _("Saved credentials cleared."))
+
+
+def import_certificate(
+    client: GlobalProtect, path: str | Path, on_challenge: ChallengeHandler | None
+) -> ActionDone:
+    """Import a client certificate; its passphrase, if asked, goes to `on_challenge`."""
+    client.import_certificate(path, on_challenge=on_challenge)
+    return ActionDone("import_certificate", _("Certificate imported."), str(path))
+
+
+def set_ssl_only(client: GlobalProtect, enabled: bool) -> ActionDone:
+    """Turn SSL-only on or off."""
+    client.set_config(ssl_only=enabled)
+    message = _("SSL only turned on") if enabled else _("SSL only turned off")
+    return ActionDone("ssl_only", message, "on" if enabled else "off")
+
+
+def prefer_gateway(client: GlobalProtect, name: str) -> ActionDone:
+    """Mark the manual gateway `name` as preferred."""
+    client.set_preferred_gateway(name)
+    return ActionDone("prefer_gateway", _("Preferred gateway: {name}").format(name=name), name)
+
+
+def rediscover(
+    client: GlobalProtect, auth: Authentication | None, on_challenge: ChallengeHandler | None
+) -> ActionDone:
+    """Drop the tunnel and connect again to the best gateway (only while connected)."""
+    client.rediscover_network(auth=auth, on_challenge=on_challenge)
+    return ActionDone("rediscover", _("Connected again after rediscovering the network."))
+
+
+def resubmit_hip(client: GlobalProtect) -> ActionDone:
+    """Send the host information (HIP report) again."""
+    client.resubmit_hip()
+    return ActionDone("resubmit_hip", _("HIP report sent."))
+
+
+def collect_log(client: GlobalProtect) -> ActionDone:
+    """Save GlobalProtect's support archive and say where, with a privacy note."""
+    path = client.collect_log()
+    return ActionDone(
+        "collect_log",
+        _(
+            "Support archive saved: {path}\nIt contains logs and details of this computer; share "
+            "it only with your help desk."
+        ).format(path=path),
+        str(path),
+    )
+
+
+def set_client_log(client: GlobalProtect, level: str) -> ActionDone:
+    """Set GlobalProtect's own log level (``debug`` or ``dump``)."""
+    client.set_log(level)
+    return ActionDone(
+        "client_log",
+        _("GlobalProtect's log level is now {level}.").format(level=level),
+        level,
+    )
