@@ -14,6 +14,7 @@ from pardus_gp.appearance import (
     desktop_color_scheme,
     resolve_theme,
     scheme_name,
+    theme_name_scheme,
 )
 
 
@@ -71,9 +72,9 @@ class Bus:
     def __init__(self, replies: dict[str, object]) -> None:
         self.replies = replies
         self.calls: list[str] = []
-        self.handler: Callable[..., None] | None = None
+        self.handlers: dict[str, Callable[..., None]] = {}
         self.subscribed = threading.Event()
-        self.unsubscribed = False
+        self.unsubscribed: list[int] = []
 
     def call_sync(self, *args: Any) -> Variant:
         method = args[3]
@@ -84,24 +85,17 @@ class Bus:
         return Variant("(v)", (reply,))
 
     def signal_subscribe(self, *args: Any) -> int:
-        self.handler = args[-1]
-        self.subscribed.set()
-        return 7
+        self.handlers[args[2]] = args[-1]  # by signal name
+        if len(self.handlers) == 2:
+            self.subscribed.set()
+        return len(self.handlers)
 
     def signal_unsubscribe(self, subscription: int) -> None:
-        assert subscription == 7
-        self.unsubscribed = True
+        self.unsubscribed.append(subscription)
 
-    def emit(self, namespace: str, key: str, value: object) -> None:
-        assert self.handler is not None
-        self.handler(
-            None,
-            "sender",
-            "/path",
-            "iface",
-            "SettingChanged",
-            Variant("(ssv)", (namespace, key, value)),
-        )
+    def emit(self, signal: str, group: str, key: str, value: object) -> None:
+        params = Variant("(ssv)", (group, key, value))
+        self.handlers[signal](None, "sender", "/path", "iface", signal, params)
 
 
 def install(monkeypatch: pytest.MonkeyPatch, bus: Bus | Exception) -> None:
@@ -185,7 +179,43 @@ class TestDesktopColorScheme:
         bus = Bus({})
         install(monkeypatch, bus)
         assert desktop_color_scheme() is None
-        assert bus.calls == ["ReadOne", "Read"]
+        assert bus.calls == ["ReadOne", "Read", "GetProperty"]
+
+    @pytest.mark.parametrize(
+        ("theme", "expected"),
+        [("pardus-xfce-dark", "dark"), ("pardus-xfce", "light"), ("", None)],
+    )
+    def test_xfce(self, monkeypatch: pytest.MonkeyPatch, theme: str, expected: str | None) -> None:
+        # XFCE leaves the portal at 0 (#46): its GTK theme decides.
+        install(monkeypatch, Bus({"ReadOne": 0, "GetProperty": theme}))
+        assert desktop_color_scheme() == expected
+
+    def test_portal_before_xfce(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        bus = Bus({"ReadOne": 2, "GetProperty": "pardus-xfce-dark"})
+        install(monkeypatch, bus)
+        assert desktop_color_scheme() == "light"
+        assert bus.calls == ["ReadOne"]
+
+
+class TestThemeNameScheme:
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("pardus-xfce-dark", "dark"),
+            ("pardus-xfce-dark-default-hdpi", "dark"),
+            ("Adwaita-dark", "dark"),
+            ("Arc-Dark", "dark"),
+            ("Breeze_Dark", "dark"),
+            ("Darkroom", "light"),
+            ("pardus-xfce", "light"),
+            ("Adwaita", "light"),
+            ("  ", None),
+            (None, None),
+            (3, None),
+        ],
+    )
+    def test_names(self, name: object, expected: str | None) -> None:
+        assert theme_name_scheme(name) == expected
 
 
 class TestColorSchemeMonitor:
@@ -199,21 +229,37 @@ class TestColorSchemeMonitor:
         assert ColorSchemeMonitor(print).start() is False
 
     def test_follows_changes(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        bus = Bus({})
+        bus = Bus({"ReadOne": 1})
         install(monkeypatch, bus)
         seen: list[str | None] = []
         monitor = ColorSchemeMonitor(seen.append)
         assert monitor.start() is True
         assert monitor.start() is True  # once
         assert bus.subscribed.wait(5)
-        bus.emit("org.freedesktop.appearance", "color-scheme", 1)
-        bus.emit("org.freedesktop.appearance", "accent-color", (1.0, 0.0, 0.0))
-        bus.emit("org.freedesktop.appearance", "color-scheme", 0)
+        bus.emit("SettingChanged", "org.freedesktop.appearance", "color-scheme", 1)
+        bus.emit("SettingChanged", "org.freedesktop.appearance", "accent-color", (1.0, 0.0, 0.0))
+        bus.replies = {"ReadOne": 0}
+        bus.emit("SettingChanged", "org.freedesktop.appearance", "color-scheme", 0)
         monitor.stop()
-        assert seen == ["dark", None]
-        assert bus.unsubscribed
+        assert seen == ["dark", None]  # read again on each change; other keys ignored
+        assert sorted(bus.unsubscribed) == [1, 2]
         assert Context.pushed == 0
         monitor.stop()  # twice is fine
+
+    def test_follows_xfce(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        bus = Bus({"ReadOne": 0, "GetProperty": "pardus-xfce-dark"})
+        install(monkeypatch, bus)
+        seen: list[str | None] = []
+        monitor = ColorSchemeMonitor(seen.append)
+        monitor.start()
+        assert bus.subscribed.wait(5)
+        bus.replies["GetProperty"] = "pardus-xfce"
+        bus.emit("PropertyChanged", "xsettings", "/Net/ThemeName", "pardus-xfce")
+        bus.emit("PropertyChanged", "xsettings", "/Net/IconThemeName", "x")  # ignored
+        bus.replies["GetProperty"] = "pardus-xfce-dark"
+        bus.emit("PropertyChanged", "xsettings", "/Net/ThemeName", "pardus-xfce-dark")
+        monitor.stop()
+        assert seen == ["light", "dark"]
 
     def test_broken_callback(self, monkeypatch: pytest.MonkeyPatch) -> None:
         bus = Bus({})
@@ -225,6 +271,8 @@ class TestColorSchemeMonitor:
         monitor = ColorSchemeMonitor(broken)
         monitor.start()
         assert bus.subscribed.wait(5)
-        bus.emit("org.freedesktop.appearance", "color-scheme", 2)  # logged, not raised
+        bus.emit(
+            "SettingChanged", "org.freedesktop.appearance", "color-scheme", 2
+        )  # logged, not raised
         monitor.stop()
-        assert bus.unsubscribed
+        assert sorted(bus.unsubscribed) == [1, 2]

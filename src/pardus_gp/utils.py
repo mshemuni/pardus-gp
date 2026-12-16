@@ -370,6 +370,18 @@ APPEARANCE_NAMESPACE: Final = "org.freedesktop.appearance"
 COLOR_SCHEME_KEY: Final = "color-scheme"
 # `color-scheme` values: 0 no preference, 1 dark, 2 light; anything else is no preference.
 COLOR_SCHEMES: Final[Mapping[int, str]] = {1: THEME_DARK, 2: THEME_LIGHT}
+# XFCE's settings store over D-Bus (#46). XFCE does not fill the portal's color-scheme (it answers
+# 0), so when the portal has no preference the GTK theme name is used: Pardus XFCE's dark theme is
+# `pardus-xfce-dark`. xfconf announces changes with PropertyChanged(channel, property, value).
+XFCONF_BUS_NAME: Final = "org.xfce.Xfconf"
+XFCONF_OBJECT_PATH: Final = "/org/xfce/Xfconf"
+XFCONF_INTERFACE: Final = "org.xfce.Xfconf"
+XFCONF_GET_METHOD: Final = "GetProperty"
+XFCONF_CHANGED_SIGNAL: Final = "PropertyChanged"
+XFCONF_CHANNEL: Final = "xsettings"
+XFCONF_THEME_PROPERTY: Final = "/Net/ThemeName"
+# A GTK theme name with a "dark" part is dark: pardus-xfce-dark, Adwaita-dark, Arc-Dark-solid.
+DARK_THEME_NAME_PATTERN: Final = re.compile(r"(?:^|[-_ .])dark(?:$|[-_ .])", re.IGNORECASE)
 # Milliseconds to wait for the portal; a desktop without one must not slow the start down.
 PORTAL_TIMEOUT_MS: Final = 1000
 # Seconds to wait for the color-scheme monitor's thread to end.
