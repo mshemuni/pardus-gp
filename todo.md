@@ -449,15 +449,17 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
   - `show --manual-gateway`: table `Name  Address  Preferred`; filled from the portal config after a first
     connect. A long address runs past its column, so only the name is cut by position. Connected (#34): a
     gateway that is not preferred has an empty Preferred column; the value that marks a preferred one is
-    still unrecorded (any word except `no`/`false`/`0` counts).
+    still unrecorded (any word except `no`/`false`/`0` counts): `set-preferred-gateway` never succeeded
+    on the one portal tried, so nothing was ever marked (#35).
   - `show --gp-dir`: working and user directory → `directories()`.
   - `collect-log` (~6 s, own 120 s timeout) prints `The support file is saved to
     ~/.GlobalProtect/GlobalProtectLogs.tgz` → `collect_log()` returns that path.
   - `resubmit-hip` → `Resubmit is successful.` (even while disconnected).
   - `set-preferred-gateway`: `Cannot find gateway name info, please try again...` (no `--name`) and
     `Invalid response from PanGPA.` (`--name`, disconnected) → `GPCommandFailed`. Our API always passes
-    `--name`, since without it the client may ask interactively. Success text still unrecorded (not run in
-    #34): any other output counts as success.
+    `--name`, since without it the client may ask interactively. Connected (#35, portal with one manual
+    gateway): the same `Invalid response from PanGPA.`, exit 0, and the Preferred column stays empty.
+    A success has never been seen: any other output counts as one.
   - `launch-ui [--recover]`: `Cannot parse command line.` on the CLI-only build → `GPCommandUnavailable`.
   - `rediscover-network` while disconnected: `Retrieving configuration...`, `Discovering network...`,
     never ends (cut at 120 s), agent left at `Discovering network...` (disconnect fixed it). So
@@ -465,7 +467,9 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
     runs like `connect` (prompts, cleanup on failure). Connected (#34): `Disconnecting...`, `Retrieving
     configuration...`, `Discovering network...`, the OTP prompt only (no username/password), `Connecting...`,
     `Connected`; this matches what was built.
-  - `set-log --level debug|dump`: not run, in #34 either (no level to go back to); success text unrecorded.
+  - `set-log --level debug|dump`: `Set is successful.` (`debug`, connected, #35) → anything else raises
+    `GPCommandFailed`. `dump` is assumed to answer the same. Run once on the user's machine, whose
+    GlobalProtect log level stays at debug (no level to go back to).
   - `report-issue [--diag]`: never wrapped. We do not help Palo Alto gather reports; it may send
     diagnostics to the organization or Palo Alto (#32, closed as not planned). `collect-log` stays: it only
     writes an archive on this computer.
@@ -828,3 +832,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | TUI Settings screen (#39): F6 from the main screen; language (System default / English / Türkçe, each name in its own language), theme (System / Light / Dark) and notifications, each saved at once. The theme applies live; a new language offers a restart, which starts the same command again (`os.execv`, labels are translated at import). Under `--lang` the language is only saved, and the screen says so. `--theme system\|light\|dark` for this run, only with `--tui`. `system` reads the portal through PyGObject (`appearance.py`, core, optional like the keyring): `ReadOne`, then `Read` for older portals (KDE on the dev machine has only `Read`); it follows `SettingChanged` in its own GLib thread. On Pardus XFCE the portal answers 0 (no preference) even with the dark Pardus theme, so `system` shows light there | from user (#39, PyGObject), Claude |
 | 2026-12-16 | System theme on XFCE (#46): when the portal has no preference (XFCE always answers 0), XFCE's GTK theme decides, read from xfconf (`xsettings` `/Net/ThemeName`) over D-Bus; a name with a "dark" part is dark. The portal still comes first. xfconf, not gsettings: it is XFCE's own store (Pardus copies the name to gsettings too). The monitor also listens to xfconf's `PropertyChanged` and reads both again on any change. Checked on the VM: dark at start, follows switches both ways | from user (#46), Claude |
 | 2026-12-16 | `report-issue` is never wrapped (#32 closed as not planned): we do not help Palo Alto gather reports. `collect-log` (a local archive) is unaffected | from user (#32), Claude |
+| 2026-12-16 | Connected outputs (#35), on the user's machine: `set-log --level debug` → `Set is successful.`, now required (other output raises). `set-preferred-gateway --name` → `Invalid response from PanGPA.` while connected too (portal with one manual gateway), so it never succeeded and the Preferred mark stays unrecorded; the parsers keep their current rules. Fixtures added | from user (#35, connected; approved `set-log --level debug`), Claude |
