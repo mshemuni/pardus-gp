@@ -19,7 +19,7 @@ from pardus_gp.dialogs import (
     dialog_confirm,
     wait_for_dialog,
 )
-from pardus_gp.errors import GPError, GPNotConnected, GPPortalChanged
+from pardus_gp.errors import GPChallengeCancelled, GPError, GPNotConnected, GPPortalChanged
 from pardus_gp.frontend import connect_flow
 from pardus_gp.gui.utils import ACCELS, BUSY_STATES, BUSY_STYLE, STATE_STYLES
 from pardus_gp.i18n import _
@@ -49,10 +49,19 @@ class Confirm:
 
 @dataclass(frozen=True)
 class Outcome:
-    """What an action ended with: `message` for the person; `error` if it failed."""
+    """What an action ended with: `message` for the person; `error` if it failed.
+
+    `cancelled` marks a failure the person chose (a question cancelled): it needs no dialog.
+    """
 
     message: str
     error: bool = False
+    cancelled: bool = False
+
+    @classmethod
+    def failed(cls, error: Exception) -> "Outcome":
+        """Return the outcome of `error`."""
+        return cls(str(error), error=True, cancelled=isinstance(error, GPChallengeCancelled))
 
 
 @dataclass(frozen=True)
@@ -381,7 +390,7 @@ class MainModel:
                     continue
                 return Outcome(result.message)
         except (GPError, ValueError) as error:
-            return Outcome(str(error), error=True)
+            return Outcome.failed(error)
 
     @staticmethod
     def disconnect_question() -> Confirm:
@@ -395,7 +404,7 @@ class MainModel:
         except GPNotConnected:
             return Outcome(_("Not connected."), error=True)
         except GPError as error:
-            return Outcome(str(error), error=True)
+            return Outcome.failed(error)
         return Outcome(_("Disconnected"))
 
     @staticmethod
@@ -427,7 +436,9 @@ def shortcut_titles() -> dict[str, str]:
     return {
         "app.connect": _("Connect"),
         "app.disconnect": _("Disconnect"),
+        "app.advanced": _("Advanced"),
         "app.refresh": _("Refresh"),
+        "app.back": _("Back"),
         "app.about": _("About"),
         "app.shortcuts": _("Keyboard Shortcuts"),
         "app.quit": _("Quit"),

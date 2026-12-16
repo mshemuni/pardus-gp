@@ -23,6 +23,7 @@ from pardus_gp.appearance import (  # noqa: E402
 )
 from pardus_gp.client import GlobalProtect  # noqa: E402
 from pardus_gp.errors import GPBusy  # noqa: E402
+from pardus_gp.gui.advanced import ActionRequest, AdvancedModel, ViewRead  # noqa: E402
 from pardus_gp.gui.model import (  # noqa: E402
     Confirm,
     DetailsRead,
@@ -39,6 +40,7 @@ from pardus_gp.gui.utils import (  # noqa: E402
     WATCHER_STOP_TIMEOUT,
 )
 from pardus_gp.gui.windows import compat  # noqa: E402
+from pardus_gp.gui.windows.advanced import AdvancedPage  # noqa: E402
 from pardus_gp.gui.windows.dialogs import GtkDialogHost  # noqa: E402
 from pardus_gp.gui.windows.main import MainWindow  # noqa: E402
 from pardus_gp.i18n import _  # noqa: E402
@@ -68,7 +70,10 @@ class GuiApp:
         """
         client = GlobalProtect() if client is None else client
         settings = load_settings() if settings is None else settings
-        self.model = MainModel(client, PasswordKeyring() if keyring is None else keyring, settings)
+        keyring = PasswordKeyring() if keyring is None else keyring
+        self.model = MainModel(client, keyring, settings)
+        self.advanced_model = AdvancedModel(client, keyring)
+        self.advanced: AdvancedPage | None = None
         self.theme_choice = theme or settings.theme  # system, light or dark
         self.desktop_scheme: str | None = None
         self.window: MainWindow | None = None
@@ -113,7 +118,9 @@ class GuiApp:
             "shortcuts": self.show_shortcuts,
             "connect": self.connect,
             "disconnect": self.request_disconnect,
-            "refresh": self.refresh_details,
+            "refresh": self.refresh,
+            "advanced": self.toggle_advanced,
+            "back": self.go_back,
         }
         for name, handler in actions.items():
             action = Gio.SimpleAction.new(name, None)
@@ -131,9 +138,17 @@ class GuiApp:
             self.window.window.present()
             return
         self.host.is_running = True
+        self.advanced = AdvancedPage(
+            self.advanced_model,
+            parent=lambda: None if self.window is None else self.window.window,
+            on_read=self.read_view,
+            on_action=self.request_action,
+            on_problem=self._toast,
+        )
         self.window = MainWindow(
             self.app,
             self.model,
+            self.advanced.widget,
             on_connect=self.connect,
             on_action=self.press_action,
             on_about=self.show_about,
@@ -204,10 +219,16 @@ class GuiApp:
         """Show the model in the window; keys work only when their action can run."""
         if self.window is not None:
             self.window.refresh()
+        advanced = self.window is not None and self.window.advanced_shown
+        free = not self.model.working
         enabled = {
-            "connect": self.model.can_connect,
-            "disconnect": self.model.can_disconnect,
-            "refresh": self.model.panel_shown and not self.model.working,
+            # as in the TUI, F2 / F3 work only on the main page
+            "connect": self.model.can_connect and not advanced,
+            "disconnect": self.model.can_disconnect and not advanced,
+            "refresh": free
+            and (self.advanced_model.can_refresh if advanced else self.model.panel_shown),
+            "advanced": free,
+            "back": advanced and free,
         }
         for name, on in enabled.items():
             if name in self.actions:
@@ -218,6 +239,89 @@ class GuiApp:
         if self.window is not None and self.model.panel_shown:
             self.window.show_panel_values()
         return GLib.SOURCE_CONTINUE
+
+    def _toast(self, message: str) -> None:
+        if self.window is not None:
+            self.window.toast(message)
+
+    def refresh(self) -> None:
+        """Read again what is shown (F5): the Advanced item, else the connection details."""
+        if self.window is not None and self.window.advanced_shown:
+            self.read_view(self.advanced_model.current)
+        else:
+            self.refresh_details()
+
+    # ------------------------------------------------------------ Advanced page
+
+    def toggle_advanced(self) -> None:
+        """Open the Advanced page (F4, the menu), or go back from it (F4 again)."""
+        if self.window is None or self.advanced is None or self.model.working:
+            return
+        if self.window.advanced_shown:
+            self.go_back()
+            return
+        self.window.show_advanced(True)
+        self._refresh()
+        self.advanced.open()
+
+    def go_back(self) -> None:
+        """Go back to the main page (←, Escape)."""
+        if self.window is None or not self.window.advanced_shown:
+            return
+        self.window.show_advanced(False)
+        self._refresh()
+        if self.model.panel_shown:
+            self.window.focus_action()
+        else:
+            self.window.focus_portal()
+
+    def read_view(self, item_id: str) -> None:
+        """Read the Advanced item `item_id` in a worker (when first shown, Refresh, F5)."""
+        if self.advanced is None:
+            return
+        self.advanced.loading(item_id)
+        threading.Thread(
+            target=self._view_worker, args=(item_id,), name="pardus-gp-view", daemon=True
+        ).start()
+
+    def _view_worker(self, item_id: str) -> None:
+        read = self.advanced_model.read(item_id)
+        if read.error:
+            logger.warning("advanced view %s not read", item_id)
+        GLib.idle_add(self._view_done, item_id, read)
+
+    def _view_done(self, item_id: str, read: ViewRead) -> bool:
+        if self.advanced is not None:
+            self.advanced.show(item_id, read)
+        return GLib.SOURCE_REMOVE
+
+    def request_action(self, request: ActionRequest) -> None:
+        """Ask, then run an Advanced action in a worker under the busy spinner."""
+        if self.model.working:
+            return
+
+        def run() -> None:
+            if self.model.working:  # something started while the question was open
+                return
+            self.model.start_action(request.busy)
+            self._refresh()
+            threading.Thread(
+                target=self._action_worker, args=(request,), name="pardus-gp-action", daemon=True
+            ).start()
+
+        self._ask(request.question, run)
+
+    def _action_worker(self, request: ActionRequest) -> None:
+        outcome = self.advanced_model.run(request, self.host)
+        if outcome.error:
+            logger.warning("advanced action %s failed", request.item)
+        GLib.idle_add(self._action_done, outcome)
+        if request.reload:
+            GLib.idle_add(self._reload_after, request.item)
+
+    def _reload_after(self, item_id: str) -> bool:
+        self.read_view(item_id)
+        return GLib.SOURCE_REMOVE
 
     # ------------------------------------------------------------ details
 
@@ -299,9 +403,24 @@ class GuiApp:
         self.model.end_action()
         self._refresh()
         if self.window is not None:
-            self.window.toast(outcome.message)
+            if outcome.error and not outcome.cancelled:
+                self.show_error(outcome.message)
+            else:
+                self.window.toast(outcome.message)
         self.watcher.poll_now()
         return GLib.SOURCE_REMOVE
+
+    def show_error(self, message: str) -> None:
+        """Show why an action failed in full (a toast would cut a long message)."""
+        compat.alert(
+            None if self.window is None else self.window.window,
+            _("Error"),
+            message,
+            [("ok", _("OK"))],
+            default="ok",
+            close="ok",
+            on_response=lambda _response: None,
+        )
 
     def show_about(self) -> None:
         """Show the About dialog (F1, the menu, or a click on the copyright line)."""

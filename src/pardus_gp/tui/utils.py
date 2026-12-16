@@ -16,10 +16,6 @@ TEXTUAL_THEMES: Final[Mapping[str, str]] = {
 WATCHER_STOP_TIMEOUT: Final = 3.0
 # Placeholder of the portal field.
 PORTAL_PLACEHOLDER: Final = "vpn.example.com"
-# A command refused because GlobalProtect is busy (e.g. our own status poll) is tried this many
-# times, this many seconds apart, before the Advanced screen reports it (#38).
-BUSY_RETRIES: Final = 4
-BUSY_RETRY_SECONDS: Final = 0.5
 # Main screen (#50): width of the labels left of the fields (the longest label, "Kullanıcı
 # adı", plus a space), and the widest a field grows on a wide terminal.
 FIELD_LABEL_WIDTH: Final = 15

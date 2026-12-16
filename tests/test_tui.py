@@ -32,14 +32,14 @@ from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPBusy, GPCommandFailed
-from pardus_gp.frontend import resubmit_hip
+from pardus_gp.frontend import resubmit_hip, when_free
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult, ConnectionDetails, ConnectionState, Status
 from pardus_gp.output import about_lines
 from pardus_gp.parser import clean_output
 from pardus_gp.settings import Settings, load_settings, settings_path
 from pardus_gp.tui import run_tui
-from pardus_gp.tui.advanced import AdvancedScreen, Pane, when_free
+from pardus_gp.tui.advanced import AdvancedScreen, Pane
 from pardus_gp.tui.app import DesktopSchemeChanged, PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.settings import SettingsScreen
@@ -1447,7 +1447,7 @@ class TestAdvancedScreen:
 
 class TestWhenFree:
     def test_retries_while_busy(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("pardus_gp.tui.advanced.time.sleep", lambda _s: None)
+        monkeypatch.setattr("pardus_gp.frontend.time.sleep", lambda _s: None)
         answers: list[object] = [GPBusy("x", 1, "", "busy"), GPBusy("x", 1, "", "busy"), "ok"]
 
         def call() -> str:
@@ -1459,7 +1459,7 @@ class TestWhenFree:
         assert when_free(call) == "ok"
 
     def test_gives_up(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr("pardus_gp.tui.advanced.time.sleep", lambda _s: None)
+        monkeypatch.setattr("pardus_gp.frontend.time.sleep", lambda _s: None)
         tries: list[int] = []
 
         def call() -> str:

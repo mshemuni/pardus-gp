@@ -8,7 +8,6 @@ OTP) open dialogs like Connect's. The work itself is in `pardus_gp.frontend`, sh
 """
 
 import logging
-import time
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, ClassVar
 
@@ -30,7 +29,7 @@ from pardus_gp import __version__
 from pardus_gp.challenge import ChallengeHandler
 from pardus_gp.client import GlobalProtect
 from pardus_gp.dialogs import DialogTerminal, dialog_challenge_handler
-from pardus_gp.errors import GPBusy, GPError
+from pardus_gp.errors import GPError
 from pardus_gp.frontend import (
     TerminalAuth,
     collect_log,
@@ -41,6 +40,7 @@ from pardus_gp.frontend import (
     resubmit_hip,
     set_client_log,
     set_ssl_only,
+    when_free,
 )
 from pardus_gp.i18n import _
 from pardus_gp.models import HostState, InfoNode, ManualGateway, SslOnlySetting
@@ -54,7 +54,6 @@ from pardus_gp.output import (
     to_text,
 )
 from pardus_gp.tui.screens import ConfirmScreen, QuestionScreen
-from pardus_gp.tui.utils import BUSY_RETRIES, BUSY_RETRY_SECONDS
 from pardus_gp.tui.widgets import PageScreen
 from pardus_gp.utils import GP_LOG_LEVELS, LOGGER_NAME
 
@@ -64,19 +63,6 @@ if TYPE_CHECKING:
     from pardus_gp.tui.app import PardusGPApp
 
 logger = logging.getLogger(f"{LOGGER_NAME}.tui")
-
-
-def when_free[T](call: Callable[[], T]) -> T:
-    """Run `call`; if GlobalProtect is busy (e.g. our own status poll), try again a few times.
-
-    `GPBusy` means nothing was run, so trying again is safe.
-    """
-    for _attempt in range(BUSY_RETRIES - 1):
-        try:
-            return call()
-        except GPBusy:
-            time.sleep(BUSY_RETRY_SECONDS)
-    return call()
 
 
 def _question(message: str, prompt: str, secret: bool) -> QuestionScreen:

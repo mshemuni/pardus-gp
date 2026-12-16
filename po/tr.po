@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:31+0300\n"
+"POT-Creation-Date: 2026-12-16 15:55+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -585,6 +585,206 @@ msgstr ""
 msgid "GlobalProtect's log level is now {level}."
 msgstr "GlobalProtect'in günlük düzeyi artık {level}."
 
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Connection details"
+msgstr "Bağlantı ayrıntıları"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Statistics"
+msgstr "İstatistikler"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Host state"
+msgstr "Ana makine durumu"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Gateways"
+msgstr "Ağ geçitleri"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/settings.py
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Welcome page"
+msgstr "Karşılama sayfası"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Last error"
+msgstr "Son hata"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Directories"
+msgstr "Dizinler"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Versions"
+msgstr "Sürümler"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "SSL only"
+msgstr "Yalnızca SSL"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Rediscover network"
+msgstr "Ağı yeniden keşfet"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid ""
+"Drops the tunnel and connects again to the best gateway. Only while "
+"connected."
+msgstr ""
+"Tüneli kapatır ve en iyi ağ geçidine yeniden bağlanır. Yalnızca bağlıyken."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Rediscover"
+msgstr "Yeniden keşfet"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Resubmit HIP"
+msgstr "HIP'i yeniden gönder"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Sends the host information (HIP report) to the gateway again."
+msgstr "Ana makine bilgisini (HIP raporu) ağ geçidine yeniden gönderir."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Resubmit"
+msgstr "Yeniden gönder"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "GlobalProtect log level"
+msgstr "GlobalProtect günlük düzeyi"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid ""
+"GlobalProtect's own logging (not ours). Only debug and dump are offered; "
+"there is no way back to a quieter level."
+msgstr ""
+"GlobalProtect'in kendi günlüğü (bizimki değil). Yalnızca debug ve dump "
+"sunulur; daha sessiz bir düzeye geri dönülemez."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Support archive"
+msgstr "Destek arşivi"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid ""
+"Saves GlobalProtect's logs in an archive for the help desk. It contains "
+"details of this computer."
+msgstr ""
+"GlobalProtect günlüklerini yardım masası için bir arşive kaydeder. Arşiv bu "
+"bilgisayarın ayrıntılarını içerir."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Save archive"
+msgstr "Arşivi kaydet"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Import certificate"
+msgstr "Sertifika içe aktar"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Imports a client certificate (.p12). Its passphrase is asked if needed."
+msgstr ""
+"Bir istemci sertifikasını (.p12) içe aktarır. Gerekirse parolası sorulur."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Import"
+msgstr "İçe aktar"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Remove saved credentials"
+msgstr "Kayıtlı kimlik bilgilerini kaldır"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid ""
+"Clears GlobalProtect's saved username and password, and the password saved "
+"here for its portal. GlobalProtect also disconnects."
+msgstr ""
+"GlobalProtect'in kayıtlı kullanıcı adını ve parolasını, ayrıca portalı için "
+"burada kayıtlı parolayı siler. GlobalProtect bağlantıyı da keser."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Remove"
+msgstr "Kaldır"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Type the certificate file to import."
+msgstr "İçe aktarılacak sertifika dosyasını yazın."
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+#, python-brace-format
+msgid "Make {name} the preferred gateway?"
+msgstr "{name} tercih edilen ağ geçidi yapılsın mı?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Setting the preferred gateway…"
+msgstr "Tercih edilen ağ geçidi ayarlanıyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Turn SSL only off?"
+msgstr "Yalnızca SSL kapatılsın mı?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Turn SSL only on?"
+msgstr "Yalnızca SSL açılsın mı?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Changing SSL only…"
+msgstr "Yalnızca SSL değiştiriliyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Drop the tunnel and connect again?"
+msgstr "Tünel kapatılıp yeniden bağlanılsın mı?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Rediscovering the network…"
+msgstr "Ağ yeniden keşfediliyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Send the HIP report again?"
+msgstr "HIP raporu yeniden gönderilsin mi?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Sending the HIP report…"
+msgstr "HIP raporu gönderiliyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+#, python-brace-format
+msgid "Set GlobalProtect's log level to {level}?"
+msgstr "GlobalProtect'in günlük düzeyi {level} yapılsın mı?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Setting the log level…"
+msgstr "Günlük düzeyi ayarlanıyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Save a support archive?"
+msgstr "Bir destek arşivi kaydedilsin mi?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Saving the support archive…"
+msgstr "Destek arşivi kaydediliyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+#, python-brace-format
+msgid "Import the certificate {path}?"
+msgstr "{path} sertifikası içe aktarılsın mı?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Importing the certificate…"
+msgstr "Sertifika içe aktarılıyor…"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Clear the saved credentials and disconnect?"
+msgstr "Kayıtlı kimlik bilgileri silinip bağlantı kesilsin mi?"
+
+#: src/pardus_gp/gui/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Removing the saved credentials…"
+msgstr "Kayıtlı kimlik bilgileri kaldırılıyor…"
+
 #: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
 #: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
 msgid "Portal"
@@ -661,10 +861,20 @@ msgstr "Çıkmak VPN bağlantısını değiştirmez."
 msgid "Quit {app}?"
 msgstr "{app} kapatılsın mı?"
 
-#: src/pardus_gp/gui/model.py src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
 #: src/pardus_gp/tui/app.py
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/app.py
 msgid "Refresh"
 msgstr "Yenile"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
+msgid "Back"
+msgstr "Geri"
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "About"
@@ -680,6 +890,46 @@ msgstr "Klavye Kısayolları"
 msgid "Quit"
 msgstr "Çık"
 
+#: src/pardus_gp/gui/windows/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+#: src/pardus_gp/gui/windows/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Make preferred"
+msgstr "Tercih edilen yap"
+
+#: src/pardus_gp/gui/windows/advanced.py src/pardus_gp/tui/advanced.py
+msgid "SSL only: the tunnel uses SSL and never IPsec."
+msgstr "Yalnızca SSL: tünel SSL kullanır, hiçbir zaman IPsec kullanmaz."
+
+#: src/pardus_gp/gui/windows/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Turn off"
+msgstr "Kapat"
+
+#: src/pardus_gp/gui/windows/advanced.py src/pardus_gp/tui/advanced.py
+msgid "Turn on"
+msgstr "Aç"
+
+#: src/pardus_gp/gui/windows/advanced.py
+msgid "Certificate file"
+msgstr "Sertifika dosyası"
+
+#: src/pardus_gp/gui/windows/advanced.py
+msgid "Browse…"
+msgstr "Gözat…"
+
+#: src/pardus_gp/gui/windows/advanced.py
+msgid "Choose a certificate"
+msgstr "Sertifika seçin"
+
+#: src/pardus_gp/gui/windows/advanced.py
+msgid "Information"
+msgstr "Bilgi"
+
+#: src/pardus_gp/gui/windows/advanced.py
+msgid "Actions"
+msgstr "İşlemler"
+
 #: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
 msgid "Connecting…"
 msgstr "Bağlanıyor…"
@@ -688,13 +938,18 @@ msgstr "Bağlanıyor…"
 msgid "Disconnecting…"
 msgstr "Bağlantı kesiliyor…"
 
+#: src/pardus_gp/gui/windows/app.py src/pardus_gp/output.py
+msgid "Error"
+msgstr "Hata"
+
+#: src/pardus_gp/gui/windows/app.py src/pardus_gp/gui/windows/dialogs.py
+#: src/pardus_gp/tui/screens.py
+msgid "OK"
+msgstr "Tamam"
+
 #: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
 msgid "Cancel"
 msgstr "İptal"
-
-#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
-msgid "OK"
-msgstr "Tamam"
 
 #: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
 msgid "No"
@@ -770,10 +1025,6 @@ msgstr "Bağlanıyor"
 #: src/pardus_gp/output.py
 msgid "Disconnecting"
 msgstr "Bağlantı kesiliyor"
-
-#: src/pardus_gp/output.py
-msgid "Error"
-msgstr "Hata"
 
 #: src/pardus_gp/output.py
 msgid "Unknown"
@@ -929,65 +1180,12 @@ msgid "No setting called {name!r} (choose from {names})"
 msgstr "{name!r} adında bir ayar yok (seçenekler: {names})"
 
 #: src/pardus_gp/tui/advanced.py
-msgid "Loading…"
-msgstr "Yükleniyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Host state"
-msgstr "Ana makine durumu"
-
-#: src/pardus_gp/tui/advanced.py
 msgid "Choose a gateway and press Make preferred."
 msgstr "Bir ağ geçidi seçin ve Tercih edilen yap'a basın."
 
 #: src/pardus_gp/tui/advanced.py
-msgid "Make preferred"
-msgstr "Tercih edilen yap"
-
-#: src/pardus_gp/tui/advanced.py
-#, python-brace-format
-msgid "Make {name} the preferred gateway?"
-msgstr "{name} tercih edilen ağ geçidi yapılsın mı?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Setting the preferred gateway…"
-msgstr "Tercih edilen ağ geçidi ayarlanıyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "SSL only: the tunnel uses SSL and never IPsec."
-msgstr "Yalnızca SSL: tünel SSL kullanır, hiçbir zaman IPsec kullanmaz."
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Turn on"
-msgstr "Aç"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Turn off"
-msgstr "Kapat"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Turn SSL only off?"
-msgstr "Yalnızca SSL kapatılsın mı?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Turn SSL only on?"
-msgstr "Yalnızca SSL açılsın mı?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Changing SSL only…"
-msgstr "Yalnızca SSL değiştiriliyor…"
-
-#: src/pardus_gp/tui/advanced.py
 msgid "/path/to/certificate.p12"
 msgstr "/yol/sertifika.p12"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Type the certificate file to import."
-msgstr "İçe aktarılacak sertifika dosyasını yazın."
-
-#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
-msgid "Back"
-msgstr "Geri"
 
 #: src/pardus_gp/tui/advanced.py
 msgid "— Information —"
@@ -996,180 +1194,6 @@ msgstr "— Bilgi —"
 #: src/pardus_gp/tui/advanced.py
 msgid "— Actions —"
 msgstr "— İşlemler —"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Connection details"
-msgstr "Bağlantı ayrıntıları"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Statistics"
-msgstr "İstatistikler"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Gateways"
-msgstr "Ağ geçitleri"
-
-#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
-msgid "Notifications"
-msgstr "Bildirimler"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Welcome page"
-msgstr "Karşılama sayfası"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Last error"
-msgstr "Son hata"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Directories"
-msgstr "Dizinler"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Versions"
-msgstr "Sürümler"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "SSL only"
-msgstr "Yalnızca SSL"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Rediscover network"
-msgstr "Ağı yeniden keşfet"
-
-#: src/pardus_gp/tui/advanced.py
-msgid ""
-"Drops the tunnel and connects again to the best gateway. Only while "
-"connected."
-msgstr ""
-"Tüneli kapatır ve en iyi ağ geçidine yeniden bağlanır. Yalnızca bağlıyken."
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Rediscover"
-msgstr "Yeniden keşfet"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Drop the tunnel and connect again?"
-msgstr "Tünel kapatılıp yeniden bağlanılsın mı?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Rediscovering the network…"
-msgstr "Ağ yeniden keşfediliyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Resubmit HIP"
-msgstr "HIP'i yeniden gönder"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Sends the host information (HIP report) to the gateway again."
-msgstr "Ana makine bilgisini (HIP raporu) ağ geçidine yeniden gönderir."
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Resubmit"
-msgstr "Yeniden gönder"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Send the HIP report again?"
-msgstr "HIP raporu yeniden gönderilsin mi?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Sending the HIP report…"
-msgstr "HIP raporu gönderiliyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "GlobalProtect log level"
-msgstr "GlobalProtect günlük düzeyi"
-
-#: src/pardus_gp/tui/advanced.py
-msgid ""
-"GlobalProtect's own logging (not ours). Only debug and dump are offered; "
-"there is no way back to a quieter level."
-msgstr ""
-"GlobalProtect'in kendi günlüğü (bizimki değil). Yalnızca debug ve dump "
-"sunulur; daha sessiz bir düzeye geri dönülemez."
-
-#: src/pardus_gp/tui/advanced.py
-#, python-brace-format
-msgid "Set GlobalProtect's log level to {level}?"
-msgstr "GlobalProtect'in günlük düzeyi {level} yapılsın mı?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Setting the log level…"
-msgstr "Günlük düzeyi ayarlanıyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Support archive"
-msgstr "Destek arşivi"
-
-#: src/pardus_gp/tui/advanced.py
-msgid ""
-"Saves GlobalProtect's logs in an archive for the help desk. It contains "
-"details of this computer."
-msgstr ""
-"GlobalProtect günlüklerini yardım masası için bir arşive kaydeder. Arşiv bu "
-"bilgisayarın ayrıntılarını içerir."
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Save archive"
-msgstr "Arşivi kaydet"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Save a support archive?"
-msgstr "Bir destek arşivi kaydedilsin mi?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Saving the support archive…"
-msgstr "Destek arşivi kaydediliyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Import certificate"
-msgstr "Sertifika içe aktar"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Imports a client certificate (.p12). Its passphrase is asked if needed."
-msgstr ""
-"Bir istemci sertifikasını (.p12) içe aktarır. Gerekirse parolası sorulur."
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Import"
-msgstr "İçe aktar"
-
-#: src/pardus_gp/tui/advanced.py
-#, python-brace-format
-msgid "Import the certificate {path}?"
-msgstr "{path} sertifikası içe aktarılsın mı?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Importing the certificate…"
-msgstr "Sertifika içe aktarılıyor…"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Remove saved credentials"
-msgstr "Kayıtlı kimlik bilgilerini kaldır"
-
-#: src/pardus_gp/tui/advanced.py
-msgid ""
-"Clears GlobalProtect's saved username and password, and the password saved "
-"here for its portal. GlobalProtect also disconnects."
-msgstr ""
-"GlobalProtect'in kayıtlı kullanıcı adını ve parolasını, ayrıca portalı için "
-"burada kayıtlı parolayı siler. GlobalProtect bağlantıyı da keser."
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Remove"
-msgstr "Kaldır"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Clear the saved credentials and disconnect?"
-msgstr "Kayıtlı kimlik bilgileri silinip bağlantı kesilsin mi?"
-
-#: src/pardus_gp/tui/advanced.py
-msgid "Removing the saved credentials…"
-msgstr "Kayıtlı kimlik bilgileri kaldırılıyor…"
-
-#: src/pardus_gp/tui/app.py
-msgid "Advanced"
-msgstr "Gelişmiş"
 
 #: src/pardus_gp/tui/app.py
 msgid "Settings"

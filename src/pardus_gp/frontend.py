@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What the command line and the TUI share: questions, the login flow (#37) and actions (#38).
+"""What the command line and the apps share: questions, the login flow (#37) and actions (#38).
 
 A frontend gives a `Terminal` (where questions are asked); `TerminalAuth` and `challenge_handler`
 answer the client's prompts through it, and `connect_flow` connects with saved passwords (#26).
-Nothing here prints or draws: the CLI and TUI do that.
+Nothing here prints or draws: the CLI, TUI and GUI do that.
 """
 
 import logging
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
@@ -16,6 +17,7 @@ from pardus_gp.challenge import Challenge, ChallengeHandler, ChallengeKind, Prom
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
     GPAuthError,
+    GPBusy,
     GPChallengeCancelled,
     GPChallengeRequired,
     GPKeyringUnavailable,
@@ -23,9 +25,22 @@ from pardus_gp.errors import (
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.output import ActionDone
-from pardus_gp.utils import CONFIRM_YES, LOGGER_NAME
+from pardus_gp.utils import BUSY_RETRIES, BUSY_RETRY_SECONDS, CONFIRM_YES, LOGGER_NAME
 
 logger = logging.getLogger(f"{LOGGER_NAME}.frontend")
+
+
+def when_free[T](call: Callable[[], T]) -> T:
+    """Run `call`; if GlobalProtect is busy (e.g. our own status poll), try again a few times.
+
+    `GPBusy` means nothing was run, so trying again is safe. The apps' Advanced pages use it.
+    """
+    for _attempt in range(BUSY_RETRIES - 1):
+        try:
+            return call()
+        except GPBusy:
+            time.sleep(BUSY_RETRY_SECONDS)
+    return call()
 
 
 class Terminal(Protocol):

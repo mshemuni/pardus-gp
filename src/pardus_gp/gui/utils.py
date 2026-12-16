@@ -14,6 +14,9 @@ APP_ICON: Final = "network-vpn-symbolic"
 # Size the main window opens with.
 WINDOW_WIDTH: Final = 460
 WINDOW_HEIGHT: Final = 560
+# Smallest size of the window while the Advanced page is shown (list and item side by side).
+ADVANCED_WIDTH: Final = 860
+ADVANCED_HEIGHT: Final = 600
 # Widest the main page's content grows on a wide window.
 CONTENT_MAX_WIDTH: Final = 520
 # Seconds between updates of the panel's "connected since" time.
@@ -39,7 +42,9 @@ WATCHER_STOP_TIMEOUT: Final = 3.0
 ACCELS: Final[Mapping[str, tuple[str, ...]]] = {
     "app.connect": ("F2",),
     "app.disconnect": ("F3",),
+    "app.advanced": ("F4",),
     "app.refresh": ("F5",),
+    "app.back": ("Escape",),
     "app.about": ("F1",),
     "app.shortcuts": ("<Control>question",),
     "app.quit": ("<Control>q",),

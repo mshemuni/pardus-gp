@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The desktop app's main window (#51, #52): header bar with a menu, main page, copyright line.
+"""The desktop app's main window (#51-#53): header bar with a menu, pages, copyright line.
 
 The main page mirrors the terminal app's main screen: status line, login rows (or the connection
-panel while connected), one Connect or Disconnect button. While GlobalProtect or our own action
-is busy, a spinner page covers it.
+panel while connected), one Connect or Disconnect button. The Advanced page slides in beside it
+(← or Escape goes back). While GlobalProtect or our own action is busy, a spinner page covers
+both.
 """
 
 from collections.abc import Callable
@@ -17,6 +18,8 @@ from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402 - after require_versi
 from pardus_gp.gui.model import PANEL_ROWS, MainModel, panel_labels  # noqa: E402
 from pardus_gp.gui.windows import compat  # noqa: E402
 from pardus_gp.gui.utils import (  # noqa: E402
+    ADVANCED_HEIGHT,
+    ADVANCED_WIDTH,
     APP_ICON,
     CONTENT_MAX_WIDTH,
     STATE_STYLES,
@@ -27,12 +30,16 @@ from pardus_gp.i18n import _  # noqa: E402
 from pardus_gp.utils import APP_COPYRIGHT, APP_NAME  # noqa: E402
 
 MAIN_PAGE = "main"
+ADVANCED_PAGE = "advanced"
 BUSY_PAGE = "busy"
 
 
 def _menu() -> Gio.Menu:
-    """Return the ☰ menu: shortcuts and About, then Quit."""
+    """Return the ☰ menu: Advanced, then shortcuts and About, then Quit."""
     menu = Gio.Menu()
+    pages = Gio.Menu()
+    pages.append(_("Advanced"), "app.advanced")
+    menu.append_section(None, pages)
     help_section = Gio.Menu()
     help_section.append(_("Keyboard Shortcuts"), "app.shortcuts")
     help_section.append(_("About {app}").format(app=APP_NAME), "app.about")
@@ -50,6 +57,7 @@ class MainWindow:
         self,
         application: Adw.Application,
         model: MainModel,
+        advanced: Gtk.Widget,
         *,
         on_connect: Callable[[], None],
         on_action: Callable[[], None],
@@ -75,6 +83,15 @@ class MainWindow:
         self.window.set_content(self.toasts)
 
         header = Adw.HeaderBar()
+        self.title = Adw.WindowTitle(title=APP_NAME)
+        header.set_title_widget(self.title)
+        self.back = Gtk.Button(
+            icon_name="go-previous-symbolic",
+            action_name="app.back",
+            tooltip_text=_("Back"),
+            visible=False,
+        )
+        header.pack_start(self.back)
         header.pack_end(
             Gtk.MenuButton(
                 icon_name="open-menu-symbolic", menu_model=_menu(), tooltip_text=_("Main Menu")
@@ -83,7 +100,10 @@ class MainWindow:
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.stack.add_named(self._main_page(), MAIN_PAGE)
+        self.stack.add_named(advanced, ADVANCED_PAGE)
         self.stack.add_named(self._busy_page(), BUSY_PAGE)
+        self.page = MAIN_PAGE
+        self.main_size: tuple[int, int] | None = None  # the size before Advanced widened it
         self.toasts.set_child(compat.toolbar(header, self.stack, self._copyright(on_about)))
 
     # ------------------------------------------------------------ building
@@ -279,10 +299,36 @@ class MainWindow:
             self.action.add_css_class("suggested-action")
         busy = model.busy_text
         if busy is None:
-            self.stack.set_visible_child_name(MAIN_PAGE)
+            self.stack.set_visible_child_name(self.page)
         else:
             self.busy_label.set_label(busy)
             self.stack.set_visible_child_name(BUSY_PAGE)
+        on_advanced = self.page == ADVANCED_PAGE
+        self.back.set_visible(on_advanced and busy is None)
+        self.title.set_subtitle(_("Advanced") if on_advanced else "")
+
+    @property
+    def advanced_shown(self) -> bool:
+        """Return True while the Advanced page is the page in front."""
+        return self.page == ADVANCED_PAGE
+
+    def show_advanced(self, shown: bool) -> None:
+        """Slide the Advanced page in (wider window) or back out (the size it had)."""
+        self.page = ADVANCED_PAGE if shown else MAIN_PAGE
+        self.stack.set_transition_type(
+            Gtk.StackTransitionType.SLIDE_LEFT if shown else Gtk.StackTransitionType.SLIDE_RIGHT
+        )
+        if shown:
+            width, height = self.window.get_width(), self.window.get_height()
+            self.main_size = (width, height)
+            if width < ADVANCED_WIDTH or height < ADVANCED_HEIGHT:
+                self.window.set_default_size(
+                    max(width, ADVANCED_WIDTH), max(height, ADVANCED_HEIGHT)
+                )
+        elif self.main_size is not None and not self.window.is_maximized():
+            self.window.set_default_size(*self.main_size)
+        self.refresh()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
 
     def focus_action(self) -> None:
         """Put the focus on the one button (Disconnect, while connected)."""

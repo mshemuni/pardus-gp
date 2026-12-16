@@ -13,9 +13,11 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402 - after require_version
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402 - after require_version
 
 Responded = Callable[[str], None]
+# File choosers of GTK < 4.10 must be kept alive while they are open.
+_open_choosers: set[Gtk.FileChooserNative] = set()
 
 
 def toolbar(header: Gtk.Widget, content: Gtk.Widget, bottom: Gtk.Widget) -> Gtk.Widget:
@@ -173,3 +175,50 @@ def about(
         modal=True,
         transient_for=parent,
     ).present()
+
+
+def choose_file(
+    parent: Gtk.Window | None,
+    title: str,
+    patterns: tuple[str, ...],
+    on_chosen: Callable[[str], None],
+) -> None:
+    """Let the person choose a file matching `patterns`; `on_chosen` gets its path.
+
+    `Gtk.FileDialog` from GTK 4.10, else `Gtk.FileChooserNative`. Cancel calls nothing.
+    """
+    matching = Gtk.FileFilter(name=title)
+    for pattern in patterns:
+        matching.add_pattern(pattern)
+    if hasattr(Gtk, "FileDialog"):
+        dialog = Gtk.FileDialog(title=title, modal=True)
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(matching)
+        dialog.set_filters(filters)
+
+        def opened(_dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+            try:
+                chosen = dialog.open_finish(result)
+            except GLib.Error:  # cancelled
+                return
+            path = None if chosen is None else chosen.get_path()
+            if path:
+                on_chosen(path)
+
+        dialog.open(parent, None, opened)
+        return
+    chooser = Gtk.FileChooserNative(
+        title=title, transient_for=parent, action=Gtk.FileChooserAction.OPEN, modal=True
+    )
+    chooser.add_filter(matching)
+
+    def responded(_chooser: Gtk.FileChooserNative, response: int) -> None:
+        _open_choosers.discard(chooser)
+        chosen = chooser.get_file()
+        path = None if chosen is None else chosen.get_path()
+        if response == Gtk.ResponseType.ACCEPT and path:
+            on_chosen(path)
+
+    chooser.connect("response", responded)
+    _open_choosers.add(chooser)
+    chooser.show()

@@ -714,8 +714,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     TUI's busy notice ("Connecting…", "GlobalProtect is busy with another command…") covers the main page.
   - **Questions** (login prompts, MFA codes, yes/no) open libadwaita dialogs over the window
     (`Adw.AlertDialog`, with an entry for answers; secrets hidden), No/Cancel focused for yes/no.
-  - **Advanced** is a page pushed inside the window (`Adw.NavigationView`, ← back): a sidebar list with the
-    TUI's information views and actions (#38) and the chosen one beside it.
+  - **Advanced** is a page that slides in inside the window (a `Gtk.Stack` page with ← back in the header;
+    not `Adw.NavigationView`, which needs libadwaita 1.4): a sidebar list with the TUI's information views
+    and actions (#38) and the chosen one beside it; the window widens while it is shown. F4 opens and
+    closes it, Escape goes back.
   - **Settings** is an `Adw.PreferencesDialog`: language, theme, notifications (as the TUI's, #39), saved
     at once; a new language offers a restart.
   - **About** is `Adw.AboutDialog` with `output.about_lines` (version, copyright, GPL-3.0-or-later).
@@ -798,7 +800,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - [ ] M5 GTK 4 + libadwaita desktop app (one window: main page with login, connect/disconnect and connection panel; Advanced page; Settings and About dialogs; dark/light; asks before closing; no tray icon)
   - [x] app window and main page while disconnected (#51)
   - [x] connection panel and Disconnect while connected (#52)
-  - [ ] Advanced page (#53)
+  - [x] Advanced page (#53)
   - [ ] Settings dialog, theme and language (#54)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
@@ -913,3 +915,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | GUI app window and main page while disconnected (#51): `pardus-gp --gui` (`--theme` now with `--tui` or `--gui`; both at once is a usage error), single instance with application id `tr.org.pardus.PardusGP`. The question bridge moved from `tui/bridge.py` to the core `pardus_gp.dialogs` (no UI toolkit), used by both apps. Decisions in `gui/model.py`, GTK in `gui/windows/`. Checked on the VM with the real client: portal list, prompts as dialogs, busy spinner, cancel toast, About, shortcuts, asking before closing, second start, English/Turkish, light/dark | from user (#51), Claude (app id, dialogs module, stubs install) |
 | 2026-12-16 | The GUI also runs on Pardus 23 (Debian 12: GTK 4.8, libadwaita 1.2), so it works on the dev machine: `gui/windows/compat.py` uses the newer widget where libadwaita has it (ToolbarView, AlertDialog, AboutDialog, SwitchRow, Spinner, plain-text toasts) and the 1.2 one otherwise; the shortcuts window is built from a Builder description (adding shortcuts in code needs GTK 4.14). In a venv, PyGObject 3.50.0 (the `gui` extra) builds against the system's girepository 1.0. The .deb still targets Pardus 25 | from user (run locally), Claude (compat layer) |
 | 2026-12-16 | GUI connected view (#52), as the TUI's #48/#49: while connected the login rows give way to a panel (portal, gateway with address, assigned address, connected since counted every second; values selectable), read on connect and on F5; a failed read shows a red line and `-`. The one button is a red Disconnect while connected (asks first; F3 too). Keys only work when their action can run. Checked on the VM (libadwaita 1.7) and locally (1.2) against a scripted connected client, since a real connect needs the account's password and OTP | from user (#52), Claude |
+| 2026-12-16 | GUI Advanced page (#53): F4 / ☰ → Advanced slides in a page (list of the TUI's views and actions, the chosen one beside it; the window widens), ← / Escape / F4 go back. Views read when first shown and on F5 or Refresh; host state as expandable rows; each gateway has Make preferred; actions ask first and run under the busy spinner. Import certificate has Browse… (`Gtk.FileDialog` from GTK 4.10, else `Gtk.FileChooserNative`). `when_free` moved from the TUI to `frontend.py`, shared. Failed actions now show their message in an error dialog (a toast cut long GlobalProtect errors), also for Connect / Disconnect; a cancelled question stays a toast. Checked on the VM (real client for the views, a scripted client for the actions) and locally on libadwaita 1.2 | from user (#53), Claude (page instead of NavigationView, Browse…, error dialog) |

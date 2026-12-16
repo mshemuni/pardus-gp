@@ -220,6 +220,7 @@ class TestConnect:
         model, _ = make_model()
         outcome = model.connect(Host([None]), "vpn.example.com", "ali", remember=False)
         assert outcome.error
+        assert outcome.cancelled  # the person cancelled: a toast, no error dialog
 
     def test_failure_is_an_outcome(self) -> None:
         model, runner = make_model(
@@ -228,6 +229,7 @@ class TestConnect:
         runner.returncode = 1
         outcome = model.connect(Host([]), "vpn.example.com", None, remember=False)
         assert outcome.error and outcome.message
+        assert not outcome.cancelled
 
     @pytest.mark.parametrize("yes", [True, False])
     def test_portal_changed(self, yes: bool) -> None:

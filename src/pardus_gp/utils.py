@@ -298,6 +298,10 @@ CONFIRM_NO: Final = "n"
 YES_NO_HINT_PATTERN: Final = re.compile(
     r"\s*(\[\s*y\s*/\s*N\s*\]|\(\s*y\s*/\s*n\s*\))\s*\??\s*$", re.I
 )
+# A command refused because GlobalProtect is busy (e.g. our own status poll) is tried this many
+# times, this many seconds apart, before an app's Advanced page reports it (`frontend.when_free`).
+BUSY_RETRIES: Final = 4
+BUSY_RETRY_SECONDS: Final = 0.5
 # Seconds a worker waiting for a dialog's answer sleeps between checks that the app still runs.
 DIALOG_POLL_SECONDS: Final = 0.2
 # Host name, IPv4 or [IPv6] address, optional :port. Must not start with "-".
