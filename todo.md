@@ -14,8 +14,10 @@
   4. **GUI** `pardus-gp --gui`: GTK 3 desktop app with a **system tray icon**
 - CLI, TUI and GUI contain no GlobalProtect logic of their own: they only call the library.
 - **Copyright and About (#42):** every frontend shows `© TÜBİTAK BİLGEM` (`utils.APP_COPYRIGHT`) and the
-  same About text (`frontend.about_lines(name, version)`: name and version, what it is, copyright, license).
-  CLI: `--version` prints those lines (first line unchanged: `pardus-gp <version>`). TUI: a copyright line
+  same About text (`output.about_lines(name, version)`: name and version, what it is, copyright, license).
+  CLI: `pardus-gp about` prints those lines with the GlobalProtect client's version as the second line
+  (`-m`: JSON `type: about`); if the client cannot be asked (missing, busy) the line says why and `about`
+  still succeeds. `--version` prints only `pardus-gp <version>`. TUI: a copyright line
   above the key footer; F1 or a click on it opens the About dialog. **GUI (M5, still to do):** the same
   copyright line at the bottom of its windows and an About dialog with the same text.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
@@ -502,7 +504,7 @@ Short verbs of our own, not the `globalprotect` names; each maps to one library 
 ```
 pardus-gp [-m|--machine-readable] [--lang en|tr] [--log-level warning|info|debug] [--version] <command>
   status | connect [PORTAL] [-g GATEWAY] [-u USER] [--password-stdin] [--forget-saved]
-  disconnect [--reason R] [--ticket T] | portals | last-error | version | ssl-only [on|off]
+  disconnect [--reason R] [--ticket T] | portals | last-error | about | ssl-only [on|off]
   remove-user [-y] | import-certificate FILE | forget [PORTAL] [-u USER] | config list|get|set
   details | statistics | host-state [CATEGORY] | notifications | welcome-page | gateways
   prefer-gateway NAME | rediscover | resubmit-hip | collect-log | client-log debug|dump | dirs
@@ -816,3 +818,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | TUI asks before Disconnect and Quit (#43): yes/no dialogs with No focused; Quit says the VPN connection is left as it is; one question at a time; Ctrl+Q also works over the busy notice | from user |
 | 2026-12-16 | TUI portal field becomes an editable dropdown (#44): text field + ▼ button and Down key open the list of `known_portals()` in the `pardus-gp portals` format (`*` = last used, filled in and highlighted); choosing fills the portal and its username; Escape or leaving the list closes it; the list opens inline below the field | from user, Claude |
 | 2026-12-16 | Copyright and About (#42): `© TÜBİTAK BİLGEM` in every frontend, one shared About text; CLI `--version` prints it; TUI copyright line above the key footer, About dialog on F1 or a click on the line (F1 works over the busy notice too); the GUI part waits for M5 | from user (#42), Claude |
+| 2026-12-16 | `--version` prints only the version; the `version` command is renamed `about` and prints everything: both versions, description, copyright, license (JSON `type: about`); a client that cannot be asked only leaves its version out (#42) | from user |
