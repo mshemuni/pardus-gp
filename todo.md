@@ -670,6 +670,9 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   counts on every second without asking GlobalProtect. Values read as `…`, empty ones as `-`; a failed read
   shows one red line in the panel. Focus goes to Disconnect, and back to the portal when the form returns.
   With F5 the Turkish footer uses 79 of 80 columns while connected.
+  **Action button (#49):** one button, `Disconnect` (red) while connected and `Connect` in every other
+  state, dimmed while it cannot be used; Disconnect asks first as before (#43). In a state the library
+  does not know, both actions are allowed: the button connects and F3 still disconnects. No Quit button.
 - **Documentation language: English only** (README, docs, docstrings, CHANGELOG). The *software* is still
   translated (§12); only the docs are English-only.
 - **Docs = `README.md` + docstrings.** No generated API site (no Sphinx). Every public module, class and
@@ -755,7 +758,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] main screen: `--tui`, live status, connect/disconnect, login and MFA modals, remember password (#37)
   - [x] advanced screen: the remaining commands (#38)
   - [x] settings screen, theme, notifications (#39)
-  - [ ] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
+  - [x] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
@@ -861,3 +864,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | TUI layout: fit 80×24 (one-line fields with labels on the left, no clock icon or `^p palette`, #50); while connected the login form gives way to a status panel with portal, gateway, IP and connected since from `show --details` (#48); one Connect/Disconnect button, Quit only by Ctrl+Q/footer (#49); Textual's own themes stay, no Pardus theme | from user (chose each), Claude (proposals from 100×30 and 80×24 renders) |
 | 2026-12-16 | TUI fits 80×24 (#50): one-line fields with labels on the left, compact footer, no header icon, command palette off. Every full screen (main, Advanced, Settings and later ones) has the copyright line on the footer through one shared frame, `PageScreen`; a test keeps future screens to it. Advanced menu widened to 37 columns so no Turkish item wraps. Checked headless at 80×24 in English and Turkish, also on the VM with Debian's Textual 2.1.2 | from user (#50 and its comment), Claude |
 | 2026-12-16 | TUI connection panel (#48): while connected the form gives way to a panel with portal (last used per `pangpa.xml`, else the form's), gateway with address, assigned address and connected since, counted on every second; `show --details` read on Connected and F5 (Refresh, listed only while connected); a failed read shows a red line and `-`. Checked at 80×24 in English and Turkish, also on the VM | from user (#48), Claude |
+| 2026-12-16 | TUI one action button (#49): Connect or Disconnect by state, Disconnect only while connected (an unknown state shows Connect; F3 still disconnects); Quit button removed, Ctrl+Q and the footer keep it. Checked at 80×24 in English and Turkish, also on the VM | from user (#49), Claude |
