@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Remove the virtual environment postinst built (dpkg does not know its files).
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure|failed-upgrade)
+        rm -rf /opt/pardus-gp/venv
+        ;;
+    *)
+        ;;
+esac
+
+exit 0

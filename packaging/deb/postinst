@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Build Pardus GP Client's own virtual environment from the wheels shipped in this package.
+# No network: pip installs only from /opt/pardus-gp/wheels (--no-index). The system Python is not
+# changed; GTK and the keyring come from Debian's python3-gi through --system-site-packages.
+# --ignore-installed: our wheels win over Debian's copies the venv can see (python3-textual),
+# so the app runs the versions it was tested with whatever the system has.
+set -e
+
+APP_DIR=/opt/pardus-gp
+VENV="$APP_DIR/venv"
+
+case "$1" in
+    configure)
+        rm -rf "$VENV"
+        python3 -m venv --system-site-packages "$VENV"
+        "$VENV/bin/python" -m pip install \
+            --no-index --find-links "$APP_DIR/wheels" \
+            --ignore-installed --no-cache-dir --disable-pip-version-check --quiet \
+            "pardus-gp[tui]==@PYTHON_VERSION@"
+        ;;
+    abort-upgrade|abort-remove|abort-deconfigure)
+        ;;
+    *)
+        echo "postinst called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

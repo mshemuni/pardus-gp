@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Pardus GP Client
+GenericName=VPN Client
+GenericName[tr]=VPN İstemcisi
+Comment=Connect to a GlobalProtect VPN
+Comment[tr]=GlobalProtect VPN'ine bağlanın
+Exec=pardus-gp --gui
+Icon=network-vpn-symbolic
+Terminal=false
+Categories=Network;GTK;
+Keywords=VPN;GlobalProtect;Palo Alto;
+Keywords[tr]=VPN;GlobalProtect;Palo Alto;
+StartupNotify=true
+StartupWMClass=tr.org.pardus.PardusGP

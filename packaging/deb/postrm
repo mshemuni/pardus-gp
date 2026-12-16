@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Leave nothing behind: the venv (also when prerm did not run) and the empty app directory.
+# The user's own settings in ~/.config/pardus-gp are theirs and stay.
+set -e
+
+case "$1" in
+    remove|purge|abort-install|abort-upgrade|disappear)
+        rm -rf /opt/pardus-gp/venv
+        rmdir --ignore-fail-on-non-empty /opt/pardus-gp 2>/dev/null || true
+        ;;
+    *)
+        ;;
+esac
+
+exit 0

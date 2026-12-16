@@ -37,8 +37,8 @@
 | PyPI distribution | `pardus-gp` |
 | Python import package | `pardus_gp` |
 | CLI / TUI / GUI launcher | `pardus-gp`, `pardus-gp --tui`, `pardus-gp --gui` |
-| Debian package: library | `python3-pardus-gp` |
-| Debian package: CLI + TUI + GUI | `pardus-gp` (depends on `python3-pardus-gp`) |
+| Debian package (library, CLI, TUI, GUI) | `pardus-gp` (one package, its own venv in `/opt/pardus-gp`) |
+| Desktop entries / app id | `tr.org.pardus.PardusGP` (GUI), `tr.org.pardus.PardusGP.Terminal` (TUI) |
 
 - "GlobalProtect" is a Palo Alto Networks trademark: the product name does not use it. README and About box
   say: *"Pardus GP Client is a client for Palo Alto Networks GlobalProtect. It is not affiliated with or
@@ -644,9 +644,19 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
       `dev` (tox + test, lint, type, docs)
     - `all`: every extra above
     Transitive dev dependencies are pinned in `constraints-dev.txt` (used by tox via `PIP_CONSTRAINT`).
-  - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`,
-    `python3-textual`, `gir1.2-secret-1`; no AppIndicator (no tray icon);
-    Recommends `gnome-keyring`; no bundled interpreter, no pip-built PyGObject.
+  - .deb (#59): **one package `pardus-gp` that carries wheels**, built by `tools/build_deb.py`. Our wheel (with
+    the compiled translations) and the pure-Python dependency wheels (Textual and its own) go to
+    `/opt/pardus-gp/wheels`; `postinst` builds `/opt/pardus-gp/venv` from them with `pip --no-index
+    --ignore-installed`, so installing never contacts PyPI and the system Python is not changed. GTK and
+    the keyring come from Debian's `python3-gi` through `--system-site-packages` (no pip-built
+    PyGObject). `/usr/bin/pardus-gp` runs the venv's command; `prerm`/`postrm` remove the venv.
+    Depends: `python3 (>= 3.13)`, `python3-venv`, `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1` (tight
+    ranges), `gir1.2-secret-1`, `globalprotect (>= 6.2.8)`; Recommends `gnome-keyring`, `firefox-esr`. Two
+    desktop entries (desktop app, terminal app) and AppStream metadata. No tray icon.
+  - **Bundle:** `pardus-gp-bundle_<version>.tar.gz` holds our .deb, GlobalProtect's CLI-only .deb and
+    `install.sh` (one `sudo apt install` of both): a package cannot install another package from its own
+    scripts. GlobalProtect's .deb is not in git; the build takes its path (`--globalprotect`). Check that
+    you may hand GlobalProtect out before sharing a bundle outside the organization.
 - **Dependency versions: no loose dependencies.**
   - Core library: no third-party dependencies at all.
   - pip extras and dev tools: **exact pins** (`==`), e.g. `pardus-gp[tui]` → `textual==X.Y.Z`,
@@ -809,7 +819,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 - [x] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
   - [ ] PyPI package: sdist and wheel with compiled translations, release workflow (#58)
-  - [ ] .deb packages for Pardus (Debian 13): `python3-pardus-gp` and `pardus-gp`, desktop file (#59)
+  - [ ] .deb package for Pardus (Debian 13): `pardus-gp` with wheels and its own venv, desktop files, bundle
+    with GlobalProtect (#59); built and installed on the VM; left: lintian, CI build check
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
@@ -931,3 +942,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | Unsupported system languages fall back to English (#57): an unsupported locale (`de_DE.UTF-8`, `C.UTF-8` on GitHub's runners) crashed every frontend with a RecursionError at the first message, because the "unsupported language" error was itself translated. `resolve_system_language` now checks with `Fixer.language_code`, which never raises or translates; `Fixer.language` still raises for `--lang`/API callers | from user (English fallback), Claude (found by #56's CI) |
 | 2026-12-16 | CI on GitHub Actions (#56): `.github/workflows/tox.yml` runs every tox env (`py313`, `py314`, `lint`, `type`, `i18n`) as its own job on every push and pull request (Ubuntu 24.04, `tox==4.68.4`, gettext for `i18n`); no GlobalProtect or GTK needed. Its first run found #57. Green on the branch with #57's fix | from user (green check on GitHub), Claude (one job per env) |
 | 2026-12-16 | M0 GitHub repo + Bitbucket mirror and GitHub Actions (#56) ticked. M6 packaging split into issues #58 (PyPI: sdist and wheel with compiled translations, release workflow) and #59 (.deb: `python3-pardus-gp` + `pardus-gp`, desktop file, build check in a Debian 13 container) | from user |
+| 2026-12-16 | .deb design (#59): one package `pardus-gp` instead of `python3-pardus-gp` + `pardus-gp`. It ships wheels (ours with translations, plus Textual and its dependencies) and builds its own venv in `/opt/pardus-gp` at install with `pip --no-index --ignore-installed`: no PyPI at install, system Python untouched, GTK from Debian's `python3-gi`. Desktop entries for the GUI and the TUI, AppStream metadata, app id `tr.org.pardus.PardusGP` confirmed. Shipped with GlobalProtect's CLI-only .deb in a bundle installed by one `apt install` (a .deb cannot install another). Checked on the VM: install, upgrade (-1 → -2), menu entries, launch from the menu entry, remove leaves nothing | from user (wheels, venv, GlobalProtect alongside, desktop files, app id), Claude (venv at install, bundle, --ignore-installed) |

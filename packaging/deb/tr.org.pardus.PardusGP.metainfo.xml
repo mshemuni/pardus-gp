@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<component type="desktop-application">
+  <id>tr.org.pardus.PardusGP</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Pardus GP Client</name>
+  <summary>Connect to a GlobalProtect VPN</summary>
+  <summary xml:lang="tr">GlobalProtect VPN'ine bağlanın</summary>
+  <description>
+    <p>
+      Pardus GP Client is a client for Palo Alto Networks GlobalProtect: a desktop app, a terminal
+      app, a command-line tool and a Python library around the GlobalProtect Linux command line.
+      It is not affiliated with or endorsed by Palo Alto Networks.
+    </p>
+    <p xml:lang="tr">
+      Pardus GP Client, Palo Alto Networks GlobalProtect için bir istemcidir: GlobalProtect Linux
+      komut satırı üzerine bir masaüstü uygulaması, bir uçbirim uygulaması, bir komut satırı aracı
+      ve bir Python kitaplığı. Palo Alto Networks ile bağlantılı değildir ve onun tarafından
+      desteklenmemektedir.
+    </p>
+  </description>
+  <launchable type="desktop-id">tr.org.pardus.PardusGP.desktop</launchable>
+  <url type="homepage">https://github.com/mshemuni/pardus-gp</url>
+  <url type="bugtracker">https://github.com/mshemuni/pardus-gp/issues</url>
+  <developer id="tr.org.pardus">
+    <name>TÜBİTAK BİLGEM</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>pardus-gp</binary>
+  </provides>
+</component>

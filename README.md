@@ -40,7 +40,17 @@ pip install "pardus-gp[tui]"     # + terminal UI (Textual)
 pip install "pardus-gp[gui]"     # + GTK desktop app (PyGObject)
 ```
 
-and a `.deb` package for Pardus.
+On Pardus (Debian 13), the bundle installs Pardus GP Client together with the GlobalProtect
+CLI-only client:
+
+```bash
+tar -xzf pardus-gp-bundle_<version>.tar.gz
+pardus-gp-bundle_<version>/install.sh    # one `sudo apt install` of both packages
+```
+
+The `pardus-gp` package runs in its own virtual environment in `/opt/pardus-gp`, built at install
+time from the wheels it carries: nothing is downloaded from PyPI and the system Python is not
+changed. It adds Pardus GP Client and Pardus GP Client (Terminal) to the applications menu.
 
 ## Command line
 
@@ -99,6 +109,16 @@ python tools/i18n.py update   # regenerate po/pardus-gp.pot and merge into po/*.
 python tools/i18n.py check    # fail on outdated template, untranslated or fuzzy entries
 python tools/i18n.py build    # compile po/*.po into src/pardus_gp/locale/
 ```
+
+Build the Debian package (needs `msgfmt` and `dpkg-deb`; downloads the dependency wheels from PyPI
+at build time only), and the bundle when GlobalProtect's CLI-only package is given:
+
+```bash
+.venv/bin/python tools/build_deb.py --globalprotect /path/to/GlobalProtect_deb-6.2.8.1-1057.deb
+```
+
+The results go to `dist/`. The maintainer comes from `DEBFULLNAME` / `DEBEMAIL`, else git's
+`user.name` / `user.email`.
 
 ## License
 
