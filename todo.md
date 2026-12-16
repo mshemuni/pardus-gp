@@ -13,6 +13,11 @@
      **mouse clicks**: every button/menu item/field is clickable; everything also works keyboard-only)
   4. **GUI** `pardus-gp --gui`: GTK 3 desktop app with a **system tray icon**
 - CLI, TUI and GUI contain no GlobalProtect logic of their own: they only call the library.
+- **Copyright and About (#42):** every frontend shows `© TÜBİTAK BİLGEM` (`utils.APP_COPYRIGHT`) and the
+  same About text (`frontend.about_lines(name, version)`: name and version, what it is, copyright, license).
+  CLI: `--version` prints those lines (first line unchanged: `pardus-gp <version>`). TUI: a copyright line
+  above the key footer; F1 or a click on it opens the About dialog. **GUI (M5, still to do):** the same
+  copyright line at the bottom of its windows and an About dialog with the same text.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
 - **Single user, no user switching:** library, CLI and GUI always run `globalprotect` as the user who started them.
   No `run_as`, no user picker, no sudo/pkexec helper, even when that user has root rights. Reason: the
@@ -24,6 +29,7 @@
 | What | Name |
 |------|------|
 | Product / window / tray title | Pardus GP Client |
+| Copyright line (all frontends, not translated) | © TÜBİTAK BİLGEM |
 | PyPI distribution | `pardus-gp` |
 | Python import package | `pardus_gp` |
 | CLI / TUI / GUI launcher | `pardus-gp`, `pardus-gp --tui`, `pardus-gp --gui` |
@@ -809,3 +815,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | `StatusWatcher` reports the first good poll after a failed or busy one even with the same state (#40); frontends toast only on a state change | from user (fix #40, #41), Claude |
 | 2026-12-16 | TUI asks before Disconnect and Quit (#43): yes/no dialogs with No focused; Quit says the VPN connection is left as it is; one question at a time; Ctrl+Q also works over the busy notice | from user |
 | 2026-12-16 | TUI portal field becomes an editable dropdown (#44): text field + ▼ button and Down key open the list of `known_portals()` in the `pardus-gp portals` format (`*` = last used, filled in and highlighted); choosing fills the portal and its username; Escape or leaving the list closes it; the list opens inline below the field | from user, Claude |
+| 2026-12-16 | Copyright and About (#42): `© TÜBİTAK BİLGEM` in every frontend, one shared About text; CLI `--version` prints it; TUI copyright line above the key footer, About dialog on F1 or a click on the line (F1 works over the busy notice too); the GUI part waits for M5 | from user (#42), Claude |
