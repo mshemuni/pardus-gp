@@ -663,6 +663,13 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   line on the footer, compact footer. Full screens derive from `widgets.PageScreen` (the main screen uses
   its `page_frame`); a test fails for any screen class that is neither a `PageScreen` nor a dialog. The
   command palette is off (Ctrl+P does nothing). The Advanced menu is 37 columns, so no Turkish item wraps.
+  **Connection panel (#48):** a bordered box under the status line, labels sized to the longest: portal (the
+  one `pangpa.xml` says was used last, else the form's), gateway (`name (address)`), assigned address,
+  connected since (`HH:MM (H:MM:SS)`, with the date when not today). `show --details` is read in a worker when
+  the panel comes up and on **F5 Refresh**, which the footer lists only while the panel is shown; the time
+  counts on every second without asking GlobalProtect. Values read as `…`, empty ones as `-`; a failed read
+  shows one red line in the panel. Focus goes to Disconnect, and back to the portal when the form returns.
+  With F5 the Turkish footer uses 79 of 80 columns while connected.
 - **Documentation language: English only** (README, docs, docstrings, CHANGELOG). The *software* is still
   translated (§12); only the docs are English-only.
 - **Docs = `README.md` + docstrings.** No generated API site (no Sphinx). Every public module, class and
@@ -853,3 +860,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | A rejected login fails at once (#47): `Invalid username or password` (after a wrong OTP, looks like a prompt) is never answered, so no password or typed text is sent in reply; `GPAuthError` "GlobalProtect rejected the login: wrong username, password or code. Try again.", also when the command ends with that text; `connect` then disconnects as for other failures. Tested on the recorded bytes, not again live (each failed login drops the saved credentials) | #47, Claude |
 | 2026-12-16 | TUI layout: fit 80×24 (one-line fields with labels on the left, no clock icon or `^p palette`, #50); while connected the login form gives way to a status panel with portal, gateway, IP and connected since from `show --details` (#48); one Connect/Disconnect button, Quit only by Ctrl+Q/footer (#49); Textual's own themes stay, no Pardus theme | from user (chose each), Claude (proposals from 100×30 and 80×24 renders) |
 | 2026-12-16 | TUI fits 80×24 (#50): one-line fields with labels on the left, compact footer, no header icon, command palette off. Every full screen (main, Advanced, Settings and later ones) has the copyright line on the footer through one shared frame, `PageScreen`; a test keeps future screens to it. Advanced menu widened to 37 columns so no Turkish item wraps. Checked headless at 80×24 in English and Turkish, also on the VM with Debian's Textual 2.1.2 | from user (#50 and its comment), Claude |
+| 2026-12-16 | TUI connection panel (#48): while connected the form gives way to a panel with portal (last used per `pangpa.xml`, else the form's), gateway with address, assigned address and connected since, counted on every second; `show --details` read on Connected and F5 (Refresh, listed only while connected); a failed read shows a red line and `-`. Checked at 80×24 in English and Turkish, also on the VM | from user (#48), Claude |
