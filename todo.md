@@ -753,7 +753,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] journal logging and `--log-level` (#25)
   - [x] keyring: `--remember`, `forget` (#26)
   - [x] remaining commands (#27)
-- [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
+- [x] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
   - [x] `StatusWatcher` in the library (#36)
   - [x] main screen: `--tui`, live status, connect/disconnect, login and MFA modals, remember password (#37)
   - [x] advanced screen: the remaining commands (#38)
@@ -865,3 +865,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | TUI fits 80×24 (#50): one-line fields with labels on the left, compact footer, no header icon, command palette off. Every full screen (main, Advanced, Settings and later ones) has the copyright line on the footer through one shared frame, `PageScreen`; a test keeps future screens to it. Advanced menu widened to 37 columns so no Turkish item wraps. Checked headless at 80×24 in English and Turkish, also on the VM with Debian's Textual 2.1.2 | from user (#50 and its comment), Claude |
 | 2026-12-16 | TUI connection panel (#48): while connected the form gives way to a panel with portal (last used per `pangpa.xml`, else the form's), gateway with address, assigned address and connected since, counted on every second; `show --details` read on Connected and F5 (Refresh, listed only while connected); a failed read shows a red line and `-`. Checked at 80×24 in English and Turkish, also on the VM | from user (#48), Claude |
 | 2026-12-16 | TUI one action button (#49): Connect or Disconnect by state, Disconnect only while connected (an unknown state shows Connect; F3 still disconnects); Quit button removed, Ctrl+Q and the footer keep it. Checked at 80×24 in English and Turkish, also on the VM | from user (#49), Claude |
+| 2026-12-16 | M4 (TUI) closed: main screen, Advanced, Settings, theme, notifications and the 80×24 layout (#36–#39, #48–#50) are done. The command stays `pardus-gp` only; a short `pgp` alias was dropped as redundant | from user |
