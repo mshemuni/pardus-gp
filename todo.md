@@ -758,14 +758,15 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   and TUI (TUI tested headless with Textual's `Pilot`).
   GUI: GTK window code is **excluded from the gate**; the GUI keeps windows thin and puts all decisions in
   plain Python view-model classes (no GTK imports), which *are* counted. GTK windows get a manual test checklist.
-- **Later: GitHub Actions** (main repo only) running the same tox envs, plus a .deb build check in a Debian 13
-  container. Bitbucket runs no CI.
+- **GitHub Actions** (main repo only, #56): `.github/workflows/tox.yml` runs the same tox envs, one job each, on
+  every push and pull request. Still to come: a .deb build check in a Debian 13 container (#59). Bitbucket runs
+  no CI.
 
 ### 16. Milestones
 - [x] M0 Project scaffold (pyproject, src layout, pytest, ruff, `LICENSE` with GPL v3 text, gettext setup + `po/`)
 - [x] M0 `tox.ini` (py313, py314, lint, type, i18n), run locally
-- [ ] M0 GitHub repo + Bitbucket mirror
-- [ ] Later: GitHub Actions running the tox envs
+- [x] M0 GitHub repo + Bitbucket mirror
+- [x] GitHub Actions running the tox envs (#56)
 - [x] M1 Runner + version / supported-command detection (works with the current UI build)
   - Finding: `globalprotect` exits with **code 0 even for rejected commands**. Rejection is detected from the
     text `Cannot parse your input.` followed by the accepted commands (fixtures in
@@ -807,6 +808,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] Settings page, theme and language (#54)
 - [x] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
+  - [ ] PyPI package: sdist and wheel with compiled translations, release workflow (#58)
+  - [ ] .deb packages for Pardus (Debian 13): `python3-pardus-gp` and `pardus-gp`, desktop file (#59)
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
@@ -927,3 +930,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | M6 Turkish translation done: `po/tr.po` covers library, CLI, TUI and GUI (288 messages, none untranslated or fuzzy), judged good enough by the user. Next: packaging | from user |
 | 2026-12-16 | Unsupported system languages fall back to English (#57): an unsupported locale (`de_DE.UTF-8`, `C.UTF-8` on GitHub's runners) crashed every frontend with a RecursionError at the first message, because the "unsupported language" error was itself translated. `resolve_system_language` now checks with `Fixer.language_code`, which never raises or translates; `Fixer.language` still raises for `--lang`/API callers | from user (English fallback), Claude (found by #56's CI) |
 | 2026-12-16 | CI on GitHub Actions (#56): `.github/workflows/tox.yml` runs every tox env (`py313`, `py314`, `lint`, `type`, `i18n`) as its own job on every push and pull request (Ubuntu 24.04, `tox==4.68.4`, gettext for `i18n`); no GlobalProtect or GTK needed. Its first run found #57. Green on the branch with #57's fix | from user (green check on GitHub), Claude (one job per env) |
+| 2026-12-16 | M0 GitHub repo + Bitbucket mirror and GitHub Actions (#56) ticked. M6 packaging split into issues #58 (PyPI: sdist and wheel with compiled translations, release workflow) and #59 (.deb: `python3-pardus-gp` + `pardus-gp`, desktop file, build check in a Debian 13 container) | from user |
