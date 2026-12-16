@@ -11,8 +11,8 @@
   2. **CLI** `pardus-gp <command>`: one-shot commands for scripts and quick use
   3. **TUI** `pardus-gp --tui`: full-screen interactive terminal app (menus, live status, keyboard navigation,
      **mouse clicks**: every button/menu item/field is clickable; everything also works keyboard-only)
-  4. **GUI** `pardus-gp --gui`: GTK desktop app in ordinary windows, **no tray icon** (abandoned 2026-12-16;
-     GTK version and what closing the window does: see Open questions)
+  4. **GUI** `pardus-gp --gui`: **GTK 4 + libadwaita** desktop app in ordinary windows, **no tray icon**.
+     Closing the window asks first, then quits and leaves the VPN connection as it is (like the TUI)
 - CLI, TUI and GUI contain no GlobalProtect logic of their own: they only call the library.
 - **Copyright and About (#42):** every frontend shows `© TÜBİTAK BİLGEM` (`utils.APP_COPYRIGHT`) and the
   same About text (`output.about_lines(name, version)`: name and version, what it is, copyright, license).
@@ -616,9 +616,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   always answers 0, so then XFCE's GTK theme decides: xfconf `xsettings` `/Net/ThemeName` over D-Bus, a name
   with a "dark" part (`pardus-xfce-dark`) is dark (#46). Neither → light.
   Watch the portal's `SettingChanged` and xfconf's `PropertyChanged` signals so `system` follows the desktop live.
-- **GUI (GTK 3):** set `Gtk.Settings.gtk-application-prefer-dark-theme`; the GTK theme's own dark variant
-  is used (Adwaita has one). Our icons are symbolic so they recolor with the theme. Switching applies live,
-  no restart. (Written for GTK 3; revisit if the GUI moves to GTK 4, see Open questions.)
+- **GUI (GTK 4 + libadwaita):** `Adw.StyleManager` `color-scheme`: `FORCE_LIGHT` / `FORCE_DARK` from
+  `resolve_theme` (our own `system` detection above, not libadwaita's `DEFAULT`: that reads only the portal,
+  which on XFCE always says "no preference", so it would stay light). Our icons are symbolic so they recolor
+  with the theme. Switching applies live, no restart.
 - **TUI (Textual):** switch between Textual's built-in light and dark themes (API differs by Textual version:
   `App.dark` in old versions, `App.theme` in new ones; check against the Debian 13 version). Applies live.
   `system` uses the portal when a desktop session exists, otherwise light.
@@ -638,7 +639,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
       `dev` (tox + test, lint, type, docs)
     - `all`: every extra above
     Transitive dev dependencies are pinned in `constraints-dev.txt` (used by tox via `PIP_CONSTRAINT`).
-  - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0` (GTK version open),
+  - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`,
     `python3-textual`, `gir1.2-secret-1`; no AppIndicator (no tray icon);
     Recommends `gnome-keyring`; no bundled interpreter, no pip-built PyGObject.
 - **Dependency versions: no loose dependencies.**
@@ -692,15 +693,20 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   in every source file.
   GPL v3 also lets us reuse code from GPL-3.0 projects such as `cwaldbieser/globalprotect_cli` (with attribution).
 - pytest for tests, ruff for linting/formatting
-- GUI toolkit: **GTK** via PyGObject (`gi`). **No tray icon** and no Ayatana AppIndicator (abandoned
-  2026-12-16). GTK 3 was chosen only because GTK 4 has no tray support, so GTK 3 vs GTK 4 (+ libadwaita) is
-  open again (see Open questions).
+- GUI toolkit: **GTK 4 + libadwaita** via PyGObject (`gi.require_version('Gtk', '4.0')`,
+  `gi.require_version('Adw', '1')`). Debian 13 versions (checked on the Pardus 25.2 VM, 2026-12-16):
+  `gir1.2-gtk-4.0` 4.18.6, `gir1.2-adw-1` 1.7.6, `python3-gi` 3.50.0; .deb ranges `(>= 4.18.6), (<< 4.19)` and
+  `(>= 1.7.6), (<< 1.8)`. **No tray icon** and no Ayatana AppIndicator (abandoned 2026-12-16).
 - The GUI is ordinary windows: a main window with the connection state, login (portal list from
-  `known_portals()`), connect and disconnect, and windows for details and settings.
+  `known_portals()`), connect and disconnect, and windows for details and settings. Like the TUI it reads the
+  status on start: if GlobalProtect is already connected it shows the connected view with Disconnect.
+- **Closing the main window** (title-bar close or Ctrl+Q) asks first, like the TUI's Quit (#43): a yes/no
+  dialog with No focused, saying the VPN connection is left as it is. Yes quits the GUI only; nothing stays
+  running in the background, and reopening the GUI finds the connection as above.
 - The core stays GTK-free; GTK is an optional extra (`pardus-gp[gui]`).
 - GUI must not block the main loop: CLI calls run in a worker thread, results go back via `GLib.idle_add`.
 - Available on the dev machine (Pardus 23 / Debian 12): GTK 3.24, GTK 4.8, libadwaita 1.2,
-  Ayatana AppIndicator (GTK3 only, no longer needed), system `python3-gi` 3.42 for the system Python.
+  Ayatana AppIndicator (GTK3 only, not used), system `python3-gi` 3.42 for the system Python.
 - **GUI environment:** GUI development and .deb testing happen in a **Pardus (Debian 13) VM**, using the system
   Python 3.13 + `python3-gi` (same as the .deb). The dev machine's `.venv` (pyenv Python 3.14, no system
   site-packages, cannot import `python3-gi`) is for core + CLI work only. No pip-built PyGObject.
@@ -762,19 +768,12 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] settings screen, theme, notifications (#39)
   - [x] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
-- [ ] M5 GTK desktop app (main window with login, connect/disconnect; details and settings windows, dark/light; no tray icon)
+- [ ] M5 GTK 4 + libadwaita desktop app (main window with login, connect/disconnect; details and settings windows, dark/light; asks before closing; no tray icon)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
-
-- **GUI: GTK 3 or GTK 4 (+ libadwaita)?** GTK 3 was picked only for the tray icon, which is abandoned
-  (2026-12-16). Debian 13 ships both; GTK 4 has the newer widgets, GTK 3 matches Pardus XFCE's own apps and
-  the current §13 dark-mode design.
-- **GUI: what does closing the main window do?** Without a tray there is nothing left running in the
-  background. Quit (the VPN connection is left as it is, like the TUI's Quit), ask first as the TUI does,
-  or something else?
 
 
 ## Change
@@ -876,3 +875,5 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | TUI one action button (#49): Connect or Disconnect by state, Disconnect only while connected (an unknown state shows Connect; F3 still disconnects); Quit button removed, Ctrl+Q and the footer keep it. Checked at 80×24 in English and Turkish, also on the VM | from user (#49), Claude |
 | 2026-12-16 | M4 (TUI) closed: main screen, Advanced, Settings, theme, notifications and the 80×24 layout (#36–#39, #48–#50) are done. The command stays `pardus-gp` only; a short `pgp` alias was dropped as redundant | from user |
 | 2026-12-16 | Tray icon abandoned: the GUI is ordinary GTK windows, no tray icon, no Ayatana AppIndicator dependency. Reopens GTK 3 vs GTK 4 and what closing the main window does (Open questions) | from user |
+| 2026-12-16 | GUI toolkit: GTK 4 + libadwaita (replaces GTK 3, which was only for the tray). Debian 13: GTK 4.18.6, libadwaita 1.7.6; .deb depends on `gir1.2-gtk-4.0` and `gir1.2-adw-1`. Dark mode through `Adw.StyleManager`, forced from our own `system` detection (libadwaita's default would miss XFCE's dark theme) | from user (GTK 4, libadwaita), Claude (versions from the VM, dark-mode note) |
+| 2026-12-16 | Closing the GUI's main window asks first like the TUI's Quit, then quits; the VPN connection is left as it is and nothing runs in the background. On start the GUI reads the status and shows Disconnect if already connected | from user |
