@@ -18,7 +18,7 @@
   CLI: `pardus-gp about` prints those lines with the GlobalProtect client's version as the second line
   (`-m`: JSON `type: about`); if the client cannot be asked (missing, busy) the line says why and `about`
   still succeeds. `--version` prints only `pardus-gp <version>`. TUI: a copyright line
-  above the key footer; F1 or a click on it opens the About dialog. **GUI (M5, still to do):** the same
+  above the key footer on every full screen (#50); F1 or a click on it opens the About dialog. **GUI (M5, still to do):** the same
   copyright line at the bottom of its windows and an About dialog with the same text.
 - Non-goals (for now): reimplementing the VPN protocol; Windows/macOS support.
 - **Single user, no user switching:** library, CLI and GUI always run `globalprotect` as the user who started them.
@@ -659,6 +659,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   hidden** and a status panel shows portal, gateway, assigned IP and connected since (from `show --details`,
   read once on Connected and on F5). **One action button**, Connect or Disconnect by state; Quit only through
   Ctrl+Q and the footer. Colours: Textual's built-in light and dark themes, no own theme.
+  **Every full screen** (main, Advanced, Settings and any later one) has the same frame: header, the copyright
+  line on the footer, compact footer. Full screens derive from `widgets.PageScreen` (the main screen uses
+  its `page_frame`); a test fails for any screen class that is neither a `PageScreen` nor a dialog. The
+  command palette is off (Ctrl+P does nothing). The Advanced menu is 37 columns, so no Turkish item wraps.
 - **Documentation language: English only** (README, docs, docstrings, CHANGELOG). The *software* is still
   translated (§12); only the docs are English-only.
 - **Docs = `README.md` + docstrings.** No generated API site (no Sphinx). Every public module, class and
@@ -848,3 +852,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | Real login checks closed (#11): the CLI build writes `pangpa.xml`; codes are read from the tty. After a wrong OTP the client prints `Invalid username or password:` (fixture `connect-wrong-otp-terminal.txt`); `connect()` answers it instead of failing the login, filed as #47. Not tried again on purpose: each failed login makes GlobalProtect forget the saved credentials | from user (#11, typed one wrong OTP), Claude |
 | 2026-12-16 | A rejected login fails at once (#47): `Invalid username or password` (after a wrong OTP, looks like a prompt) is never answered, so no password or typed text is sent in reply; `GPAuthError` "GlobalProtect rejected the login: wrong username, password or code. Try again.", also when the command ends with that text; `connect` then disconnects as for other failures. Tested on the recorded bytes, not again live (each failed login drops the saved credentials) | #47, Claude |
 | 2026-12-16 | TUI layout: fit 80×24 (one-line fields with labels on the left, no clock icon or `^p palette`, #50); while connected the login form gives way to a status panel with portal, gateway, IP and connected since from `show --details` (#48); one Connect/Disconnect button, Quit only by Ctrl+Q/footer (#49); Textual's own themes stay, no Pardus theme | from user (chose each), Claude (proposals from 100×30 and 80×24 renders) |
+| 2026-12-16 | TUI fits 80×24 (#50): one-line fields with labels on the left, compact footer, no header icon, command palette off. Every full screen (main, Advanced, Settings and later ones) has the copyright line on the footer through one shared frame, `PageScreen`; a test keeps future screens to it. Advanced menu widened to 37 columns so no Turkish item wraps. Checked headless at 80×24 in English and Turkish, also on the VM with Debian's Textual 2.1.2 | from user (#50 and its comment), Claude |
