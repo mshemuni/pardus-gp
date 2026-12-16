@@ -52,7 +52,9 @@ class TestCleanOutput:
     def test_overwrites(self, raw: str, shown: str) -> None:
         assert clean_output(raw) == shown
 
-    @pytest.mark.parametrize("name", ["show--status", "show--details", "show--version"])
+    @pytest.mark.parametrize(
+        "name", ["show--status", "show--status-connected", "show--details", "show--version"]
+    )
     def test_fixtures_have_no_carriage_return_left(self, name: str) -> None:
         assert "\r" not in clean_output(fixture(name, CLI_BUILD))
 
@@ -280,6 +282,7 @@ class TestParseStatus:
         [
             ("show--status", Status(ConnectionState.DISCONNECTED, "Disconnected")),
             ("show--status-ondemand", Status(ConnectionState.DISCONNECTED, "OnDemand mode.")),
+            ("show--status-connected", Status(ConnectionState.CONNECTED, "Connected")),
         ],
     )
     def test_recorded(self, name: str, status: Status) -> None:

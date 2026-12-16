@@ -771,14 +771,16 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     text `Cannot parse your input.` followed by the accepted commands (fixtures in
     `tests/fixtures/ui-6.2.8-1057/`). Non-zero exit codes still raise `GPCommandFailed`.
 - [x] M2 Install the CLI-only package (on the Pardus 25.2 VM); capture real output as fixtures (§2a)
-- [ ] M2 Work through issues #1–#15 (§2a)
-- [ ] M2 Status / connect / disconnect
+- [x] M2 Work through issues #1–#15 (§2a)
+- [x] M2 Status / connect / disconnect
   - `connect()` is wired (arguments, auth, prompts, MFA) and checks for the `Connected` line; `disconnect()`
-    checks for `GlobalProtect Status: Disconnected`; `status()` reads `show --status` (#22). Still needed: the
-    connected `show --status` text, and `show --details` while connected.
+    checks for `GlobalProtect Status: Disconnected`; `status()` reads `show --status` (#22). Recorded from the
+    real client: `show --status` while connected (`GlobalProtect status: Connected`) and `show --details`
+    while connected (#34).
 - [x] M2 All other subcommands from §10 (#27; outputs while connected: #34, `report-issue`: #32)
 - [x] M2 `Authentication`, `UsernameAuth`, `CertificateAuth`, `SAMLAuth` — built and tested with fakes
-  - [ ] verify prompt texts and `import-certificate` success text against the real client
+  - [ ] verify the `import-certificate` passphrase prompt and success text against the real client (left
+    open: it needs a certificate in GlobalProtect on the VM; the login prompts were checked in #11)
 - [x] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`) — tested with stand-in
   programs (echo off, timeouts, process-group kill, answering time not counted)
   - [x] verify against the real client (#11): the tty; after a wrong code `Invalid username or password:`,
@@ -921,3 +923,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | GUI known-portal list (#55): a long line (portal and username) shortens in the middle when the list is narrow, with the whole line as its tooltip; GTK no longer warns at start. Checked on the VM | from user (#55), Claude (middle ellipsis) |
 | 2026-12-16 | The CLI does not echo the OTP either (#10): a real MFA login on the VM (CLI-only 6.2.8-1057) through `PtyRunner`, the code typed hidden by the user, gave `OTP Kodunu Giriniz:` then `Connecting...` / `Connected` with the code nowhere in the output. With the password result, secrets never reach `CommandResult.stdout`, so the runner needs no redaction | from user (confirm #10), Claude (probe) |
 | 2026-12-16 | M5 closed: the GTK 4 + libadwaita desktop app is done (#51-#55: main page, connected panel, Advanced and Settings pages, About, dark/light, asks before closing), built and checked on the Pardus 25.2 VM and on Pardus 23 (libadwaita 1.2). Next: M6 (Turkish translation complete, packaging) | from user |
+| 2026-12-16 | M2 nearly closed: issues #1–#15 are all done; `show --status` while connected recorded from a real MFA connect on the VM (`show--status-connected.txt`, raw bytes; the parser reads it as is). Left open: checking `import-certificate`'s passphrase prompt and success text, which needs a certificate in GlobalProtect on the VM | from user (skip the certificate), Claude |
