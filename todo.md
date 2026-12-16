@@ -428,7 +428,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 | `resubmit-hip` | — | resend the HIP report | `resubmit_hip()` |
 | `set-log` | `--level debug\|dump` | set the client's own log level | `set_log(level)` |
 | `set-preferred-gateway` | `--name` | set the preferred gateway | `set_preferred_gateway(name)` |
-| `report-issue` | `--diag` | start a report; not wrapped (#32) | — |
+| `report-issue` | `--diag` | start a report; never wrapped (#32) | — |
 | `launch-ui` | `[--recover]` | show the official tray icon / UI | `launch_ui(recover=False)` |
 | `help` | — | list commands | used internally for `supported_commands()` |
 | `quit` | — | leave prompt mode | used internally |
@@ -466,7 +466,9 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
     configuration...`, `Discovering network...`, the OTP prompt only (no username/password), `Connecting...`,
     `Connected`; this matches what was built.
   - `set-log --level debug|dump`: not run, in #34 either (no level to go back to); success text unrecorded.
-  - `report-issue [--diag]`: left out, it may send diagnostics to the organization or Palo Alto (#32).
+  - `report-issue [--diag]`: never wrapped. We do not help Palo Alto gather reports; it may send
+    diagnostics to the organization or Palo Alto (#32, closed as not planned). `collect-log` stays: it only
+    writes an archive on this computer.
 - **Known options per client release (#6).** The CLI-only build's `help` lists no options and
   `<command> --help` does not exist, so `supports(cmd, options)` uses a table taken from `man globalprotect`
   (`utils.GP_KNOWN_OPTIONS`, exposed as `GlobalProtect.known_options(cmd)`) for commands `help` lists
@@ -825,3 +827,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | Our own commands take turns (#45): every `globalprotect` run of this process holds one re-entrant lock shared by all `GlobalProtect` objects (the client's session is per user). A command waits up to `session_wait` (10 s) for the one before it, then raises `GPBusy` without running; so a status poll behind a connect waiting for an OTP is reported as busy, as before. `GPBusy` from another program is unchanged, and the Advanced screen keeps its short retry for those | from user (#45), Claude |
 | 2026-12-16 | TUI Settings screen (#39): F6 from the main screen; language (System default / English / Türkçe, each name in its own language), theme (System / Light / Dark) and notifications, each saved at once. The theme applies live; a new language offers a restart, which starts the same command again (`os.execv`, labels are translated at import). Under `--lang` the language is only saved, and the screen says so. `--theme system\|light\|dark` for this run, only with `--tui`. `system` reads the portal through PyGObject (`appearance.py`, core, optional like the keyring): `ReadOne`, then `Read` for older portals (KDE on the dev machine has only `Read`); it follows `SettingChanged` in its own GLib thread. On Pardus XFCE the portal answers 0 (no preference) even with the dark Pardus theme, so `system` shows light there | from user (#39, PyGObject), Claude |
 | 2026-12-16 | System theme on XFCE (#46): when the portal has no preference (XFCE always answers 0), XFCE's GTK theme decides, read from xfconf (`xsettings` `/Net/ThemeName`) over D-Bus; a name with a "dark" part is dark. The portal still comes first. xfconf, not gsettings: it is XFCE's own store (Pardus copies the name to gsettings too). The monitor also listens to xfconf's `PropertyChanged` and reads both again on any change. Checked on the VM: dark at start, follows switches both ways | from user (#46), Claude |
+| 2026-12-16 | `report-issue` is never wrapped (#32 closed as not planned): we do not help Palo Alto gather reports. `collect-log` (a local archive) is unaffected | from user (#32), Claude |
