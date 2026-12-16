@@ -2,25 +2,31 @@
 """Tests for pardus_gp.gui.model: the desktop app's main page without GTK (#51)."""
 
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
 
-from fakes import FakeRunner, ScriptedInteractiveRunner
+from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPCommandFailed
 from pardus_gp.gui.model import (
+    PANEL_ROWS,
     Confirm,
+    DetailsRead,
     MainModel,
+    PanelModel,
     PortalChoice,
     Question,
+    panel_labels,
     shortcut_rows,
 )
 from pardus_gp.gui.utils import ACCELS, APP_ICON, STATE_STYLES
 from pardus_gp.keyring import PasswordKeyring
-from pardus_gp.models import ConnectionState, KnownPortal, Status
+from pardus_gp.models import ConnectionDetails, ConnectionState, KnownPortal, Status
 from pardus_gp.output import about_lines
+from pardus_gp.parser import clean_output
 from pardus_gp.settings import Settings
 from pardus_gp.utils import APP_NAME
 from test_cli import remember
@@ -28,6 +34,9 @@ from test_keyring import MemoryStore
 
 LOGIN = ["username: ", "Password: ", "OTP: "]
 CONNECTED = "\nConnected\n"
+GONE: tuple[list[str], str] = ([], "GlobalProtect Status: Disconnected\n")
+DETAILS = clean_output(fixture("show--details-connected-terminal", CLI_BUILD))
+LOADED = datetime(2026, 12, 16, 9, 42, 12)  # the recorded uptime is 12 seconds
 
 
 class Host:
@@ -53,9 +62,12 @@ def make_model(
     *,
     by_command: dict[str, tuple[list[str], str]] | None = None,
     settings: Settings | None = None,
+    details: str | Exception = DETAILS,
 ) -> tuple[MainModel, ScriptedInteractiveRunner]:
     interactive = ScriptedInteractiveRunner(
-        LOGIN if steps is None else steps, final, by_command=by_command
+        LOGIN if steps is None else steps,
+        final,
+        by_command={"disconnect": GONE, **(by_command or {})},
     )
     client = GlobalProtect(
         FakeRunner(
@@ -63,6 +75,7 @@ def make_model(
                 "help": "  connect --portal <gp-portal>\n  disconnect\n  remove-user\n  show\n",
                 "show --version": "6.2.8-1057\n",
                 "show --status": "GlobalProtect status: Disconnected\n",
+                "show --details": details,
             }
         ),
         interactive_runner=interactive,
@@ -276,3 +289,133 @@ def test_run_gui_builds_and_runs_the_app(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setitem(sys.modules, "pardus_gp.gui.windows.app", module)
     assert run_gui(theme="dark") == 3
     assert made == [{"client": None, "keyring": None, "settings": None, "theme": "dark"}]
+
+
+class TestButton:
+    @pytest.mark.parametrize(
+        ("state", "label", "enabled"),
+        [
+            (None, "Connect", True),
+            (ConnectionState.DISCONNECTED, "Connect", True),
+            (ConnectionState.CONNECTED, "Disconnect", True),
+            (ConnectionState.CONNECTING, "Connect", False),
+            (ConnectionState.ERROR, "Connect", True),
+        ],
+    )
+    def test_one_button(self, state: ConnectionState | None, label: str, enabled: bool) -> None:
+        model, _ = make_model()
+        if state is not None:
+            model.on_change(None, status(state))
+        assert (model.action_label, model.action_enabled) == (label, enabled)
+
+    def test_disconnect_only_when_not_disconnected(self) -> None:
+        model, _ = make_model()
+        seen = [model.can_disconnect]  # unknown state: F3 may try (as in the TUI)
+        model.on_change(None, status(ConnectionState.DISCONNECTED))
+        seen.append(model.can_disconnect)
+        model.on_change(None, status(ConnectionState.CONNECTED))
+        model.start_action("Disconnecting…")
+        seen += [model.can_disconnect, model.action_enabled]
+        assert seen == [True, False, False, False]
+
+
+class TestPanel:
+    def test_comes_up_once_while_connected(self) -> None:
+        model, _ = make_model()
+        seen: list[tuple[bool, bool]] = []
+        for state in (
+            ConnectionState.DISCONNECTED,
+            ConnectionState.CONNECTED,  # comes up: read the details now
+            ConnectionState.CONNECTED,  # still up: no new read
+            ConnectionState.DISCONNECTED,
+        ):
+            model.on_change(None, status(state))
+            seen.append((model.sync_panel(), model.panel_shown))
+        assert seen == [(False, False), (True, True), (False, True), (False, False)]
+
+    def test_shows_the_recorded_details(self) -> None:
+        remember("vpn.example.com")
+        model, _ = make_model()
+        model.panel.clock = lambda: LOADED
+        model.start_details("other.example.com")
+        assert model.panel.values()["gateway"] == "…"
+        read = model.read_details()
+        assert read.error is None
+        model.finish_details(read, "other.example.com")
+        assert model.panel.values() == {
+            "portal": "vpn.example.com",
+            "gateway": "vpn.example.com (192.0.2.10)",
+            "ip": "10.0.0.5",
+            "since": "09:42 (0:00:12)",
+        }
+        model.panel.clock = lambda: LOADED + timedelta(minutes=1)
+        assert model.panel.values()["since"] == "09:42 (0:01:12)"
+        model.panel.clock = lambda: LOADED + timedelta(days=1)
+        assert model.panel.values()["since"] == "2026-12-16 09:42 (24:00:12)"
+
+    def test_portal_from_the_form_when_none_known(self) -> None:
+        model, _ = make_model()
+        model.start_details(" vpn.example.com ")
+        assert model.panel.values()["portal"] == "vpn.example.com"
+        model.start_details("")
+        assert model.panel.values()["portal"] == "…"
+
+    def test_failed_read(self) -> None:
+        model, _ = make_model(details=GPCommandFailed("show --details", 1, "", reason="boom"))
+        model.start_details("vpn.example.com")
+        read = model.read_details()
+        assert read.details is None
+        model.finish_details(read, "vpn.example.com")
+        assert model.panel.error is not None and "boom" in model.panel.error
+        values = model.panel.values()
+        assert values["portal"] == "vpn.example.com"
+        assert values["gateway"] == values["ip"] == values["since"] == "-"
+
+    def test_new_read_clears_the_error(self) -> None:
+        panel = PanelModel(clock=lambda: LOADED)
+        panel.show_error(ValueError("boom"))
+        panel.show_details("vpn.example.com", ConnectionDetails(gateway_ip="192.0.2.10"))
+        assert panel.error is None
+        assert panel.values()["gateway"] == "192.0.2.10"
+        assert panel.values()["since"] == "-"  # no uptime given
+
+    def test_empty_read_changes_nothing(self) -> None:
+        model, _ = make_model()
+        model.start_details("vpn.example.com")
+        model.finish_details(DetailsRead(()), "vpn.example.com")
+        assert model.panel.loading
+
+    def test_every_row_has_a_label(self) -> None:
+        assert set(panel_labels()) == set(PANEL_ROWS) == set(PanelModel().values())
+
+
+class TestDisconnect:
+    def test_question(self) -> None:
+        assert MainModel.disconnect_question().question == "Disconnect from the VPN?"
+
+    def test_disconnect(self) -> None:
+        model, runner = make_model()
+        outcome = model.disconnect(Host([]))
+        assert (outcome.message, outcome.error) == ("Disconnected", False)
+        assert [call[0][0] for call in runner.calls] == ["disconnect"]
+
+    def test_not_connected(self) -> None:
+        nothing: tuple[list[str], str] = (
+            [],
+            "Configuration was not downloaded, cannot be disconnected.\n",
+        )
+        model, _ = make_model(by_command={"disconnect": nothing})
+        outcome = model.disconnect(Host([]))
+        assert (outcome.message, outcome.error) == ("Not connected.", True)
+
+    def test_failure(self) -> None:
+        model, runner = make_model()
+        runner.returncode = 1
+        runner.by_command["disconnect"] = ([], "Error: something broke\n")
+        outcome = model.disconnect(Host([]))
+        assert outcome.error and outcome.message
+
+    def test_keys(self) -> None:
+        rows = dict((title, keys) for keys, title in shortcut_rows())
+        assert rows["Disconnect"] == "F3"
+        assert rows["Refresh"] == "F5"

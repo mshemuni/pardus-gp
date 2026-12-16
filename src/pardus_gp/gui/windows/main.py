@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The desktop app's main window (#51): header bar with a menu, the main page, copyright line.
+"""The desktop app's main window (#51, #52): header bar with a menu, main page, copyright line.
 
-The main page mirrors the terminal app's main screen: status line, login rows, one Connect
-button. While GlobalProtect or our own action is busy, a spinner page covers it.
+The main page mirrors the terminal app's main screen: status line, login rows (or the connection
+panel while connected), one Connect or Disconnect button. While GlobalProtect or our own action
+is busy, a spinner page covers it.
 """
 
 from collections.abc import Callable
@@ -13,7 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402 - after require_version
 
-from pardus_gp.gui.model import MainModel  # noqa: E402
+from pardus_gp.gui.model import PANEL_ROWS, MainModel, panel_labels  # noqa: E402
 from pardus_gp.gui.windows import compat  # noqa: E402
 from pardus_gp.gui.utils import (  # noqa: E402
     APP_ICON,
@@ -51,6 +52,7 @@ class MainWindow:
         model: MainModel,
         *,
         on_connect: Callable[[], None],
+        on_action: Callable[[], None],
         on_about: Callable[[], None],
         on_close: Callable[[], bool],
     ) -> None:
@@ -60,6 +62,7 @@ class MainWindow:
         """
         self.model = model
         self.on_connect = on_connect
+        self.on_action = on_action
         self.window = Adw.ApplicationWindow(
             application=application,
             title=APP_NAME,
@@ -112,15 +115,41 @@ class MainWindow:
         self.remember = compat.SwitchRow(_("Remember password"))
         self.form.add(self.remember.widget)
         box.append(self.form)
+        box.append(self._panel())
 
         self.action = Gtk.Button(
             label=_("Connect"), halign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"]
         )
-        self.action.connect("clicked", lambda _button: self.on_connect())
+        self.action.connect("clicked", lambda _button: self.on_action())
         box.append(self.action)
 
         clamp = Adw.Clamp(maximum_size=CONTENT_MAX_WIDTH, child=box)
         return Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=clamp)
+
+    def _panel(self) -> Gtk.Widget:
+        """Return the connection panel, shown instead of the login rows while connected (#52)."""
+        self.panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        group = Adw.PreferencesGroup()
+        self.panel_values: dict[str, Gtk.Label] = {}
+        labels = panel_labels()
+        for row in PANEL_ROWS:
+            value = Gtk.Label(selectable=True, xalign=1, css_classes=["dim-label"])
+            line = Adw.ActionRow(title=labels[row])
+            line.add_suffix(value)
+            group.add(line)
+            self.panel_values[row] = value
+        self.panel.append(group)
+        self.panel_error = Gtk.Label(xalign=0, wrap=True, visible=False, css_classes=["error"])
+        self.panel.append(self.panel_error)
+        return self.panel
+
+    def show_panel_values(self) -> None:
+        """Write the panel's values (every second, for the counting time)."""
+        for row, text in self.model.panel.values().items():
+            self.panel_values[row].set_label(text)
+        error = self.model.panel.error
+        self.panel_error.set_label(error or "")
+        self.panel_error.set_visible(error is not None)
 
     def _portal_list(self) -> Gtk.MenuButton:
         """Return the ▼ button with the list of known portals."""
@@ -237,13 +266,27 @@ class MainWindow:
             self.status.remove_css_class(style)
         if model.status_style is not None:
             self.status.add_css_class(model.status_style)
-        self.action.set_sensitive(model.can_connect)
+        self.form.set_visible(not model.panel_shown)
+        self.panel.set_visible(model.panel_shown)
+        self.show_panel_values()
+        self.action.set_label(model.action_label)
+        self.action.set_sensitive(model.action_enabled)
+        if model.connected:
+            self.action.remove_css_class("suggested-action")
+            self.action.add_css_class("destructive-action")
+        else:
+            self.action.remove_css_class("destructive-action")
+            self.action.add_css_class("suggested-action")
         busy = model.busy_text
         if busy is None:
             self.stack.set_visible_child_name(MAIN_PAGE)
         else:
             self.busy_label.set_label(busy)
             self.stack.set_visible_child_name(BUSY_PAGE)
+
+    def focus_action(self) -> None:
+        """Put the focus on the one button (Disconnect, while connected)."""
+        self.action.grab_focus()
 
     def focus_portal(self) -> None:
         """Put the cursor in the portal field."""

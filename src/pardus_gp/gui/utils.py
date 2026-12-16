@@ -16,6 +16,8 @@ WINDOW_WIDTH: Final = 460
 WINDOW_HEIGHT: Final = 560
 # Widest the main page's content grows on a wide window.
 CONTENT_MAX_WIDTH: Final = 520
+# Seconds between updates of the panel's "connected since" time.
+PANEL_TICK_SECONDS: Final = 1
 # Id under which the state-change notification is sent: a new one replaces the last.
 NOTIFICATION_ID: Final = "connection"
 # libadwaita style class of the status line for each state ("busy": another command holds it).
@@ -36,6 +38,8 @@ WATCHER_STOP_TIMEOUT: Final = 3.0
 # (one window).
 ACCELS: Final[Mapping[str, tuple[str, ...]]] = {
     "app.connect": ("F2",),
+    "app.disconnect": ("F3",),
+    "app.refresh": ("F5",),
     "app.about": ("F1",),
     "app.shortcuts": ("<Control>question",),
     "app.quit": ("<Control>q",),

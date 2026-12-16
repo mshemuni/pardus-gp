@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:16+0300\n"
+"POT-Creation-Date: 2026-12-16 15:31+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -272,7 +272,8 @@ msgstr ""
 msgid "No saved password found."
 msgstr ""
 
-#: src/pardus_gp/cli.py src/pardus_gp/output.py src/pardus_gp/tui/app.py
+#: src/pardus_gp/cli.py src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/app.py
 msgid "Disconnected"
 msgstr ""
 
@@ -558,6 +559,30 @@ msgstr ""
 msgid "GlobalProtect's log level is now {level}."
 msgstr ""
 
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
+msgid "Portal"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "Gateway"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "Assigned address"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/widgets.py
+msgid "Connected since"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Details not read: {reason}"
+msgstr ""
+
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "Status: …"
 msgstr ""
@@ -567,12 +592,29 @@ msgstr ""
 msgid "Status unknown: {reason}"
 msgstr ""
 
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Connect"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Disconnect"
+msgstr ""
+
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "GlobalProtect is busy with another command…"
 msgstr ""
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "Type a portal to connect to."
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Disconnect from the VPN?"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Not connected."
 msgstr ""
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
@@ -591,9 +633,9 @@ msgstr ""
 msgid "Quit {app}?"
 msgstr ""
 
-#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/advanced.py
 #: src/pardus_gp/tui/app.py
-msgid "Connect"
+msgid "Refresh"
 msgstr ""
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
@@ -612,6 +654,10 @@ msgstr ""
 
 #: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
 msgid "Connecting…"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
+msgid "Disconnecting…"
 msgstr ""
 
 #: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
@@ -637,11 +683,6 @@ msgstr ""
 
 #: src/pardus_gp/gui/windows/main.py
 msgid "Main Menu"
-msgstr ""
-
-#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
-#: src/pardus_gp/tui/widgets.py
-msgid "Portal"
 msgstr ""
 
 #: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
@@ -783,10 +824,6 @@ msgstr ""
 msgid "No known portals."
 msgstr ""
 
-#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
-msgid "Gateway"
-msgstr ""
-
 #: src/pardus_gp/output.py
 msgid "Description"
 msgstr ""
@@ -797,10 +834,6 @@ msgstr ""
 
 #: src/pardus_gp/output.py
 msgid "Location"
-msgstr ""
-
-#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
-msgid "Assigned address"
 msgstr ""
 
 #: src/pardus_gp/output.py
@@ -862,10 +895,6 @@ msgstr ""
 
 #: src/pardus_gp/settings.py
 msgid "No setting called {name!r} (choose from {names})"
-msgstr ""
-
-#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/app.py
-msgid "Refresh"
 msgstr ""
 
 #: src/pardus_gp/tui/advanced.py
@@ -1100,10 +1129,6 @@ msgid "Removing the saved credentials…"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
-msgid "Disconnect"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
 msgid "Advanced"
 msgstr ""
 
@@ -1130,23 +1155,6 @@ msgstr ""
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
 msgid "Restart {app} now?"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid "Details not read: {reason}"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Disconnect from the VPN?"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Disconnecting…"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Not connected."
 msgstr ""
 
 #: src/pardus_gp/tui/settings.py
@@ -1193,10 +1201,6 @@ msgstr ""
 #: src/pardus_gp/tui/settings.py
 #, python-brace-format
 msgid "Settings not saved: {reason}"
-msgstr ""
-
-#: src/pardus_gp/tui/widgets.py
-msgid "Connected since"
 msgstr ""
 
 #: src/pardus_gp/utils.py

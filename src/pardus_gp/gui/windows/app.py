@@ -7,6 +7,7 @@ Library calls that block run in worker threads; their results come back to the m
 
 import logging
 import threading
+from collections.abc import Callable
 
 import gi
 
@@ -22,12 +23,19 @@ from pardus_gp.appearance import (  # noqa: E402
 )
 from pardus_gp.client import GlobalProtect  # noqa: E402
 from pardus_gp.errors import GPBusy  # noqa: E402
-from pardus_gp.gui.model import MainModel, Outcome, shortcut_rows  # noqa: E402
+from pardus_gp.gui.model import (  # noqa: E402
+    Confirm,
+    DetailsRead,
+    MainModel,
+    Outcome,
+    shortcut_rows,
+)
 from pardus_gp.gui.utils import (  # noqa: E402
     ACCELS,
     APP_ICON,
     APP_ID,
     NOTIFICATION_ID,
+    PANEL_TICK_SECONDS,
     WATCHER_STOP_TIMEOUT,
 )
 from pardus_gp.gui.windows import compat  # noqa: E402
@@ -64,7 +72,8 @@ class GuiApp:
         self.theme_choice = theme or settings.theme  # system, light or dark
         self.desktop_scheme: str | None = None
         self.window: MainWindow | None = None
-        self.asking = False  # the Quit question is open
+        self.actions: dict[str, Gio.SimpleAction] = {}
+        self.asking = False  # a Disconnect or Quit question is open
         self.quitting = False  # the person said Yes: let the window close
         self.host = GtkDialogHost(lambda: None if self.window is None else self.window.window)
         self.app = Adw.Application(application_id=APP_ID)
@@ -103,11 +112,14 @@ class GuiApp:
             "quit": self.request_quit,
             "shortcuts": self.show_shortcuts,
             "connect": self.connect,
+            "disconnect": self.request_disconnect,
+            "refresh": self.refresh_details,
         }
         for name, handler in actions.items():
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda _action, _param, run=handler: run())
             self.app.add_action(action)
+            self.actions[name] = action
         for action_name, keys in ACCELS.items():
             self.app.set_accels_for_action(action_name, list(keys))
         self.desktop_scheme = desktop_color_scheme()
@@ -123,6 +135,7 @@ class GuiApp:
             self.app,
             self.model,
             on_connect=self.connect,
+            on_action=self.press_action,
             on_about=self.show_about,
             on_close=self._close_allowed,
         )
@@ -131,6 +144,7 @@ class GuiApp:
         self.window.refresh()
         self.window.window.present()
         self.window.focus_portal()
+        GLib.timeout_add_seconds(PANEL_TICK_SECONDS, self._tick)
         self.monitor.start()
         self.watcher.start()
         logger.info("gui started")
@@ -160,7 +174,15 @@ class GuiApp:
 
     def _status_changed(self, old: Status | None, new: Status) -> bool:
         note = self.model.on_change(old, new)
+        was_shown = self.model.panel_shown
+        came_up = self.model.sync_panel()
         self._refresh()
+        if self.window is not None:
+            if came_up:
+                self.refresh_details()
+                self.window.focus_action()
+            elif was_shown and not self.model.panel_shown:
+                self.window.focus_portal()
         if note is not None:
             notification = Gio.Notification.new(APP_NAME)
             notification.set_body(note)
@@ -179,8 +201,45 @@ class GuiApp:
         return GLib.SOURCE_REMOVE
 
     def _refresh(self) -> None:
+        """Show the model in the window; keys work only when their action can run."""
         if self.window is not None:
             self.window.refresh()
+        enabled = {
+            "connect": self.model.can_connect,
+            "disconnect": self.model.can_disconnect,
+            "refresh": self.model.panel_shown and not self.model.working,
+        }
+        for name, on in enabled.items():
+            if name in self.actions:
+                self.actions[name].set_enabled(on)
+
+    def _tick(self) -> bool:
+        """Count the panel's connected-since time on, every second."""
+        if self.window is not None and self.model.panel_shown:
+            self.window.show_panel_values()
+        return GLib.SOURCE_CONTINUE
+
+    # ------------------------------------------------------------ details
+
+    def refresh_details(self) -> None:
+        """Read the connection details again, in a worker (F5; when the panel comes up)."""
+        if self.window is None or not self.model.panel_shown:
+            return
+        self.model.start_details(self.window.portal_text)
+        self.window.show_panel_values()
+        threading.Thread(target=self._details_worker, name="pardus-gp-details", daemon=True).start()
+
+    def _details_worker(self) -> None:
+        read = self.model.read_details()
+        if read.error is not None:
+            logger.warning("details failed: %s", read.error.code)
+        GLib.idle_add(self._details_done, read)
+
+    def _details_done(self, read: DetailsRead) -> bool:
+        if self.window is not None:
+            self.model.finish_details(read, self.window.portal_text)
+            self.window.show_panel_values()
+        return GLib.SOURCE_REMOVE
 
     # ------------------------------------------------------------ actions
 
@@ -202,6 +261,33 @@ class GuiApp:
             name="pardus-gp-connect",
             daemon=True,
         ).start()
+
+    def press_action(self) -> None:
+        """Press the one button: Disconnect while connected, else Connect (#49)."""
+        if self.model.connected:
+            self.request_disconnect()
+        else:
+            self.connect()
+
+    def request_disconnect(self) -> None:
+        """Ask, then disconnect in a worker (F3, the button while connected)."""
+        if self.model.can_disconnect:
+            self._ask(self.model.disconnect_question(), self._disconnect)
+
+    def _disconnect(self) -> None:
+        if not self.model.can_disconnect:  # changed while the question was open
+            return
+        self.model.start_action(_("Disconnecting…"))
+        self._refresh()
+        threading.Thread(
+            target=self._disconnect_worker, name="pardus-gp-disconnect", daemon=True
+        ).start()
+
+    def _disconnect_worker(self) -> None:
+        outcome = self.model.disconnect(self.host)
+        if outcome.error:
+            logger.warning("disconnect failed")
+        GLib.idle_add(self._action_done, outcome)
 
     def _connect_worker(self, portal: str, username: str, remember: bool) -> None:
         outcome = self.model.connect(self.host, portal, username, remember)
@@ -248,6 +334,14 @@ class GuiApp:
 
     def request_quit(self) -> None:
         """Ask, then quit; the VPN connection is left as it is (Ctrl+Q, the menu, closing)."""
+        self._ask(self.model.quit_question(), self._quit)
+
+    def _quit(self) -> None:
+        self.quitting = True
+        self.app.quit()
+
+    def _ask(self, question: Confirm, on_yes: Callable[[], None]) -> None:
+        """Ask a yes/no question (one at a time) and call `on_yes` on Yes."""
         if self.asking:
             return
         self.asking = True
@@ -255,7 +349,6 @@ class GuiApp:
         def answered(yes: object) -> None:
             self.asking = False
             if yes is True:
-                self.quitting = True
-                self.app.quit()
+                on_yes()
 
-        self.host.push_screen(self.model.quit_question(), answered)
+        self.host.push_screen(question, answered)

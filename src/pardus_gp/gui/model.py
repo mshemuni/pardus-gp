@@ -6,8 +6,9 @@ person does; every decision lives here, so it is tested without a display (todo.
 rules follow the terminal app's main screen (#37, #41, #43, #45).
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
@@ -18,13 +19,13 @@ from pardus_gp.dialogs import (
     dialog_confirm,
     wait_for_dialog,
 )
-from pardus_gp.errors import GPError, GPPortalChanged
+from pardus_gp.errors import GPError, GPNotConnected, GPPortalChanged
 from pardus_gp.frontend import connect_flow
 from pardus_gp.gui.utils import ACCELS, BUSY_STATES, BUSY_STYLE, STATE_STYLES
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
-from pardus_gp.models import ConnectionState, KnownPortal, Status
-from pardus_gp.output import about_lines, to_text
+from pardus_gp.models import ConnectionDetails, ConnectionState, KnownPortal, Status
+from pardus_gp.output import about_lines, duration_text, to_text
 from pardus_gp.settings import Settings
 from pardus_gp.utils import APP_NAME
 
@@ -63,8 +64,97 @@ class PortalChoice:
     last_used: bool
 
 
+@dataclass(frozen=True)
+class DetailsRead:
+    """What a read of the connection details found: the known portals, and details or why not."""
+
+    known: tuple[KnownPortal, ...]
+    details: ConnectionDetails | None = None
+    error: GPError | None = None
+
+
 def _question(message: str, prompt: str, secret: bool) -> Question:
     return Question(message, prompt, secret)
+
+
+PANEL_ROWS = ("portal", "gateway", "ip", "since")
+
+
+def panel_labels() -> dict[str, str]:
+    """Return the label of each panel row (translated)."""
+    return {
+        "portal": _("Portal"),
+        "gateway": _("Gateway"),
+        "ip": _("Assigned address"),
+        "since": _("Connected since"),
+    }
+
+
+class PanelModel:
+    """The connection panel shown instead of the login rows while connected (#52, as TUI #48).
+
+    Values are ``…`` while being read and ``-`` when GlobalProtect leaves them empty; the time
+    since the tunnel came up is counted on by `values` without asking GlobalProtect again.
+    """
+
+    def __init__(self, clock: Callable[[], datetime] = datetime.now) -> None:
+        """Start with every value unknown; `clock` gives the time (tests set a fixed one)."""
+        self.clock = clock
+        self.portal: str | None = None
+        self.gateway: str | None = None
+        self.ip: str | None = None
+        self.since: datetime | None = None
+        self.loading = True
+        self.error: str | None = None
+
+    def show_loading(self, portal: str | None) -> None:
+        """Show `portal` (if known) and ``…`` for the rest, while the details are read."""
+        self.portal = portal
+        self.gateway = self.ip = None
+        self.since = None
+        self.loading = True
+        self.error = None
+
+    def show_details(self, portal: str | None, details: ConnectionDetails) -> None:
+        """Show `details` of the connection to `portal`."""
+        gateway = details.gateway_name
+        if gateway and details.gateway_ip and details.gateway_ip != gateway:
+            gateway = f"{gateway} ({details.gateway_ip})"
+        self.portal = portal
+        self.gateway = gateway or details.gateway_ip
+        self.ip = details.assigned_ip
+        self.since = (
+            None if details.uptime is None else self.clock() - timedelta(seconds=details.uptime)
+        )
+        self.loading = False
+        self.error = None
+
+    def show_error(self, error: Exception) -> None:
+        """Say why the details could not be read; the values read are shown as unknown."""
+        self.error = _("Details not read: {reason}").format(reason=error)
+        self.gateway = self.ip = None
+        self.since = None
+        self.loading = False
+
+    def since_text(self) -> str | None:
+        """Return ``HH:MM (H:MM:SS)`` (with the date when not today), or None if unknown."""
+        if self.since is None:
+            return None
+        now = self.clock()
+        seconds = max(0, int((now - self.since).total_seconds()))
+        pattern = "%H:%M" if self.since.date() == now.date() else "%Y-%m-%d %H:%M"
+        return f"{self.since.strftime(pattern)} ({duration_text(seconds)})"
+
+    def values(self) -> dict[str, str]:
+        """Return the text of each row, now (call every second for the counting time)."""
+        unknown = "…" if self.loading else "-"
+        shown = {
+            "portal": self.portal,
+            "gateway": self.gateway,
+            "ip": self.ip,
+            "since": self.since_text(),
+        }
+        return {row: unknown if value is None else value for row, value in shown.items()}
 
 
 class MainModel:
@@ -91,6 +181,8 @@ class MainModel:
         self.busy_message = ""
         self.gp_busy = False  # another globalprotect command holds the client (#41)
         self.known: tuple[KnownPortal, ...] = ()
+        self.panel = PanelModel()
+        self.panel_shown = False  # the panel stands in for the login rows (#52)
 
     # ------------------------------------------------------------ status
 
@@ -134,6 +226,35 @@ class MainModel:
     def can_connect(self) -> bool:
         """Return True unless something runs or GlobalProtect is already connected."""
         return not self.working and self.state is not ConnectionState.CONNECTED
+
+    @property
+    def can_disconnect(self) -> bool:
+        """Return True unless something runs or GlobalProtect is already disconnected."""
+        return not self.working and self.state is not ConnectionState.DISCONNECTED
+
+    @property
+    def connected(self) -> bool:
+        """Return True while GlobalProtect says it is connected."""
+        return self.state is ConnectionState.CONNECTED
+
+    @property
+    def action_label(self) -> str:
+        """Return the one button's label: Disconnect while connected, else Connect (#49)."""
+        return _("Disconnect") if self.connected else _("Connect")
+
+    @property
+    def action_enabled(self) -> bool:
+        """Return whether the one button can be pressed now."""
+        return self.can_disconnect if self.connected else self.can_connect
+
+    def sync_panel(self) -> bool:
+        """Show the panel while connected, else the login rows; True if it just came up.
+
+        The details are read when the panel comes up (and on Refresh).
+        """
+        came_up = self.connected and not self.panel_shown
+        self.panel_shown = self.connected
+        return came_up
 
     @property
     def busy_text(self) -> str | None:
@@ -185,6 +306,35 @@ class MainModel:
                 return portal.username
         return None
 
+    def last_portal(self, form_portal: str) -> str | None:
+        """Return the portal GlobalProtect used last, else the one in the form."""
+        last = self.last_used
+        if last is not None:
+            return last.address
+        return form_portal.strip() or None
+
+    # ------------------------------------------------------------ details
+
+    def start_details(self, form_portal: str) -> None:
+        """Mark the panel as being read (the read itself runs in a worker)."""
+        self.panel.show_loading(self.last_portal(form_portal))
+
+    def read_details(self) -> DetailsRead:
+        """Read the known portals and the connection details (in a worker thread)."""
+        known = self.client.known_portals()
+        try:
+            return DetailsRead(known, details=self.client.details())
+        except GPError as error:
+            return DetailsRead(known, error=error)
+
+    def finish_details(self, read: DetailsRead, form_portal: str) -> None:
+        """Show what `read_details` found (on the main loop)."""
+        self.known = read.known
+        if read.details is not None:
+            self.panel.show_details(self.last_portal(form_portal), read.details)
+        elif read.error is not None:
+            self.panel.show_error(read.error)
+
     # ------------------------------------------------------------ actions
 
     @staticmethod
@@ -234,6 +384,21 @@ class MainModel:
             return Outcome(str(error), error=True)
 
     @staticmethod
+    def disconnect_question() -> Confirm:
+        """Return the question asked before disconnecting (#43)."""
+        return Confirm("", _("Disconnect from the VPN?"))
+
+    def disconnect(self, host: DialogHost) -> Outcome:
+        """Disconnect; a passcode question opens a dialog on `host` (from a worker thread)."""
+        try:
+            self.client.disconnect(on_challenge=dialog_challenge_handler(host, _question, Confirm))
+        except GPNotConnected:
+            return Outcome(_("Not connected."), error=True)
+        except GPError as error:
+            return Outcome(str(error), error=True)
+        return Outcome(_("Disconnected"))
+
+    @staticmethod
     def _clear_saved(host: DialogHost, error: GPPortalChanged) -> bool:
         question = _(
             "GlobalProtect would send the saved credentials of {old} to {new}. "
@@ -261,6 +426,8 @@ def shortcut_titles() -> dict[str, str]:
     """Return what each action with a key does, for the shortcuts window (translated)."""
     return {
         "app.connect": _("Connect"),
+        "app.disconnect": _("Disconnect"),
+        "app.refresh": _("Refresh"),
         "app.about": _("About"),
         "app.shortcuts": _("Keyboard Shortcuts"),
         "app.quit": _("Quit"),

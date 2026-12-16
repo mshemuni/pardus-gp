@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:10+0300\n"
+"POT-Creation-Date: 2026-12-16 15:31+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -271,7 +271,8 @@ msgstr "Kayıtlı parola silindi."
 msgid "No saved password found."
 msgstr "Kayıtlı parola bulunamadı."
 
-#: src/pardus_gp/cli.py src/pardus_gp/output.py src/pardus_gp/tui/app.py
+#: src/pardus_gp/cli.py src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/app.py
 msgid "Disconnected"
 msgstr "Bağlı değil"
 
@@ -327,7 +328,9 @@ msgstr ""
 msgid ""
 "The desktop app needs GTK 4 and libadwaita: install python3-gi, gir1.2-"
 "gtk-4.0 and gir1.2-adw-1."
-msgstr "Masaüstü uygulaması GTK 4 ve libadwaita ister: python3-gi, gir1.2-gtk-4.0 ve gir1.2-adw-1 paketlerini kurun."
+msgstr ""
+"Masaüstü uygulaması GTK 4 ve libadwaita ister: python3-gi, gir1.2-gtk-4.0 ve "
+"gir1.2-adw-1 paketlerini kurun."
 
 #: src/pardus_gp/cli.py
 msgid "give --tui or --gui, not both"
@@ -582,6 +585,30 @@ msgstr ""
 msgid "GlobalProtect's log level is now {level}."
 msgstr "GlobalProtect'in günlük düzeyi artık {level}."
 
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
+msgid "Portal"
+msgstr "Portal"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "Gateway"
+msgstr "Ağ geçidi"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "Assigned address"
+msgstr "Atanan adres"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/widgets.py
+msgid "Connected since"
+msgstr "Bağlantı başlangıcı"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Details not read: {reason}"
+msgstr "Ayrıntılar okunamadı: {reason}"
+
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "Status: …"
 msgstr "Durum: …"
@@ -591,6 +618,15 @@ msgstr "Durum: …"
 msgid "Status unknown: {reason}"
 msgstr "Durum bilinmiyor: {reason}"
 
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Connect"
+msgstr "Bağlan"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "GlobalProtect is busy with another command…"
 msgstr "GlobalProtect başka bir komutla meşgul…"
@@ -598,6 +634,14 @@ msgstr "GlobalProtect başka bir komutla meşgul…"
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "Type a portal to connect to."
 msgstr "Bağlanmak için bir portal yazın."
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Disconnect from the VPN?"
+msgstr "VPN bağlantısı kesilsin mi?"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Not connected."
+msgstr "Bağlı değil."
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 #, python-brace-format
@@ -617,10 +661,10 @@ msgstr "Çıkmak VPN bağlantısını değiştirmez."
 msgid "Quit {app}?"
 msgstr "{app} kapatılsın mı?"
 
-#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/advanced.py
 #: src/pardus_gp/tui/app.py
-msgid "Connect"
-msgstr "Bağlan"
+msgid "Refresh"
+msgstr "Yenile"
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
 msgid "About"
@@ -639,6 +683,10 @@ msgstr "Çık"
 #: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
 msgid "Connecting…"
 msgstr "Bağlanıyor…"
+
+#: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
+msgid "Disconnecting…"
+msgstr "Bağlantı kesiliyor…"
 
 #: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
 msgid "Cancel"
@@ -664,11 +712,6 @@ msgstr "{app} Hakkında"
 #: src/pardus_gp/gui/windows/main.py
 msgid "Main Menu"
 msgstr "Ana Menü"
-
-#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
-#: src/pardus_gp/tui/widgets.py
-msgid "Portal"
-msgstr "Portal"
 
 #: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
 msgid "Username"
@@ -812,10 +855,6 @@ msgstr ""
 msgid "No known portals."
 msgstr "Bilinen portal yok."
 
-#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
-msgid "Gateway"
-msgstr "Ağ geçidi"
-
 #: src/pardus_gp/output.py
 msgid "Description"
 msgstr "Açıklama"
@@ -827,10 +866,6 @@ msgstr "Ağ geçidi adresi"
 #: src/pardus_gp/output.py
 msgid "Location"
 msgstr "Konum"
-
-#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
-msgid "Assigned address"
-msgstr "Atanan adres"
 
 #: src/pardus_gp/output.py
 msgid "Protocol"
@@ -892,10 +927,6 @@ msgstr "{name} için geçerli bir değer değil: {value!r} (seçenekler: {choice
 #: src/pardus_gp/settings.py
 msgid "No setting called {name!r} (choose from {names})"
 msgstr "{name!r} adında bir ayar yok (seçenekler: {names})"
-
-#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/app.py
-msgid "Refresh"
-msgstr "Yenile"
 
 #: src/pardus_gp/tui/advanced.py
 msgid "Loading…"
@@ -1137,10 +1168,6 @@ msgid "Removing the saved credentials…"
 msgstr "Kayıtlı kimlik bilgileri kaldırılıyor…"
 
 #: src/pardus_gp/tui/app.py
-msgid "Disconnect"
-msgstr "Bağlantıyı kes"
-
-#: src/pardus_gp/tui/app.py
 msgid "Advanced"
 msgstr "Gelişmiş"
 
@@ -1172,23 +1199,6 @@ msgstr ""
 #, python-brace-format
 msgid "Restart {app} now?"
 msgstr "{app} şimdi yeniden başlatılsın mı?"
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid "Details not read: {reason}"
-msgstr "Ayrıntılar okunamadı: {reason}"
-
-#: src/pardus_gp/tui/app.py
-msgid "Disconnect from the VPN?"
-msgstr "VPN bağlantısı kesilsin mi?"
-
-#: src/pardus_gp/tui/app.py
-msgid "Disconnecting…"
-msgstr "Bağlantı kesiliyor…"
-
-#: src/pardus_gp/tui/app.py
-msgid "Not connected."
-msgstr "Bağlı değil."
 
 #: src/pardus_gp/tui/settings.py
 msgid "System default"
@@ -1235,10 +1245,6 @@ msgstr "Kayıt yeri: {path}"
 #, python-brace-format
 msgid "Settings not saved: {reason}"
 msgstr "Ayarlar kaydedilmedi: {reason}"
-
-#: src/pardus_gp/tui/widgets.py
-msgid "Connected since"
-msgstr "Bağlantı başlangıcı"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"
