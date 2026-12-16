@@ -28,7 +28,9 @@ def resolve_system_language(environ: Mapping[str, str] | None = None) -> str:
     """Return the supported language the system locale asks for, or the default (English).
 
     Reads ``LANGUAGE``, ``LC_ALL``, ``LC_MESSAGES`` and ``LANG`` in that order, like gettext.
-    ``LANGUAGE`` may hold a colon-separated list; the first supported entry wins.
+    ``LANGUAGE`` may hold a colon-separated list; the first supported entry wins. Unsupported
+    entries (``de_DE.UTF-8``, ``C.UTF-8``) are skipped without building an error message: that
+    message would be translated, and translating asks for the system language again (#57).
     """
     from pardus_gp.utils import DEFAULT_LANGUAGE, LANGUAGE_ENV_VARS, NEUTRAL_LOCALES, Fixer
 
@@ -37,10 +39,9 @@ def resolve_system_language(environ: Mapping[str, str] | None = None) -> str:
         for candidate in env.get(variable, "").split(":"):
             if not candidate or candidate in NEUTRAL_LOCALES:
                 continue
-            try:
-                return Fixer.language(candidate)
-            except ValueError:
-                continue
+            code = Fixer.language_code(candidate)
+            if code is not None:
+                return code
     return DEFAULT_LANGUAGE
 
 

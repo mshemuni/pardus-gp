@@ -18,6 +18,9 @@ class TestResolveSystemLanguage:
             ({"LANG": "tr_TR.UTF-8"}, "tr"),
             ({"LANG": "de_DE.UTF-8"}, "en"),
             ({"LANG": "C"}, "en"),
+            ({"LANG": "C.UTF-8"}, "en"),  # GitHub's runners (#57)
+            ({"LANG": "C.utf8", "LC_MESSAGES": "de_DE.UTF-8"}, "en"),
+            ({"LANGUAGE": "de:fr"}, "en"),
             ({"LANG": "POSIX", "LC_MESSAGES": "tr_TR.UTF-8"}, "tr"),
             ({"LC_ALL": "en_US.UTF-8", "LANG": "tr_TR.UTF-8"}, "en"),
             ({"LANGUAGE": "de:tr:en", "LANG": "en_US.UTF-8"}, "tr"),
@@ -82,6 +85,24 @@ class TestSetLanguage:
 def test_first_use_loads_system_language(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(i18n, "_state", None)
     monkeypatch.setenv("LANGUAGE", "en")
+    assert i18n.get_language() == "en"
+
+
+@pytest.mark.parametrize("locale", ["C.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8"])
+def test_first_use_under_an_unsupported_locale(
+    monkeypatch: pytest.MonkeyPatch, locale: str
+) -> None:
+    # Before #57 the first message recursed: the unsupported-language error was itself
+    # translated, which asked for the system language again.
+    from pardus_gp.errors import GPNotInstalled
+
+    monkeypatch.setattr(i18n, "_state", None)
+    for variable in ("LANGUAGE", "LC_ALL", "LC_MESSAGES"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("LANG", locale)
+    assert str(GPNotInstalled("/usr/bin/globalprotect")) == (
+        "GlobalProtect is not installed: /usr/bin/globalprotect not found"
+    )
     assert i18n.get_language() == "en"
 
 
