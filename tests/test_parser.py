@@ -8,6 +8,7 @@ from pardus_gp.errors import GPParseError
 from pardus_gp.models import CommandSpec, ConnectionState, SslOnlySetting, Status, Version
 from pardus_gp.parser import (
     clean_output,
+    find_busy,
     find_error,
     find_login_host,
     find_not_connected,
@@ -173,6 +174,23 @@ class TestFindNotConnected:
     @pytest.mark.parametrize("name", ["show--status", "show--error", "set-config"])
     def test_other_output(self, name: str) -> None:
         assert find_not_connected(fixture(name, CLI_BUILD)) is None
+
+
+class TestFindBusy:
+    def test_another_session_runs(self) -> None:
+        # Recorded while a connect waited at a prompt in another session (#41).
+        assert find_busy(fixture("show--status-busy", CLI_BUILD)) == (
+            "Unable to establish a new GlobalProtect connection as a GlobalProtect connection is "
+            "already established from this Linux system by the same user or another user."
+        )
+
+    def test_after_spinner_clear(self) -> None:
+        line = fixture("show--status-busy", CLI_BUILD)
+        assert find_busy("\r" + " " * 71 + "\r" + line) is not None
+
+    @pytest.mark.parametrize("name", ["show--status", "show--error", "disconnect", "help"])
+    def test_other_output(self, name: str) -> None:
+        assert find_busy(fixture(name, CLI_BUILD)) is None
 
 
 class TestParseCommands:

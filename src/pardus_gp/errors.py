@@ -154,6 +154,29 @@ class GPNotConnected(GPCommandFailed):
         )
 
 
+class GPBusy(GPCommandFailed):
+    """Another ``globalprotect`` command runs; the client allows one at a time (#41).
+
+    While e.g. a ``connect`` waits for a password or OTP, every other command prints ``Unable to
+    establish a new GlobalProtect connection as a GlobalProtect connection is already established
+    …`` and exits with code 1. Nothing was done; the same command can be tried again later.
+    """
+
+    code: ClassVar[str] = "busy"
+
+    def __init__(self, command: str, returncode: int, output: str, reason: str) -> None:
+        """Build the message for `command` that was refused, with the client's `reason`."""
+        super().__init__(command, returncode, output, reason)
+
+    @staticmethod
+    def _describe(command: str, returncode: int, reason: str | None) -> str:
+        """Return the translated message (the client's long text stays in `reason`)."""
+        return _(
+            "GlobalProtect is busy with another command; '{command}' was not run. "
+            "Try again when it ends."
+        ).format(command=command)
+
+
 class GPKeyringUnavailable(GPError):
     """No unlocked system keyring to keep a password in (#26).
 

@@ -14,19 +14,23 @@ import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import NoReturn, Protocol, TextIO
+from typing import NoReturn, TextIO
 
 from pardus_gp import __version__
-from pardus_gp.auth import Authentication
-from pardus_gp.challenge import Challenge, ChallengeHandler, ChallengeKind, Prompt, PromptKind
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
-    GPAuthError,
-    GPChallengeCancelled,
+    GPBusy,
     GPChallengeRequired,
     GPError,
     GPKeyringUnavailable,
     GPPortalChanged,
+)
+from pardus_gp.frontend import (
+    Terminal,
+    TerminalAuth,
+    challenge_handler,
+    connect_flow,
+    last_portal,
 )
 from pardus_gp.i18n import _, set_language
 from pardus_gp.journal import log_to_journal
@@ -57,6 +61,7 @@ from pardus_gp.utils import (
     CLI_INTERRUPTED_CODE,
     CLI_OS_ERROR_CODE,
     CLI_PROG,
+    CLI_TUI_UNAVAILABLE_CODE,
     CLI_USAGE_CODE,
     CONFIRM_YES,
     EXIT_ERROR,
@@ -78,22 +83,6 @@ logger = logging.getLogger(f"{LOGGER_NAME}.cli")
 
 class UsageError(Exception):
     """The command line is wrong (exit code 2)."""
-
-
-class Terminal(Protocol):
-    """Where questions are asked. `TtyTerminal` in real use; tests pass their own."""
-
-    def available(self) -> bool:
-        """Return True if questions can be asked."""
-        ...
-
-    def ask(self, prompt: str, *, secret: bool) -> str | None:
-        """Ask `prompt` and return the answer (typed hidden if `secret`), or None if cancelled."""
-        ...
-
-    def say(self, text: str) -> None:
-        """Show `text` (e.g. the message before a question)."""
-        ...
 
 
 class TtyTerminal:
@@ -136,94 +125,6 @@ class TtyTerminal:
             tty.write(f"{text}\n".encode())
 
 
-def _prompt_text(prompt: str) -> str:
-    """Return `prompt` followed by one space, as shown before the answer."""
-    return prompt.rstrip() + " "
-
-
-class TerminalAuth(Authentication):
-    """Answers the username and password prompts: from the command line, stdin or the terminal.
-
-    A typed answer is kept, so a gateway that asks again after the portal (#19) gets the same one.
-    Without a given password, `saved` (username -> password or None) is tried before asking: the
-    password saved in the keyring (#26).
-    """
-
-    def __init__(
-        self,
-        terminal: Terminal,
-        username: str | None = None,
-        password: str | None = None,
-        saved: Callable[[str], str | None] | None = None,
-    ) -> None:
-        """Use `username` and `password` if given; else `saved`, else ask on `terminal`."""
-        self.terminal = terminal
-        self.username = username
-        self._password = password
-        self._saved = saved
-        self.from_keyring = False  # the password came from `saved`
-        self.typed = False  # the password was typed at the terminal
-
-    @property
-    def password(self) -> str | None:
-        """Return the password used so far, if any."""
-        return self._password
-
-    def respond(self, prompt: Prompt) -> str | None:
-        """Answer a username or password prompt; other prompts are not ours (None)."""
-        if prompt.kind is PromptKind.USERNAME:
-            if self.username is None:
-                self.username = self._ask(prompt, secret=False)
-            return self.username
-        if prompt.kind is PromptKind.PASSWORD:
-            if self._password is None and self._saved is not None and self.username:
-                self._password = self._saved(self.username)
-                self.from_keyring = self._password is not None
-            if self._password is None:
-                self._password = self._ask(prompt, secret=True)
-                self.typed = True
-            return self._password
-        return None
-
-    def _ask(self, prompt: Prompt, *, secret: bool) -> str:
-        """Ask `prompt` on the terminal.
-
-        Raises:
-            GPChallengeRequired: there is no terminal.
-            GPChallengeCancelled: the person cancelled.
-
-        """
-        if not self.terminal.available():
-            raise GPChallengeRequired(prompt.text)
-        if prompt.message.strip():
-            self.terminal.say(prompt.message.strip())
-        answer = self.terminal.ask(_prompt_text(prompt.text), secret=secret)
-        if answer is None:
-            raise GPChallengeCancelled(prompt.text)
-        return answer
-
-    def __repr__(self) -> str:
-        """Show the username only."""
-        return f"TerminalAuth(username={self.username!r})"
-
-
-def challenge_handler(terminal: Terminal) -> ChallengeHandler | None:
-    """Return a handler that asks challenges on `terminal`, or None if there is no terminal.
-
-    Yes/no questions are typed visibly; codes, passcodes and passphrases hidden.
-    """
-    if not terminal.available():
-        return None
-
-    def ask(challenge: Challenge) -> str | None:
-        if challenge.message.strip():
-            terminal.say(challenge.message.strip())
-        secret = challenge.kind is not ChallengeKind.CONFIRM
-        return terminal.ask(_prompt_text(challenge.prompt), secret=secret)
-
-    return ask
-
-
 class _Parser(argparse.ArgumentParser):
     """An argument parser that raises `UsageError` instead of exiting."""
 
@@ -242,6 +143,7 @@ def _pre_parse(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--lang", choices=SUPPORTED_LANGUAGES)
     parser.add_argument("-m", "--machine-readable", action="store_true")
     parser.add_argument("--log-level", choices=LOG_LEVELS)
+    parser.add_argument("--tui", action="store_true")
     known, _rest = parser.parse_known_args(argv)
     return known
 
@@ -266,7 +168,10 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("how much to log to the journal for this run (journalctl --user -t pardus-gp)"),
     )
     parser.add_argument("--version", action="version", version=f"{CLI_PROG} {__version__}")
-    commands = parser.add_subparsers(dest="command", metavar=_("COMMAND"), required=True)
+    parser.add_argument(
+        "--tui", action="store_true", help=_("open the full-screen terminal app (needs Textual)")
+    )
+    commands = parser.add_subparsers(dest="command", metavar=_("COMMAND"))
 
     commands.add_parser("status", help=_("show the connection state"))
 
@@ -378,29 +283,6 @@ def _read_password(stdin: TextIO) -> str:
     return password
 
 
-def _last_portal(client: GlobalProtect) -> str | None:
-    """Return the portal GlobalProtect used last, or None."""
-    return next((known.address for known in client.known_portals() if known.is_last_used), None)
-
-
-def _saved_password(keyring: PasswordKeyring, host: str) -> Callable[[str], str | None]:
-    """Return a lookup of passwords saved for `host`; a keyring that cannot be used gives None."""
-
-    def lookup(username: str) -> str | None:
-        try:
-            return keyring.lookup(host, username)
-        except (GPKeyringUnavailable, ValueError) as error:
-            logger.debug("no saved password: %s", getattr(error, "code", "invalid"))
-            return None
-
-    return lookup
-
-
-def _confirm(terminal: Terminal, question: str) -> bool:
-    """Ask a yes/no `question` on the terminal (it must be available); no answer is no."""
-    return (terminal.ask(question, secret=False) or "").strip().casefold() == CONFIRM_YES
-
-
 def _connect(
     args: argparse.Namespace,
     client: GlobalProtect,
@@ -408,69 +290,30 @@ def _connect(
     stdin: TextIO,
     keyring: PasswordKeyring,
 ) -> Result:
-    """Run ``connect``.
-
-    The password comes from ``--password-stdin``, else the keyring, else the terminal. If a saved
-    password is rejected, it is asked once more and the connect tried again (#26).
-    """
+    """Run ``connect``: the password from ``--password-stdin``, the keyring or the terminal."""
     if args.password_stdin and not args.username:
         raise UsageError(_("--password-stdin needs --username"))
     portal: str | None = args.portal
     if portal is None and args.gateway is None:
-        portal = _last_portal(client)
+        portal = last_portal(client)
         if portal is None:
             raise UsageError(_("no portal given and none remembered; name a portal"))
-    target: str = portal if portal is not None else args.gateway
-    password = _read_password(stdin) if args.password_stdin else None
-    auth = TerminalAuth(terminal, args.username, password, _saved_password(keyring, target))
-    on_challenge = challenge_handler(terminal)
-    try:
-        client.connect(
-            portal,
-            gateway=args.gateway,
-            auth=auth,
-            on_challenge=on_challenge,
-            forget_saved=args.forget_saved,
-        )
-    except GPAuthError as error:
-        if type(error) is not GPAuthError or not auth.from_keyring:
-            raise
-        logger.info("saved password rejected; asking again")
-        if terminal.available():
-            terminal.say(_("The saved password was rejected; type it again."))
-        auth = TerminalAuth(terminal, auth.username)
-        client.connect(portal, gateway=args.gateway, auth=auth, on_challenge=on_challenge)
-        if not args.remember and auth.typed:
-            args.remember = _confirm(terminal, _("Save the new password in the keyring? [y/N] "))
-    message = _("Connected to {host}").format(host=target)
-    remembered = False
-    if args.remember:
-        note, remembered = _remember(keyring, target, auth)
-        message = f"{message}\n{note}"
-    return ActionDone("connect", message, target, {"remembered": remembered})
-
-
-def _remember(keyring: PasswordKeyring, host: str, auth: TerminalAuth) -> tuple[str, bool]:
-    """Save the password `auth` used for `host`.
-
-    Returns a note for the person and whether the password is saved now.
-    """
-    if auth.password is None or not auth.username or auth.from_keyring:
-        if auth.from_keyring:
-            return _("The password was already saved."), True
-        return _("No password was asked, so none was saved."), False
-    try:
-        keyring.save(host, auth.username, auth.password)
-    except GPKeyringUnavailable as error:
-        logger.warning("password not saved: %s", error.code)
-        return _("The password was not saved: {reason}").format(reason=error.reason), False
-    logger.info("password saved for %s", host)
-    return _("Password saved in the system keyring."), True
+    return connect_flow(
+        client,
+        keyring,
+        terminal,
+        portal=portal,
+        gateway=args.gateway,
+        username=args.username,
+        password=_read_password(stdin) if args.password_stdin else None,
+        forget_saved=args.forget_saved,
+        remember=args.remember,
+    )
 
 
 def _forget(args: argparse.Namespace, client: GlobalProtect, keyring: PasswordKeyring) -> Result:
     """Run ``forget``: delete passwords saved in the keyring."""
-    portal: str | None = args.portal or _last_portal(client)
+    portal: str | None = args.portal or last_portal(client)
     if portal is None:
         raise UsageError(_("no portal given and none remembered; name a portal"))
     if keyring.forget(portal, args.username):
@@ -506,7 +349,7 @@ def _remove_user(
         answer = terminal.ask(_("Clear the saved credentials and disconnect? [y/N] "), secret=False)
         if (answer or "").strip().casefold() != CONFIRM_YES:
             return ActionDone("remove_user_cancelled", _("Nothing changed."))
-    portal = _last_portal(client)
+    portal = last_portal(client)
     client.remove_user(on_challenge=challenge_handler(terminal))
     if portal is not None:  # our own saved passwords for that portal go too (todo.md §8)
         try:
@@ -640,6 +483,11 @@ def _hint(error: GPError) -> str | None:
         return _("Run the connect again with --forget-saved to clear them.")
     if isinstance(error, GPChallengeRequired):
         return _("Run pardus-gp in a terminal to answer it.")
+    if isinstance(error, GPBusy):
+        return _(
+            "GlobalProtect runs one command at a time, e.g. a connect that waits for a password "
+            "or code in another window."
+        )
     return None
 
 
@@ -690,9 +538,10 @@ def main(
     set_language(resolve_language(early.lang, settings))
     # Without a journal, stderr gets the log only when --log-level asks for it: errors are
     # printed anyway, and repeating them as log lines is noise.
+    # The TUI owns the screen, so it never logs to stderr.
     with log_to_journal(
         early.log_level or settings.log_level,
-        fallback=None if early.log_level is None else sys.stderr,
+        fallback=None if early.log_level is None or early.tui else sys.stderr,
     ):
         return _run(
             argv,
@@ -701,6 +550,30 @@ def main(
             terminal=terminal,
             keyring=keyring,
         )
+
+
+def _run_tui(
+    client: GlobalProtect | None,
+    keyring: PasswordKeyring | None,
+    report: Callable[[str, str, int], int],
+) -> int:
+    """Run the terminal app; a missing Textual is reported like an error."""
+    try:
+        from pardus_gp.tui import app as _app  # noqa: F401 - fails without Textual
+        from pardus_gp.tui import run_tui
+    except ImportError as error:
+        logger.warning("tui unavailable: %s", error)
+        return report(
+            CLI_TUI_UNAVAILABLE_CODE,
+            _(
+                "The terminal app needs Textual: install python3-textual "
+                '(or pip install "pardus-gp[tui]").'
+            ),
+            EXIT_ERROR,
+        )
+    logger.info("tui started")
+    run_tui(client=client, keyring=keyring)
+    return EXIT_OK
 
 
 def _run(
@@ -719,6 +592,12 @@ def _run(
     command = "?"
     try:
         args = build_parser().parse_args(argv)
+        if args.tui:
+            if args.command is not None:
+                raise UsageError(_("--tui takes no command"))
+            return _run_tui(client, keyring, report)
+        if args.command is None:
+            raise UsageError(_("give a command (see pardus-gp --help), or --tui"))
         command = args.command
         logger.debug("command: %s", command)
         result = run_command(

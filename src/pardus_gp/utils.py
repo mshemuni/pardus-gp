@@ -49,6 +49,13 @@ GP_USAGE_ERROR_MARKERS: Final = ("Wrong usage", "Usage:", "Unknown debug level."
 # Output that starts with one of these: there is no connection to act on, e.g. `disconnect` with
 # nothing connected prints "Configuration was not downloaded, cannot be disconnected." (#17).
 GP_NOT_CONNECTED_MARKERS: Final = ("Configuration was not downloaded",)
+# Output that starts with one of these: another `globalprotect` session runs. The CLI allows one at
+# a time; while e.g. a `connect` waits at a prompt, every other command (`show --status`,
+# `show --error`, `disconnect`, …) prints this line and exits with code 1 (#41).
+GP_BUSY_MARKERS: Final = (
+    "Unable to establish a new GlobalProtect connection as a GlobalProtect connection is already "
+    "established",
+)
 # `show --error` with no error remembered prints "No error." (seen after a connect and a
 # disconnect, #28); compared case-folded, without trailing dots.
 GP_NO_ERROR_TEXTS: Final = ("no error",)
@@ -289,6 +296,7 @@ EXIT_INTERRUPTED: Final = 130
 CLI_USAGE_CODE: Final = "usage"
 CLI_OS_ERROR_CODE: Final = "os_error"
 CLI_INTERRUPTED_CODE: Final = "interrupted"
+CLI_TUI_UNAVAILABLE_CODE: Final = "tui_unavailable"  # --tui without Textual
 # Questions are asked on the controlling terminal, so they work with stdin piped (--password-stdin).
 TTY_PATH: Final = Path("/dev/tty")
 # Set and not empty: no colors (https://no-color.org).

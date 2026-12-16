@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:21+0300\n"
+"POT-Creation-Date: 2026-12-16 10:14+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -54,6 +54,10 @@ msgid ""
 "how much to log to the journal for this run (journalctl --user -t pardus-gp)"
 msgstr ""
 "bu çalıştırmada günlüğe ne kadar yazılacağı (journalctl --user -t pardus-gp)"
+
+#: src/pardus_gp/cli.py
+msgid "open the full-screen terminal app (needs Textual)"
+msgstr "tam ekran terminal uygulamasını aç (Textual gerekir)"
 
 #: src/pardus_gp/cli.py
 msgid "COMMAND"
@@ -252,36 +256,6 @@ msgid "no portal given and none remembered; name a portal"
 msgstr "portal verilmedi ve hatırlanan bir portal yok; bir portal adı verin"
 
 #: src/pardus_gp/cli.py
-msgid "The saved password was rejected; type it again."
-msgstr "Kayıtlı parola kabul edilmedi; yeniden yazın."
-
-#: src/pardus_gp/cli.py
-msgid "Save the new password in the keyring? [y/N] "
-msgstr "Yeni parola anahtarlığa kaydedilsin mi? (evet için y) [y/N] "
-
-#: src/pardus_gp/cli.py
-#, python-brace-format
-msgid "Connected to {host}"
-msgstr "{host} adresine bağlanıldı"
-
-#: src/pardus_gp/cli.py
-msgid "The password was already saved."
-msgstr "Parola zaten kayıtlı."
-
-#: src/pardus_gp/cli.py
-msgid "No password was asked, so none was saved."
-msgstr "Parola sorulmadı, bu yüzden kaydedilmedi."
-
-#: src/pardus_gp/cli.py
-#, python-brace-format
-msgid "The password was not saved: {reason}"
-msgstr "Parola kaydedilmedi: {reason}"
-
-#: src/pardus_gp/cli.py
-msgid "Password saved in the system keyring."
-msgstr "Parola sistem anahtarlığına kaydedildi."
-
-#: src/pardus_gp/cli.py
 msgid "Saved password removed."
 msgstr "Kayıtlı parola silindi."
 
@@ -289,7 +263,7 @@ msgstr "Kayıtlı parola silindi."
 msgid "No saved password found."
 msgstr "Kayıtlı parola bulunamadı."
 
-#: src/pardus_gp/cli.py src/pardus_gp/output.py
+#: src/pardus_gp/cli.py src/pardus_gp/output.py src/pardus_gp/tui/app.py
 msgid "Disconnected"
 msgstr "Bağlı değil"
 
@@ -366,9 +340,29 @@ msgid "Run pardus-gp in a terminal to answer it."
 msgstr "Yanıtlamak için pardus-gp'yi bir terminalde çalıştırın."
 
 #: src/pardus_gp/cli.py
+msgid ""
+"GlobalProtect runs one command at a time, e.g. a connect that waits for a "
+"password or code in another window."
+msgstr "GlobalProtect aynı anda tek bir komut çalıştırır; örneğin başka bir pencerede parola ya da kod bekleyen bir bağlantı."
+
+#: src/pardus_gp/cli.py
 #, python-brace-format
 msgid "{prog}: error: {message}"
 msgstr "{prog}: hata: {message}"
+
+#: src/pardus_gp/cli.py
+msgid ""
+"The terminal app needs Textual: install python3-textual (or pip install "
+"\"pardus-gp[tui]\")."
+msgstr "Terminal uygulaması için Textual gerekir: python3-textual paketini kurun (ya da pip install \"pardus-gp[tui]\")."
+
+#: src/pardus_gp/cli.py
+msgid "--tui takes no command"
+msgstr "--tui bir komut almaz"
+
+#: src/pardus_gp/cli.py
+msgid "give a command (see pardus-gp --help), or --tui"
+msgstr "bir komut verin (bkz. pardus-gp --help) ya da --tui"
 
 #: src/pardus_gp/cli.py
 msgid "Interrupted"
@@ -396,7 +390,7 @@ msgstr "Bir sorunun yanıtı metin olmalı"
 msgid "Certificate file not found: {path}"
 msgstr "Sertifika dosyası bulunamadı: {path}"
 
-#: src/pardus_gp/client.py
+#: src/pardus_gp/client.py src/pardus_gp/frontend.py
 msgid "Give a portal or a gateway to connect to"
 msgstr "Bağlanmak için bir portal ya da ağ geçidi verin"
 
@@ -462,6 +456,13 @@ msgstr "GlobalProtect bağlı değil; '{command}' hiçbir şey yapmadı: {reason
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
+msgid ""
+"GlobalProtect is busy with another command; '{command}' was not run. Try "
+"again when it ends."
+msgstr "GlobalProtect başka bir komutla meşgul; '{command}' çalıştırılmadı. O bittiğinde yeniden deneyin."
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
 msgid "The system keyring cannot be used: {reason}"
 msgstr "Sistem anahtarlığı kullanılamıyor: {reason}"
 
@@ -506,6 +507,36 @@ msgstr ""
 #, python-brace-format
 msgid "Cancelled at '{prompt}'"
 msgstr "'{prompt}' adımında iptal edildi"
+
+#: src/pardus_gp/frontend.py
+msgid "The saved password was rejected; type it again."
+msgstr "Kayıtlı parola kabul edilmedi; yeniden yazın."
+
+#: src/pardus_gp/frontend.py
+msgid "Save the new password in the keyring? [y/N] "
+msgstr "Yeni parola anahtarlığa kaydedilsin mi? (evet için y) [y/N] "
+
+#: src/pardus_gp/frontend.py
+#, python-brace-format
+msgid "Connected to {host}"
+msgstr "{host} adresine bağlanıldı"
+
+#: src/pardus_gp/frontend.py
+msgid "The password was already saved."
+msgstr "Parola zaten kayıtlı."
+
+#: src/pardus_gp/frontend.py
+msgid "No password was asked, so none was saved."
+msgstr "Parola sorulmadı, bu yüzden kaydedilmedi."
+
+#: src/pardus_gp/frontend.py
+#, python-brace-format
+msgid "The password was not saved: {reason}"
+msgstr "Parola kaydedilmedi: {reason}"
+
+#: src/pardus_gp/frontend.py
+msgid "Password saved in the system keyring."
+msgstr "Parola sistem anahtarlığına kaydedildi."
 
 #: src/pardus_gp/journal.py
 msgid "Not a log level: {name!r} (choose from {choices})"
@@ -711,6 +742,86 @@ msgstr "{name} için geçerli bir değer değil: {value!r} (seçenekler: {choice
 #: src/pardus_gp/settings.py
 msgid "No setting called {name!r} (choose from {names})"
 msgstr "{name!r} adında bir ayar yok (seçenekler: {names})"
+
+#: src/pardus_gp/tui/app.py
+msgid "Connect"
+msgstr "Bağlan"
+
+#: src/pardus_gp/tui/app.py
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+#: src/pardus_gp/tui/app.py
+msgid "Quit"
+msgstr "Çık"
+
+#: src/pardus_gp/tui/app.py
+msgid "GlobalProtect is busy with another command…"
+msgstr "GlobalProtect başka bir komutla meşgul…"
+
+#: src/pardus_gp/tui/app.py
+msgid "Status: …"
+msgstr "Durum: …"
+
+#: src/pardus_gp/tui/app.py
+msgid "Portal"
+msgstr "Portal"
+
+#: src/pardus_gp/tui/app.py
+msgid "Username"
+msgstr "Kullanıcı adı"
+
+#: src/pardus_gp/tui/app.py
+msgid "asked when needed"
+msgstr "gerektiğinde sorulur"
+
+#: src/pardus_gp/tui/app.py
+msgid "Remember password"
+msgstr "Parolayı hatırla"
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Status unknown: {reason}"
+msgstr "Durum bilinmiyor: {reason}"
+
+#: src/pardus_gp/tui/app.py
+msgid "Type a portal to connect to."
+msgstr "Bağlanmak için bir portal yazın."
+
+#: src/pardus_gp/tui/app.py
+msgid "Connecting…"
+msgstr "Bağlanıyor…"
+
+#: src/pardus_gp/tui/app.py
+msgid "Disconnecting…"
+msgstr "Bağlantı kesiliyor…"
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid ""
+"GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
+"and connect?"
+msgstr "GlobalProtect, {old} için kayıtlı kimlik bilgilerini {new} adresine gönderir. Bunlar temizlenip bağlanılsın mı?"
+
+#: src/pardus_gp/tui/app.py
+msgid "Not connected."
+msgstr "Bağlı değil."
+
+#: src/pardus_gp/tui/screens.py
+msgid "OK"
+msgstr "Tamam"
+
+#: src/pardus_gp/tui/screens.py
+msgid "Cancel"
+msgstr "İptal"
+
+#: src/pardus_gp/tui/screens.py
+msgid "Yes"
+msgstr "Evet"
+
+#: src/pardus_gp/tui/screens.py
+msgid "No"
+msgstr "Hayır"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"

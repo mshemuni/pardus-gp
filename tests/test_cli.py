@@ -15,9 +15,10 @@ import pytest
 from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, conversation, fixture
 from pardus_gp import get_language
 from pardus_gp.challenge import Prompt, PromptKind
-from pardus_gp.cli import TerminalAuth, TtyTerminal, main
+from pardus_gp.cli import TtyTerminal, main
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPChallengeCancelled, GPChallengeRequired
+from pardus_gp.frontend import TerminalAuth
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult
 from pardus_gp.parser import clean_output
@@ -311,6 +312,16 @@ class TestConnect:
         )
         assert code == 1
         assert json.loads(out)["error"]["code"] == "challenge_cancelled"
+
+    def test_busy(self, capsys: pytest.CaptureFixture[str]) -> None:
+        busy = CommandResult(
+            ("show", "--status"), returncode=1, stdout=fixture("show--status-busy", CLI_BUILD)
+        )
+        client = make_client({"show --status": busy})
+        code, _out, err = run(capsys, "status", client=client)
+        assert code == 1
+        assert "busy with another command" in err
+        assert "one command at a time" in err
 
     def test_portal_changed(self, capsys: pytest.CaptureFixture[str]) -> None:
         remember("old.example.com")

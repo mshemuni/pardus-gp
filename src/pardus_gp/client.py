@@ -37,6 +37,7 @@ from pardus_gp.challenge import (
 )
 from pardus_gp.errors import (
     GPAuthError,
+    GPBusy,
     GPChallengeCancelled,
     GPChallengeRequired,
     GPCommandFailed,
@@ -67,6 +68,7 @@ from pardus_gp.models import (
 )
 from pardus_gp.parser import (
     clean_output,
+    find_busy,
     find_error,
     find_login_host,
     find_not_connected,
@@ -186,7 +188,8 @@ class GlobalProtect:
 
         The CLI-only build exits with code 0 on errors too (#7), so the output decides: a
         rejection, a usage message, an ``Error: …`` line, empty output from a ``show`` option, or a
-        non-zero exit code. A "not connected" message (#17) raises `GPNotConnected`. The output of
+        non-zero exit code. A "not connected" message (#17) raises `GPNotConnected`; another
+        ``globalprotect`` session running (#41) raises `GPBusy`, for every command. The output of
         ``help`` and ``show --error`` looks like an error but is data, so only the rejection and
         the exit code count there.
         """
@@ -198,6 +201,10 @@ class GlobalProtect:
                 supported = ()
             raise GPCommandUnavailable(result.command, supported)
         output = result.stdout + result.stderr
+        busy = find_busy(output)
+        if busy is not None:
+            # Never data: even `help` and `show --error` are refused while another session runs.
+            raise GPBusy(result.command, result.returncode, output, busy)
         is_data = result.args in GP_DATA_OUTPUT_ARGS
         usage = None if is_data else find_usage_error(output)
         if usage is not None:

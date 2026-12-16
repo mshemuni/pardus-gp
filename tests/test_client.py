@@ -6,6 +6,7 @@ import pytest
 from fakes import CLI_BUILD, FakeRunner, cli_build_runner, fixture, ui_build_runner
 from pardus_gp.client import GlobalProtect, ends_at
 from pardus_gp.errors import (
+    GPBusy,
     GPCommandFailed,
     GPCommandUnavailable,
     GPNotAllowed,
@@ -156,6 +157,30 @@ class TestErrorText:
             0,
             output,
         )
+
+    @pytest.mark.parametrize("args", [("show", "--status"), ("show", "--error"), ("help",)])
+    def test_busy(self, args: tuple[str, ...]) -> None:
+        # Another globalprotect session runs: every command is refused, data commands too (#41).
+        output = fixture("show--status-busy", CLI_BUILD)
+        result = CommandResult(args, returncode=1, stdout=output)
+        client = GlobalProtect(FakeRunner({" ".join(args): result}))
+        with pytest.raises(GPBusy) as info:
+            client._run(*args)
+        assert isinstance(info.value, GPCommandFailed)
+        assert info.value.code == "busy"
+        assert info.value.returncode == 1
+        assert info.value.reason is not None
+        assert info.value.reason.startswith("Unable to establish a new GlobalProtect connection")
+        assert "busy" in str(info.value)
+        assert "Unable to establish" not in str(info.value)
+
+    def test_status_busy(self) -> None:
+        result = CommandResult(
+            ("show", "--status"), returncode=1, stdout=fixture("show--status-busy", CLI_BUILD)
+        )
+        client = GlobalProtect(FakeRunner({"show --status": result}))
+        with pytest.raises(GPBusy):
+            client.status()
 
     def test_show_error_reports_an_error(self) -> None:
         # The output of `show --error` is the last error: data, not a failure.

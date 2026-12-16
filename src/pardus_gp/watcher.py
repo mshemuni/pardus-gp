@@ -24,7 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from pardus_gp.client import GlobalProtect
-from pardus_gp.errors import GPError
+from pardus_gp.errors import GPBusy, GPError
 from pardus_gp.i18n import _
 from pardus_gp.models import ConnectionState, Status
 from pardus_gp.utils import (
@@ -40,6 +40,7 @@ logger = logging.getLogger(LOGGER_NAME)
 
 type ChangeHandler = Callable[[Status | None, Status], None]
 type ErrorHandler = Callable[[Exception], None]
+type BusyHandler = Callable[[GPBusy], None]
 type Stat = Callable[[Path], os.stat_result]
 
 # States that change soon by themselves, so they are polled often.
@@ -52,10 +53,18 @@ class StatusWatcher:
     """Polls the connection status in a thread and reports changes.
 
     `on_change(old, new)` is called with the previous `Status` (None the first time) and the new
-    one whenever the `ConnectionState` differs. `on_error(error)` gets a `GPError` or `OSError`
-    from a poll; the watcher keeps going. Both run in the watcher's thread: a GUI or TUI hands
-    the result to its own thread (``GLib.idle_add``, Textual ``call_from_thread``). An exception
-    raised by a handler is logged and does not stop the watcher.
+    one whenever the `ConnectionState` differs, and also for the first good poll after a failed or
+    busy one, even with the same state (#40), so a frontend can put its status back. Notify the
+    user only when ``old.state`` differs from ``new.state``.
+
+    `on_error(error)` gets a `GPError` or `OSError` from a poll; the watcher keeps going.
+    `on_busy(error)` gets the `GPBusy` of a poll refused because another ``globalprotect`` command
+    runs (#41), e.g. a ``connect`` waiting for an OTP; that is not an error, so `on_error` is not
+    called, and the watcher polls often until the client answers again.
+
+    All handlers run in the watcher's thread: a GUI or TUI hands the result to its own thread
+    (``GLib.idle_add``, Textual ``call_from_thread``). An exception raised by a handler is logged
+    and does not stop the watcher.
 
     `check` does one round of work and returns how long to wait; tests call it directly with a
     fake `clock` and `stat`, without starting the thread.
@@ -67,6 +76,7 @@ class StatusWatcher:
         on_change: ChangeHandler,
         *,
         on_error: ErrorHandler | None = None,
+        on_busy: BusyHandler | None = None,
         fast_interval: float = WATCH_FAST_INTERVAL,
         slow_interval: float = WATCH_SLOW_INTERVAL,
         doorbell_interval: float = WATCH_DOORBELL_INTERVAL,
@@ -80,6 +90,7 @@ class StatusWatcher:
             client: the client whose ``show --status`` is polled.
             on_change: called as ``on_change(old, new)`` when the state changes.
             on_error: called with an error from a poll; by default it is only logged.
+            on_busy: called with `GPBusy` when another ``globalprotect`` command runs.
             fast_interval: seconds between polls while connecting or disconnecting.
             slow_interval: seconds between polls while connected or disconnected.
             doorbell_interval: seconds between looks at `event_log`.
@@ -99,6 +110,7 @@ class StatusWatcher:
         self.client = client
         self.on_change = on_change
         self.on_error = on_error
+        self.on_busy = on_busy
         self.fast_interval = fast_interval
         self.slow_interval = slow_interval
         self.doorbell_interval = doorbell_interval
@@ -106,6 +118,8 @@ class StatusWatcher:
         self._clock = clock
         self._stat = stat
         self._status: Status | None = None
+        self._stale = False  # the last poll failed or was refused: report the next good one
+        self._busy = False  # the last poll was refused because another command runs
         self._next_poll = clock()  # the first check polls at once
         self._next_look = clock()
         self._log_mark: tuple[int, int, int] | None = None
@@ -190,7 +204,7 @@ class StatusWatcher:
 
     def _interval(self) -> float:
         """Return the polling interval for the state seen last."""
-        if self._status is not None and self._status.state in CHANGING_STATES:
+        if self._busy or (self._status is not None and self._status.state in CHANGING_STATES):
             return self.fast_interval
         return self.slow_interval
 
@@ -211,16 +225,23 @@ class StatusWatcher:
         return rang
 
     def _poll(self) -> None:
-        """Read the status and report a change or an error."""
+        """Read the status and report a change, a refusal (busy) or an error."""
         try:
             new = self.client.status()
+        except GPBusy as error:
+            logger.debug("status poll refused: another globalprotect command runs")
+            self._stale = self._busy = True
+            self._call(self.on_busy, error)
+            return
         except (GPError, OSError) as error:
             logger.warning("status poll failed: %s", getattr(error, "code", type(error).__name__))
+            self._stale, self._busy = True, False
             self._call(self.on_error, error)
             return
         old = self._status
+        stale, self._stale, self._busy = self._stale, False, False
         self._status = new
-        if old is None or old.state is not new.state:
+        if old is None or old.state is not new.state or stale:
             logger.info(
                 "state: %s -> %s", "none" if old is None else old.state.value, new.state.value
             )

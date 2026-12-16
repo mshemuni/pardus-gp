@@ -17,6 +17,7 @@ from pardus_gp.challenge import (
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import (
     GPAuthError,
+    GPBusy,
     GPChallengeCancelled,
     GPChallengeRequired,
     GPCommandFailed,
@@ -67,6 +68,7 @@ __all__ = [
     "ConnectionState",
     "Directories",
     "GPAuthError",
+    "GPBusy",
     "GPChallengeCancelled",
     "GPChallengeRequired",
     "GPCommandFailed",

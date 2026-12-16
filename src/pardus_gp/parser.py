@@ -22,6 +22,7 @@ from pardus_gp.models import (
 )
 from pardus_gp.utils import (
     ANSI_ESCAPE_PATTERN,
+    GP_BUSY_MARKERS,
     GP_COMMAND_LINE_PATTERN,
     GP_CONNECTED_PATTERN,
     GP_DETAILS_LABELS,
@@ -191,6 +192,19 @@ def find_set_failure(output: str) -> str | None:
     if match is None:
         return None
     return match["reason"] or match.group(0).strip()
+
+
+def find_busy(output: str) -> str | None:
+    """Return the first line of `output` if another ``globalprotect`` session runs, else None.
+
+    The CLI allows one session at a time: while one runs (e.g. a ``connect`` waiting at a prompt),
+    every other command prints ``Unable to establish a new GlobalProtect connection as a
+    GlobalProtect connection is already established …`` and exits with code 1 (#41).
+    """
+    text = clean_output(output).strip()
+    if not text.startswith(GP_BUSY_MARKERS):
+        return None
+    return text.splitlines()[0].strip()
 
 
 def find_not_connected(output: str) -> str | None:

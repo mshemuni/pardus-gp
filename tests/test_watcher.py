@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pardus_gp.errors import GPCommandFailed
+from pardus_gp.errors import GPBusy, GPCommandFailed
 from pardus_gp.models import ConnectionState, Status
 from pardus_gp.watcher import StatusWatcher
 
@@ -169,6 +169,44 @@ class TestCheck:
         assert errors[0] is failure
         assert isinstance(errors[1], OSError)
         assert changes == [(None, CONNECTED)]
+
+    def test_good_poll_after_error_is_reported(self) -> None:
+        # The state did not change, but the frontend showed the error and must put it back (#40).
+        client = FakeClient(DISCONNECTED, OSError("gone"), DISCONNECTED, DISCONNECTED)
+        watcher, clock, _log, changes, errors = make(client, event_log=None)
+        for _step in range(4):
+            watcher.check()
+            clock.now += 10
+        assert len(errors) == 1
+        assert changes == [(None, DISCONNECTED), (DISCONNECTED, DISCONNECTED)]
+
+    def test_busy_is_not_an_error(self) -> None:
+        busy = GPBusy("show --status", 1, "", "Unable to establish …")
+        client = FakeClient(DISCONNECTED, busy, busy, CONNECTED)
+        refusals: list[GPBusy] = []
+        watcher, clock, _log, changes, errors = make(
+            client, event_log=None, on_busy=refusals.append
+        )
+        assert watcher.check() == 10.0
+        clock.now += 10
+        assert watcher.check() == 1.5  # busy: poll often to see it end
+        clock.now += 1.5
+        watcher.check()
+        clock.now += 1.5
+        assert watcher.check() == 10.0
+        assert errors == []
+        assert refusals == [busy, busy]
+        assert watcher.status == CONNECTED
+        assert changes == [(None, DISCONNECTED), (DISCONNECTED, CONNECTED)]
+
+    def test_busy_then_same_state_is_reported(self) -> None:
+        busy = GPBusy("show --status", 1, "", "Unable to establish …")
+        client = FakeClient(DISCONNECTED, busy, DISCONNECTED, DISCONNECTED)
+        watcher, clock, _log, changes, _errors = make(client, event_log=None)
+        for _step in range(4):
+            watcher.check()
+            clock.now += 10
+        assert changes == [(None, DISCONNECTED), (DISCONNECTED, DISCONNECTED)]
 
     def test_errors_without_handler(self) -> None:
         client = FakeClient(OSError("gone"))

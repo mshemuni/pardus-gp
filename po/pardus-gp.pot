@@ -8,13 +8,13 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:21+0300\n"
+"POT-Creation-Date: 2026-12-16 10:14+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
 #: src/pardus_gp/auth.py src/pardus_gp/client.py
@@ -54,6 +54,10 @@ msgstr ""
 #: src/pardus_gp/cli.py
 msgid ""
 "how much to log to the journal for this run (journalctl --user -t pardus-gp)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "open the full-screen terminal app (needs Textual)"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -253,36 +257,6 @@ msgid "no portal given and none remembered; name a portal"
 msgstr ""
 
 #: src/pardus_gp/cli.py
-msgid "The saved password was rejected; type it again."
-msgstr ""
-
-#: src/pardus_gp/cli.py
-msgid "Save the new password in the keyring? [y/N] "
-msgstr ""
-
-#: src/pardus_gp/cli.py
-#, python-brace-format
-msgid "Connected to {host}"
-msgstr ""
-
-#: src/pardus_gp/cli.py
-msgid "The password was already saved."
-msgstr ""
-
-#: src/pardus_gp/cli.py
-msgid "No password was asked, so none was saved."
-msgstr ""
-
-#: src/pardus_gp/cli.py
-#, python-brace-format
-msgid "The password was not saved: {reason}"
-msgstr ""
-
-#: src/pardus_gp/cli.py
-msgid "Password saved in the system keyring."
-msgstr ""
-
-#: src/pardus_gp/cli.py
 msgid "Saved password removed."
 msgstr ""
 
@@ -290,7 +264,7 @@ msgstr ""
 msgid "No saved password found."
 msgstr ""
 
-#: src/pardus_gp/cli.py src/pardus_gp/output.py
+#: src/pardus_gp/cli.py src/pardus_gp/output.py src/pardus_gp/tui/app.py
 msgid "Disconnected"
 msgstr ""
 
@@ -362,8 +336,28 @@ msgid "Run pardus-gp in a terminal to answer it."
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid ""
+"GlobalProtect runs one command at a time, e.g. a connect that waits for a "
+"password or code in another window."
+msgstr ""
+
+#: src/pardus_gp/cli.py
 #, python-brace-format
 msgid "{prog}: error: {message}"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid ""
+"The terminal app needs Textual: install python3-textual (or pip install "
+"\"pardus-gp[tui]\")."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "--tui takes no command"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "give a command (see pardus-gp --help), or --tui"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -392,7 +386,7 @@ msgstr ""
 msgid "Certificate file not found: {path}"
 msgstr ""
 
-#: src/pardus_gp/client.py
+#: src/pardus_gp/client.py src/pardus_gp/frontend.py
 msgid "Give a portal or a gateway to connect to"
 msgstr ""
 
@@ -451,6 +445,13 @@ msgstr ""
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
+msgid ""
+"GlobalProtect is busy with another command; '{command}' was not run. Try "
+"again when it ends."
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
 msgid "The system keyring cannot be used: {reason}"
 msgstr ""
 
@@ -489,6 +490,36 @@ msgstr ""
 #: src/pardus_gp/errors.py
 #, python-brace-format
 msgid "Cancelled at '{prompt}'"
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+msgid "The saved password was rejected; type it again."
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+msgid "Save the new password in the keyring? [y/N] "
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+#, python-brace-format
+msgid "Connected to {host}"
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+msgid "The password was already saved."
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+msgid "No password was asked, so none was saved."
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+#, python-brace-format
+msgid "The password was not saved: {reason}"
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+msgid "Password saved in the system keyring."
 msgstr ""
 
 #: src/pardus_gp/journal.py
@@ -690,6 +721,86 @@ msgstr ""
 
 #: src/pardus_gp/settings.py
 msgid "No setting called {name!r} (choose from {names})"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Connect"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Disconnect"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Quit"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "GlobalProtect is busy with another command…"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Status: …"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Portal"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Username"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "asked when needed"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Remember password"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Status unknown: {reason}"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Type a portal to connect to."
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Connecting…"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Disconnecting…"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid ""
+"GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
+"and connect?"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Not connected."
+msgstr ""
+
+#: src/pardus_gp/tui/screens.py
+msgid "OK"
+msgstr ""
+
+#: src/pardus_gp/tui/screens.py
+msgid "Cancel"
+msgstr ""
+
+#: src/pardus_gp/tui/screens.py
+msgid "Yes"
+msgstr ""
+
+#: src/pardus_gp/tui/screens.py
+msgid "No"
 msgstr ""
 
 #: src/pardus_gp/utils.py
