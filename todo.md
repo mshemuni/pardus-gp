@@ -4,14 +4,15 @@
 
 ### 1. Goal & scope
 - **Why:** the official GlobalProtect UI on Linux is currently broken. pardus-gp gives Pardus users a working
-  way to use GlobalProtect: a Python API, a command-line tool, and a tray app. It is a community tool,
+  way to use GlobalProtect: a Python API, a command-line tool, a terminal app and a desktop app. It is a community tool,
   not a course/graduation project: no external deadlines or required deliverables.
 - Wrap the Palo Alto GlobalProtect Linux CLI (`/usr/bin/globalprotect`). **Four parts**, all on one core:
   1. **Python library** `pardus_gp`: typed API (the core)
   2. **CLI** `pardus-gp <command>`: one-shot commands for scripts and quick use
   3. **TUI** `pardus-gp --tui`: full-screen interactive terminal app (menus, live status, keyboard navigation,
      **mouse clicks**: every button/menu item/field is clickable; everything also works keyboard-only)
-  4. **GUI** `pardus-gp --gui`: GTK 3 desktop app with a **system tray icon**
+  4. **GUI** `pardus-gp --gui`: GTK desktop app in ordinary windows, **no tray icon** (abandoned 2026-12-16;
+     GTK version and what closing the window does: see Open questions)
 - CLI, TUI and GUI contain no GlobalProtect logic of their own: they only call the library.
 - **Copyright and About (#42):** every frontend shows `© TÜBİTAK BİLGEM` (`utils.APP_COPYRIGHT`) and the
   same About text (`output.about_lines(name, version)`: name and version, what it is, copyright, license).
@@ -30,7 +31,7 @@
 
 | What | Name |
 |------|------|
-| Product / window / tray title | Pardus GP Client |
+| Product / window title | Pardus GP Client |
 | Copyright line (all frontends, not translated) | © TÜBİTAK BİLGEM |
 | PyPI distribution | `pardus-gp` |
 | Python import package | `pardus_gp` |
@@ -169,12 +170,12 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   Machine-readable = **JSON** (stdlib `json`): one object per command, stable English keys, enum values as
   strings, a `"schema": 1` field, never translated, no colors. Errors in this mode are JSON too
   (`{"error": {"code": "challenge_cancelled", "message": ...}}`) with a non-zero exit code.
-- **No autostart:** the tray app never starts at login by itself (no `~/.config/autostart` entry, no systemd
+- **No autostart:** the GUI never starts at login by itself (no `~/.config/autostart` entry, no systemd
   user unit), and nothing auto-connects on start. Users start it from the app menu or `pardus-gp --gui`.
 - **Replaces the official GlobalProtect UI.** The UI build's CLI cannot connect (only `collect-log`,
   `import-certificate`, `launch-ui`, `show --version`), and the UI and CLI-only builds are the same
   `globalprotect` package, so they cannot both be installed. Users install the **CLI-only package**
-  (`./gp_install.sh --cli-only`); our tray app is then the only UI. On a UI build every frontend shows a clear
+  (`./gp_install.sh --cli-only`); our frontends are then the only UI. On a UI build every frontend shows a clear
   "the GlobalProtect UI build is installed; install the CLI-only package" error (`GPCommandUnavailable`
   for connect/status); `version()`, `import_certificate()` and `known_portals()` still work.
   We never uninstall or install packages ourselves. `launch_ui()` stays in the API only for clients that
@@ -195,7 +196,7 @@ parser    CLI text output → dataclasses
   ↓
 client    GlobalProtect class (public API)
   ↓
-frontends CLI (argparse) · TUI (full-screen terminal) · GUI (GTK 3 tray app)
+frontends CLI (argparse) · TUI (full-screen terminal) · GUI (GTK desktop app)
 ```
 - A `Backend` Protocol sits between client and runner, so an openconnect backend can be added later.
 - The runner is injectable, so tests use a `FakeRunner`.
@@ -225,7 +226,7 @@ src/pardus_gp/
     __main__.py   # python -m pardus_gp
     tui/          # Textual full-screen terminal app; the core package never imports it
         utils.py  # TUI constants + Fixer/Checker inheriting from pardus_gp.utils
-    gui/          # GTK 3 tray app; the core package never imports it
+    gui/          # GTK desktop app; the core package never imports it
         utils.py  # GUI constants + Fixer/Checker inheriting from pardus_gp.utils
     locale/       # compiled .mo files for pip installs (built from po/, not committed)
 po/
@@ -393,7 +394,7 @@ gp.connect(portal, auth=UsernameAuth(...), on_challenge=handler)
 
 **Frontends**
 - `pardus-gp` CLI: print the message, read the code with `getpass`.
-- GTK tray app: `connect` runs in a worker thread; on a challenge, the worker asks the main loop
+- GTK app: `connect` runs in a worker thread; on a challenge, the worker asks the main loop
   (`GLib.idle_add`) to show a dialog (message + code field + Cancel) and blocks on a `threading.Event`/queue
   until the user answers.
 
@@ -504,7 +505,7 @@ All of it must be verified on the CLI-only client (M2: `globalprotect help`, `<c
 - SAML via CLI needs client ≥ 6.2.1 (we require 6.2.8) and Firefox. CLI-only build is installed with `./gp_install.sh --cli-only`.
 - On the UI build only `collect-log`, `import-certificate`, `launch-ui`, `show --version` work; other methods raise
   `GPCommandUnavailable`.
-- CLI, TUI and GUI expose all of these too (TUI/GUI: the common ones on the main screen / tray menu,
+- CLI, TUI and GUI expose all of these too (TUI/GUI: the common ones on the main screen / main window,
   the rest in an "Advanced" screen/window).
 
 ### 10a. Command-line tool (`pardus-gp`, M3)
@@ -590,7 +591,7 @@ All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: Engli
 - **Changing it:** GUI Settings window (language dropdown: System default / English / Türkçe); TUI Settings
   screen; CLI `pardus-gp config list | get NAME | set NAME VALUE`. Change applies on next start (the GUI/TUI offer a restart).
 - **What is translated:** every user-facing text: exception messages, CLI help/output, TUI and GUI labels,
-  dialogs, tray menu, `.desktop` file (Name/Comment).
+  dialogs, `.desktop` file (Name/Comment).
 - **What is not translated:** API names, enum values, log files, machine-readable output (`-m`).
   Exceptions keep a stable `code` attribute (e.g. `"challenge_cancelled"`) so programs never parse
   translated text.
@@ -616,8 +617,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   with a "dark" part (`pardus-xfce-dark`) is dark (#46). Neither → light.
   Watch the portal's `SettingChanged` and xfconf's `PropertyChanged` signals so `system` follows the desktop live.
 - **GUI (GTK 3):** set `Gtk.Settings.gtk-application-prefer-dark-theme`; the GTK theme's own dark variant
-  is used (Adwaita has one). Our icons are symbolic so they recolor with the theme. Tray icon has light and
-  dark variants; the panel decides which looks right. Switching applies live, no restart.
+  is used (Adwaita has one). Our icons are symbolic so they recolor with the theme. Switching applies live,
+  no restart. (Written for GTK 3; revisit if the GUI moves to GTK 4, see Open questions.)
 - **TUI (Textual):** switch between Textual's built-in light and dark themes (API differs by Textual version:
   `App.dark` in old versions, `App.theme` in new ones; check against the Debian 13 version). Applies live.
   `system` uses the portal when a desktop session exists, otherwise light.
@@ -637,8 +638,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
       `dev` (tox + test, lint, type, docs)
     - `all`: every extra above
     Transitive dev dependencies are pinned in `constraints-dev.txt` (used by tox via `PIP_CONSTRAINT`).
-  - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0`,
-    `gir1.2-ayatanaappindicator3-0.1`, `python3-textual`, `gir1.2-secret-1`;
+  - .deb: depends on the system `python3 (>= 3.13)`, `python3-gi`, `gir1.2-gtk-3.0` (GTK version open),
+    `python3-textual`, `gir1.2-secret-1`; no AppIndicator (no tray icon);
     Recommends `gnome-keyring`; no bundled interpreter, no pip-built PyGObject.
 - **Dependency versions: no loose dependencies.**
   - Core library: no third-party dependencies at all.
@@ -691,14 +692,15 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   in every source file.
   GPL v3 also lets us reuse code from GPL-3.0 projects such as `cwaldbieser/globalprotect_cli` (with attribution).
 - pytest for tests, ruff for linting/formatting
-- GUI toolkit: **GTK 3** via PyGObject (`gi`), tray icon via **Ayatana AppIndicator**
-  (`gi.require_version('Gtk', '3.0')`, `AyatanaAppIndicator3` 0.1). GTK 4 is not used: it has no tray support.
-- Tray icon shows the connection state (icon per `ConnectionState`); its menu has connect (portal list from
-  `known_portals()`), disconnect, status/details window, quit. Small GTK 3 windows for login and details.
+- GUI toolkit: **GTK** via PyGObject (`gi`). **No tray icon** and no Ayatana AppIndicator (abandoned
+  2026-12-16). GTK 3 was chosen only because GTK 4 has no tray support, so GTK 3 vs GTK 4 (+ libadwaita) is
+  open again (see Open questions).
+- The GUI is ordinary windows: a main window with the connection state, login (portal list from
+  `known_portals()`), connect and disconnect, and windows for details and settings.
 - The core stays GTK-free; GTK is an optional extra (`pardus-gp[gui]`).
 - GUI must not block the main loop: CLI calls run in a worker thread, results go back via `GLib.idle_add`.
 - Available on the dev machine (Pardus 23 / Debian 12): GTK 3.24, GTK 4.8, libadwaita 1.2,
-  Ayatana AppIndicator (GTK3 only), system `python3-gi` 3.42 for the system Python.
+  Ayatana AppIndicator (GTK3 only, no longer needed), system `python3-gi` 3.42 for the system Python.
 - **GUI environment:** GUI development and .deb testing happen in a **Pardus (Debian 13) VM**, using the system
   Python 3.13 + `python3-gi` (same as the .deb). The dev machine's `.venv` (pyenv Python 3.14, no system
   site-packages, cannot import `python3-gi`) is for core + CLI work only. No pip-built PyGObject.
@@ -760,12 +762,19 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] settings screen, theme, notifications (#39)
   - [x] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
-- [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
+- [ ] M5 GTK desktop app (main window with login, connect/disconnect; details and settings windows, dark/light; no tray icon)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
+
+- **GUI: GTK 3 or GTK 4 (+ libadwaita)?** GTK 3 was picked only for the tray icon, which is abandoned
+  (2026-12-16). Debian 13 ships both; GTK 4 has the newer widgets, GTK 3 matches Pardus XFCE's own apps and
+  the current §13 dark-mode design.
+- **GUI: what does closing the main window do?** Without a tray there is nothing left running in the
+  background. Quit (the VPN connection is left as it is, like the TUI's Quit), ask first as the TUI does,
+  or something else?
 
 
 ## Change
@@ -866,3 +875,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | TUI connection panel (#48): while connected the form gives way to a panel with portal (last used per `pangpa.xml`, else the form's), gateway with address, assigned address and connected since, counted on every second; `show --details` read on Connected and F5 (Refresh, listed only while connected); a failed read shows a red line and `-`. Checked at 80×24 in English and Turkish, also on the VM | from user (#48), Claude |
 | 2026-12-16 | TUI one action button (#49): Connect or Disconnect by state, Disconnect only while connected (an unknown state shows Connect; F3 still disconnects); Quit button removed, Ctrl+Q and the footer keep it. Checked at 80×24 in English and Turkish, also on the VM | from user (#49), Claude |
 | 2026-12-16 | M4 (TUI) closed: main screen, Advanced, Settings, theme, notifications and the 80×24 layout (#36–#39, #48–#50) are done. The command stays `pardus-gp` only; a short `pgp` alias was dropped as redundant | from user |
+| 2026-12-16 | Tray icon abandoned: the GUI is ordinary GTK windows, no tray icon, no Ayatana AppIndicator dependency. Reopens GTK 3 vs GTK 4 and what closing the main window does (Open questions) | from user |

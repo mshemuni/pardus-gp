@@ -1,6 +1,6 @@
 # Pardus GP Client
 
-A Python library, command-line tool, terminal UI and desktop (GTK 3 tray) app for the
+A Python library, command-line tool, terminal UI and desktop (GTK) app for the
 **GlobalProtect** Linux CLI (`globalprotect`), made for Pardus.
 
 > **Status: pre-alpha.** Only the project scaffold exists so far. See [`todo.md`](todo.md) for the
@@ -21,7 +21,7 @@ The official GlobalProtect UI on Linux is currently broken. Pardus GP Client wra
 | Python library | `import pardus_gp` | typed, synchronous API; no third-party dependencies |
 | CLI | `pardus-gp <command>` | `-m` for machine-readable (JSON) output |
 | TUI | `pardus-gp --tui` | full-screen terminal app (Textual), mouse and keyboard |
-| GUI | `pardus-gp --gui` | GTK 3 system tray app |
+| GUI | `pardus-gp --gui` | GTK desktop app |
 
 Languages: English and Turkish (follows the system locale; can be changed in settings or with `--lang`).
 
@@ -37,7 +37,7 @@ Not released yet. Planned:
 ```bash
 pip install pardus-gp            # library + CLI
 pip install "pardus-gp[tui]"     # + terminal UI (Textual)
-pip install "pardus-gp[gui]"     # + GTK 3 tray app (PyGObject)
+pip install "pardus-gp[gui]"     # + GTK desktop app (PyGObject)
 ```
 
 and a `.deb` package for Pardus.
