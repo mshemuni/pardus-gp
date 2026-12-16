@@ -397,8 +397,10 @@ gp.connect(portal, auth=UsernameAuth(...), on_challenge=handler)
   (`GLib.idle_add`) to show a dialog (message + code field + Cancel) and blocks on a `threading.Event`/queue
   until the user answers.
 
-**To verify against the real CLI-only client (M2):** exact prompt texts; whether codes are read from stdin or the tty;
-what is printed after a wrong code.
+**Checked against the real CLI-only client (#11):** prompt texts as above (#19); codes are read from the tty (a
+real login through `PtyRunner` works, 2026-12-16). After a wrong OTP it prints `Invalid username or password:`
+with no newline; stopped there with Ctrl+C, so whether it waits for input is unknown. `connect()` answers that
+line today instead of failing the login: #47. A failed login makes GlobalProtect forget the saved credentials.
 
 ### 10. Command reference
 We support **every** subcommand and option of the `globalprotect` CLI. Sources: Palo Alto Linux user guide 6.2/6.3
@@ -558,8 +560,9 @@ We keep **no config file of our own** for portals. GlobalProtect already remembe
   and may change between GlobalProtect versions.
 - **Privacy:** real portal addresses and usernames from these files never go into this repo (docs, fixtures, tests).
   Fixtures use made-up values.
-- To verify with the CLI-only client (M2): does it write the same `pangpa.xml`? Does `connect` without
-  `--portal` reuse `LastUrl`?
+- The CLI-only client writes the same `pangpa.xml` (#11: seen on the VM and the user's machine after a
+  connect). Whether its `connect` without `--portal` reuses `LastUrl` stays untested: our CLI and TUI always
+  pass the portal, taken from `pangpa.xml`.
 
 ### 12. Languages (i18n)
 All four parts (library, CLI, TUI, GUI) are translatable. **Supported now: English (source language) and Turkish.**
@@ -719,9 +722,9 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [ ] verify prompt texts and `import-certificate` success text against the real client
 - [x] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`) — tested with stand-in
   programs (echo off, timeouts, process-group kill, answering time not counted)
-  - [ ] verify against the real client (codes read from the tty or stdin; text after a wrong code)
+  - [x] verify against the real client (#11): the tty; after a wrong code `Invalid username or password:` (#47)
 - [x] M2 `known_portals()` reader for `pangpa.xml` — works on the UI build's file
-  - [ ] verify the CLI-only client writes the same file
+  - [x] verify the CLI-only client writes the same file (#11: yes, on the VM and the user's machine)
 - [x] M3 `pardus-gp` command-line tool (§10a)
   - [x] command and the implemented commands, text + JSON output, `--lang`, Turkish (#23)
   - [x] settings file and `config` (#24)
@@ -833,3 +836,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | System theme on XFCE (#46): when the portal has no preference (XFCE always answers 0), XFCE's GTK theme decides, read from xfconf (`xsettings` `/Net/ThemeName`) over D-Bus; a name with a "dark" part is dark. The portal still comes first. xfconf, not gsettings: it is XFCE's own store (Pardus copies the name to gsettings too). The monitor also listens to xfconf's `PropertyChanged` and reads both again on any change. Checked on the VM: dark at start, follows switches both ways | from user (#46), Claude |
 | 2026-12-16 | `report-issue` is never wrapped (#32 closed as not planned): we do not help Palo Alto gather reports. `collect-log` (a local archive) is unaffected | from user (#32), Claude |
 | 2026-12-16 | Connected outputs (#35), on the user's machine: `set-log --level debug` → `Set is successful.`, now required (other output raises). `set-preferred-gateway --name` → `Invalid response from PanGPA.` while connected too (portal with one manual gateway), so it never succeeded and the Preferred mark stays unrecorded; the parsers keep their current rules. Fixtures added | from user (#35, connected; approved `set-log --level debug`), Claude |
+| 2026-12-16 | Real login checks closed (#11): the CLI build writes `pangpa.xml`; codes are read from the tty. After a wrong OTP the client prints `Invalid username or password:` (fixture `connect-wrong-otp-terminal.txt`); `connect()` answers it instead of failing the login, filed as #47. Not tried again on purpose: each failed login makes GlobalProtect forget the saved credentials | from user (#11, typed one wrong OTP), Claude |
