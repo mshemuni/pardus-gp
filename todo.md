@@ -66,6 +66,10 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   `Unknown debug level.` → `GPUsageError`; empty `show --x` output → `GPCommandFailed`. `help` (starts with
   `Usage: globalprotect`) and `show --error` (prints `Error: …`) are data: only rejection and exit code count.
   `Configuration was not downloaded, …` → `GPNotConnected(GPCommandFailed)` (#17).
+- **One CLI session at a time** (#41): while a `globalprotect` command runs (e.g. a `connect` waiting at a
+  prompt), every other command, `show --status`, `show --error`, `help` and `disconnect` included, prints
+  `Unable to establish a new GlobalProtect connection as a GlobalProtect connection is already established
+  …` and exits with **code 1**. `_check` → `GPBusy(GPCommandFailed)`, code `busy`, for every command.
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
 - `show --status` → `GlobalProtect status: Disconnected` (fresh install) or `GlobalProtect status: OnDemand mode.`
   (after a connect and a disconnect); `status()` reads both as DISCONNECTED (#22). During a connect it shows
@@ -123,6 +127,10 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
     and returns the wait, so tests use a fake clock and `stat` without threads. Intervals as settings: left
     for the settings screen (#39). On the VM (read-only, while connected): first poll after 1.5 s, the event
     log is readable by the user, `stop()` waits for a poll in progress (~1 s).
+  - `on_busy(GPBusy)` (#41): a poll refused because another `globalprotect` command runs is not an error:
+    `on_error` is not called, the last status is kept and polling is fast until the client answers.
+  - After a failed or busy poll, the next good poll is always reported, even with the same state (#40),
+    so frontends can put their status back. Frontends notify only when `old.state` differs from `new.state`.
 - Detect which commands the installed client supports (UI build vs CLI build)
 - **Minimum GlobalProtect client: 6.2.8** (6.2.8-1057 is the tested version). Checked with `show --version`;
   older → `GPUnsupportedVersion`. Also covers SAML via CLI (needs ≥ 6.2.1).
@@ -797,3 +805,5 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-14 | #27 commands checked while connected (#34): `show --details`/`--statistics`/`--manual-gateway`, `--notification`/`--welcome-page` and `rediscover-network` match the parsers, no code change; fixtures and docs record it. `set-preferred-gateway` success, `set-log` output and the Preferred-column mark stay unrecorded | from user (connected output in #34), Claude |
 | 2026-12-14 | M4 split into issues #36 (`StatusWatcher`, library) → #37 (main screen) → #38 (advanced screen) → #39 (settings); TUI checked on the VM with Debian's `python3-textual` 2.1.2 over ssh, no real connects (fakes and `Pilot` for those) | from user |
 | 2026-12-14 | `StatusWatcher` (#36): first `on_change` has `old=None`; UNKNOWN polled fast; event log appearing rings the doorbell; handler exceptions logged, never stop the thread; intervals become settings with #39 | Claude, during #36 |
+| 2026-12-16 | The CLI runs one session at a time (#41): the "Unable to establish a new GlobalProtect connection…" refusal (exit 1) raises new `GPBusy(GPCommandFailed)`, code `busy`; `StatusWatcher` gets `on_busy` (not an error, fast polls); TUI covers its main screen while GlobalProtect is busy and shows "Connecting…"/"Disconnecting…" for its own actions; CLI adds a hint | from user (fix #40, #41), Claude |
+| 2026-12-16 | `StatusWatcher` reports the first good poll after a failed or busy one even with the same state (#40); frontends toast only on a state change | from user (fix #40, #41), Claude |
