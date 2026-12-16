@@ -206,9 +206,12 @@ COLLECT_LOG_TIMEOUT: Final = 120.0
 GP_RESUBMIT_HIP_OK: Final = "Resubmit is successful"
 # `set-log --level` values (man page; the client rejects others with "Unknown debug level.").
 GP_LOG_LEVELS: Final = ("debug", "dump")
+# `set-log --level` success text (recorded with debug while connected, #35).
+GP_SET_LOG_OK: Final = "Set is successful"
 # `set-preferred-gateway` failures; it exits 0 with these. Without --name, while disconnected:
 # "Cannot find gateway name info, please try again..."; with --name: "Invalid response from
-# PanGPA." (#27). Its success text is not recorded yet.
+# PanGPA.", while disconnected (#27) and also while connected to a portal with one manual gateway
+# (#35). Its success text has never been seen.
 GP_PREFERRED_GATEWAY_FAILURES: Final = (
     "Cannot find gateway name info",
     "Invalid response from PanGPA",

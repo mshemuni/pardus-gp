@@ -35,6 +35,13 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
   evidence. `show --notification` and `show --welcome-page` printed the same text as while
   disconnected, so they have no files of their own. `rediscover-network` disconnects, then asks
   only for the OTP (prompt in Turkish), not for the username or password.
+- `set-preferred-gateway--name-connected.txt`, `set-log--level-debug.txt`: `set-preferred-gateway
+  --name <gateway>` and `set-log --level debug` while connected to the real portal (#35), on the
+  user's machine (Pardus 23, same client build). Raw bytes, exit code 0; the gateway name was
+  replaced. The portal has one manual gateway: the prefer fails with `Invalid response from
+  PanGPA.` as while disconnected, and `show --manual-gateway` afterwards is
+  `show--manual-gateway-one.txt` (Preferred column still empty). `set-log` answers `Set is
+  successful.`; GlobalProtect's own log level stays at debug.
 - `show--status-busy.txt`: `show --status` over ssh while `connect --portal portal.invalid` waited at
   its certificate question in a pty (#41). Raw bytes; exit code **1**, nothing on stderr. The CLI
   allows one session at a time: `show --error` and `disconnect` printed the same line then.

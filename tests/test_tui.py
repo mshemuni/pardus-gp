@@ -979,7 +979,7 @@ ADVANCED_OUTPUTS: dict[str, str | CommandResult | BaseException] = {
     "show --ssl-only": recorded("show--ssl-only"),
     "resubmit-hip": recorded("resubmit-hip"),
     "collect-log": recorded("collect-log"),
-    "set-log --level dump": "\n",
+    "set-log --level dump": recorded("set-log--level-debug"),
     "set-preferred-gateway --name GW_EXAMPLE": "Preferred gateway set.\n",  # not recorded yet
     "set-config --ssl-only yes": "\n",
 }

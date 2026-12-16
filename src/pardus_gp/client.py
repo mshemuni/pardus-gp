@@ -108,6 +108,7 @@ from pardus_gp.utils import (
     GP_PREFERRED_GATEWAY_FAILURES,
     GP_REMOVE_USER_OK,
     GP_RESUBMIT_HIP_OK,
+    GP_SET_LOG_OK,
     GP_SET_NOT_ALLOWED,
     GP_SSL_ONLY_VALUES,
     LOGGER_NAME,
@@ -880,14 +881,14 @@ class GlobalProtect:
         """Set the client's own log level (``set-log --level debug|dump``).
 
         This is GlobalProtect's logging, not ours (``journalctl``). The man page offers only
-        ``debug`` and ``dump`` (trace), so there is no way back to a quieter level. Its success
-        text is not recorded yet (#27): any output without an error counts as success.
+        ``debug`` and ``dump`` (trace), so there is no way back to a quieter level. It answers
+        ``Set is successful.`` (recorded with ``debug``, #35); any other answer is a failure.
 
         Raises:
             ValueError: `level` is not ``debug`` or ``dump``.
             GPCommandUnavailable: the client does not accept ``set-log`` (UI build).
             GPUsageError: the client rejected the level.
-            GPCommandFailed: the command failed.
+            GPCommandFailed: the command failed or did not report success.
 
         """
         if level not in GP_LOG_LEVELS:
@@ -899,6 +900,8 @@ class GlobalProtect:
         if not self.supports("set-log", ["--level"]):
             raise GPCommandUnavailable("set-log", self.commands())
         result = self._run("set-log", "--level", level)
+        if GP_SET_LOG_OK not in result.stdout:
+            raise GPCommandFailed(result.command, result.returncode, result.stdout)
         logger.info("GlobalProtect log level set to %s", level)
         return result
 
@@ -906,9 +909,10 @@ class GlobalProtect:
         """Make `name` the preferred gateway (``set-preferred-gateway --name``).
 
         `name` is a gateway's name from `manual_gateways`. The client answers
-        ``Invalid response from PanGPA.`` when it cannot (seen while disconnected, #27); that
-        and ``Cannot find gateway name info…`` raise `GPCommandFailed`. Its success text is not
-        recorded yet. The man page allows leaving ``--name`` out; what the client does then while
+        ``Invalid response from PanGPA.`` when it cannot: while disconnected (#27), and also
+        while connected to a portal with one manual gateway (#35). That and ``Cannot find gateway
+        name info…`` raise `GPCommandFailed`. A success has never been seen, so any other answer
+        counts as one. The man page allows leaving ``--name`` out; what the client does then while
         connected is unknown, so this method always names the gateway.
 
         Raises:

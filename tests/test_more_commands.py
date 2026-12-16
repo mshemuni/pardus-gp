@@ -298,11 +298,20 @@ class TestResubmitHip:
 
 
 class TestSetLog:
-    def test_level(self) -> None:
+    @pytest.mark.parametrize("level", ["debug", "dump"])
+    def test_level(self, level: str) -> None:
         client = cli()
-        runner_of(client).outputs["set-log --level dump"] = "\n"
-        client.set_log("dump")
-        assert runner_of(client).calls[-1][0] == ("set-log", "--level", "dump")
+        runner_of(client).outputs[f"set-log --level {level}"] = fixture(
+            "set-log--level-debug", CLI_BUILD
+        )  # recorded while connected (#35); dump is assumed to answer the same
+        client.set_log(level)
+        assert runner_of(client).calls[-1][0] == ("set-log", "--level", level)
+
+    def test_no_success_text(self) -> None:
+        client = cli()
+        runner_of(client).outputs["set-log --level debug"] = "Something else.\n"
+        with pytest.raises(GPCommandFailed):
+            client.set_log("debug")
 
     def test_bad_level(self) -> None:
         with pytest.raises(ValueError, match="log level"):
@@ -318,6 +327,7 @@ class TestPreferredGateway:
         ("name", "reason"),
         [
             ("set-preferred-gateway--name", "Invalid response from PanGPA."),
+            ("set-preferred-gateway--name-connected", "Invalid response from PanGPA."),
             ("set-preferred-gateway", "Cannot find gateway name info, please try again..."),
         ],
     )

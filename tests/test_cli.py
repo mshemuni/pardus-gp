@@ -1164,7 +1164,7 @@ class TestMoreCommands:
         )
 
     def test_client_log(self, capsys: pytest.CaptureFixture[str]) -> None:
-        client = make_client({"set-log --level debug": "\n"})
+        client = make_client({"set-log --level debug": "Set is successful.\n"})
         code, out, _err = run(capsys, "-m", "client-log", "debug", client=client)
         assert code == 0
         assert json.loads(out)["target"] == "debug"
