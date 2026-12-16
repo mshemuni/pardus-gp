@@ -3,11 +3,12 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
 from textual.pilot import Pilot
-from textual.widgets import Button, Checkbox, Input, Static
+from textual.widgets import Button, Checkbox, Input, OptionList, Static
 
 from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp.client import GlobalProtect
@@ -18,6 +19,7 @@ from pardus_gp.settings import Settings
 from pardus_gp.tui import bridge, run_tui
 from pardus_gp.tui.app import PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import BusyScreen, ConfirmScreen, QuestionScreen
+from pardus_gp.tui.widgets import PortalField
 from test_cli import remember
 from test_keyring import MemoryStore
 
@@ -560,6 +562,141 @@ def buttons(app: PardusGPApp) -> tuple[bool, bool]:
 
 def busy_screens(app: PardusGPApp) -> list[BusyScreen]:
     return [screen for screen in app.screen_stack if isinstance(screen, BusyScreen)]
+
+
+def remember_many(last: str, portals: dict[str, str | None]) -> None:
+    """Write a pangpa.xml that knows `portals` (address → username) and last used `last`."""
+    sections = "".join(
+        f"<Settings\\{address}>"
+        + (f"<username>{user}</username>" if user else "")
+        + f"</Settings\\{address}>"
+        for address, user in portals.items()
+    )
+    settings = Path.home() / ".GlobalProtect" / "pangpa.xml"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(
+        f"<GlobalProtect><Settings><LastUrl>{last}</LastUrl></Settings>{sections}</GlobalProtect>"
+    )
+
+
+PORTALS = {"a.example.com": "ali", "b.example.com": "veli", "c.example.com": None}
+
+
+def field(app: PardusGPApp) -> PortalField:
+    return app.screen_stack[0].query_one("#portal-field", PortalField)
+
+
+def prompts(app: PardusGPApp) -> list[str]:
+    options = field(app).options
+    return [str(options.get_option_at_index(i).prompt) for i in range(options.option_count)]
+
+
+class TestPortalField:
+    def test_lists_known_portals_last_used_first(self) -> None:
+        remember_many("b.example.com", PORTALS)
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            assert prompts(app) == [
+                "* b.example.com (user veli)",
+                "  a.example.com (user ali)",
+                "  c.example.com",
+            ]
+            assert app.query_one("#portal", Input).value == "b.example.com"
+            assert app.query_one("#username", Input).value == "veli"
+            assert not app.query_one("#portal-toggle", Button).disabled
+            assert not field(app).is_open
+
+        run(app, script)
+
+    def test_choose_with_the_mouse(self) -> None:
+        remember_many("b.example.com", PORTALS)
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.click("#portal-toggle")
+            assert field(app).is_open
+            options = app.query_one("#portal-list", OptionList)
+            assert options.highlighted == 0  # the one in the field
+            assert options.has_focus
+            await pilot.click("#portal-list", offset=(3, 2))  # second row: a.example.com
+            await pilot.pause()
+            assert not field(app).is_open
+            assert app.query_one("#portal", Input).value == "a.example.com"
+            assert app.query_one("#username", Input).value == "ali"
+            assert app.query_one("#username", Input).has_focus
+
+        run(app, script)
+
+    def test_choose_with_the_keyboard(self) -> None:
+        remember_many("b.example.com", PORTALS)
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            app.query_one("#portal", Input).focus()
+            await pilot.press("down")
+            assert field(app).is_open
+            await pilot.press("down", "down", "enter")
+            await pilot.pause()
+            assert app.query_one("#portal", Input).value == "c.example.com"
+            assert app.query_one("#username", Input).value == ""  # none remembered
+
+        run(app, script)
+
+    def test_highlights_the_typed_portal(self) -> None:
+        remember_many("b.example.com", PORTALS)
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            app.query_one("#portal", Input).value = "C.example.com"
+            await pilot.click("#portal-toggle")
+            assert app.query_one("#portal-list", OptionList).highlighted == 2
+
+        run(app, script)
+
+    def test_escape_and_toggle_close_without_change(self) -> None:
+        remember_many("b.example.com", PORTALS)
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.click("#portal-toggle")
+            await pilot.press("down", "escape")
+            assert not field(app).is_open
+            assert app.query_one("#portal", Input).has_focus
+            assert app.query_one("#portal", Input).value == "b.example.com"
+            await pilot.click("#portal-toggle")
+            await pilot.pause(0.3)  # a Button ignores clicks during its 0.2 s press effect
+            await pilot.click("#portal-toggle")
+            assert not field(app).is_open
+            assert app.query_one("#username", Input).value == "veli"
+
+        run(app, script)
+
+    def test_closes_when_focus_leaves(self) -> None:
+        remember_many("b.example.com", PORTALS)
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.click("#portal-toggle")
+            await pilot.press("tab")
+            await pilot.pause()
+            assert not field(app).is_open
+
+        run(app, script)
+
+    def test_no_known_portals(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            assert app.query_one("#portal-toggle", Button).disabled
+            app.query_one("#portal", Input).focus()
+            await pilot.press("down")
+            field(app).open()
+            assert not field(app).is_open
+            field(app).close()
+            assert app.query_one("#portal", Input).value == ""
+
+        run(app, script)
 
 
 class TestControls:

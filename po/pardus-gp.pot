@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:21+0300\n"
+"POT-Creation-Date: 2026-12-16 10:27+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -814,6 +814,10 @@ msgstr ""
 
 #: src/pardus_gp/tui/screens.py
 msgid "No"
+msgstr ""
+
+#: src/pardus_gp/tui/widgets.py
+msgid "Known portals"
 msgstr ""
 
 #: src/pardus_gp/utils.py

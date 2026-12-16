@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:21+0300\n"
+"POT-Creation-Date: 2026-12-16 10:27+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -843,6 +843,10 @@ msgstr "Evet"
 #: src/pardus_gp/tui/screens.py
 msgid "No"
 msgstr "Hayır"
+
+#: src/pardus_gp/tui/widgets.py
+msgid "Known portals"
+msgstr "Bilinen portallar"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"

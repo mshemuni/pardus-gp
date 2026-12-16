@@ -15,7 +15,6 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
-from textual.suggester import SuggestFromList
 from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, Static
 
@@ -37,11 +36,11 @@ from pardus_gp.tui.screens import BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.utils import (
     BUSY_CLASS,
     BUSY_STATES,
-    PORTAL_PLACEHOLDER,
     STATE_CLASS_PREFIX,
     TEXTUAL_THEMES,
     WATCHER_STOP_TIMEOUT,
 )
+from pardus_gp.tui.widgets import PortalField
 from pardus_gp.utils import APP_NAME, GP_EVENT_LOG, LOGGER_NAME
 from pardus_gp.watcher import StatusWatcher
 
@@ -93,6 +92,7 @@ class PardusGPApp(App[None]):
     #status.state-error, #status.state-unknown { color: $error; }
     #main Label { margin-top: 1; }
     #main Input { width: 60; }
+    #main PortalField Input { width: 60; }
     #remember { margin-top: 1; }
     #buttons { height: auto; margin-top: 1; }
     #buttons Button { margin-right: 2; }
@@ -213,7 +213,7 @@ class PardusGPApp(App[None]):
         with Vertical(id="main"):
             yield Static(_("Status: …"), id="status", markup=False)
             yield Label(_("Portal"))
-            yield Input(placeholder=PORTAL_PLACEHOLDER, id="portal")
+            yield PortalField(id="portal-field")
             yield Label(_("Username"))
             yield Input(placeholder=_("asked when needed"), id="username")
             yield Checkbox(_("Remember password"), id="remember")
@@ -228,13 +228,9 @@ class PardusGPApp(App[None]):
         self.title = APP_NAME
         self.theme = TEXTUAL_THEMES.get(self.settings.theme, TEXTUAL_THEMES["light"])
         self.known = self.client.known_portals()
-        portal_input = self._main("#portal", Input)
-        portal_input.suggester = SuggestFromList(
-            [known.address for known in self.known], case_sensitive=False
-        )
+        self._main("#portal-field", PortalField).set_known(self.known)
         last = next((known for known in self.known if known.is_last_used), None)
         if last is not None:
-            portal_input.value = last.address
             self._main("#username", Input).value = last.username or ""
         self._refresh_controls()
         self.watcher.start()
@@ -297,6 +293,12 @@ class PardusGPApp(App[None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Enter in the portal or username field connects."""
         self.action_connect()
+
+    def on_portal_field_chosen(self, event: PortalField.Chosen) -> None:
+        """Use the remembered username of the picked portal, then go on to that field."""
+        username = self._main("#username", Input)
+        username.value = event.portal.username or ""
+        username.focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         """Fill in the remembered username of a known portal, if the field is empty."""
