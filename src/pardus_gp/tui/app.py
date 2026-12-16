@@ -224,8 +224,13 @@ class PardusGPApp(App[None]):
 
     def _refresh_controls(self) -> None:
         """Turn the buttons and keys on or off, and show or hide the busy notice."""
-        self._main("#connect", Button).disabled = not self.can_connect
-        self._main("#disconnect", Button).disabled = not self.can_disconnect
+        button = self._main("#action", Button)
+        if self._state is ConnectionState.CONNECTED:
+            button.label, button.variant = _("Disconnect"), "error"
+            button.disabled = not self.can_disconnect
+        else:
+            button.label, button.variant = _("Connect"), "primary"
+            button.disabled = not self.can_connect
         self.refresh_bindings()
         self._refresh_busy_screen()
 
@@ -273,9 +278,8 @@ class PardusGPApp(App[None]):
                 yield Checkbox(_("Remember password"), id="remember", classes="row")
             yield ConnectionPanel(id="panel")
             with Horizontal(id="buttons"):
-                yield Button(_("Connect"), variant="primary", id="connect")
-                yield Button(_("Disconnect"), variant="error", id="disconnect")
-                yield Button(_("Quit"), id="quit")
+                # One button that follows the state (#49); Quit is Ctrl+Q and the footer.
+                yield Button(_("Connect"), variant="primary", id="action")
 
     def on_mount(self) -> None:
         """Fill in the last-used portal, set the theme and start watching the status."""
@@ -391,7 +395,7 @@ class PardusGPApp(App[None]):
         form.display = not connected
         if connected:
             self.action_refresh()
-            self._main("#disconnect", Button).focus()
+            self._main("#action", Button).focus()
         else:
             self._main("#portal", Input).focus()
 
@@ -439,15 +443,13 @@ class PardusGPApp(App[None]):
     # ------------------------------------------------------------ actions
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        """Run the button's action."""
-        actions = {
-            "connect": self.action_connect,
-            "disconnect": self.action_disconnect,
-            "quit": self._confirm_quit,
-        }
-        action = actions.get(str(event.button.id))
-        if action is not None:
-            action()
+        """Disconnect with the action button while connected, else connect (#49)."""
+        if event.button.id != "action":
+            return
+        if self._state is ConnectionState.CONNECTED:
+            self.action_disconnect()
+        else:
+            self.action_connect()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Enter in the portal or username field connects."""

@@ -237,11 +237,12 @@ class TestMainScreen:
 
         run(app, script)
 
-    def test_quit_button(self) -> None:
+    def test_quit_key(self) -> None:
         app, _notes = make_app()
 
         async def script(pilot: Pilot[None]) -> None:
-            await pilot.click("#quit")
+            assert not app.query("#quit")  # no Quit button (#49): Ctrl+Q and the footer
+            await pilot.press("ctrl+q")
             screen = await choose(pilot, yes=True)
             assert screen.question == "Quit Pardus GP Client?"
             assert "does not change the VPN connection" in screen.message
@@ -301,7 +302,7 @@ class TestConnect:
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
             app.query_one("#remember", Checkbox).value = True
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await answer(pilot, "ali", secret=False)
             await answer(pilot, "s3cret", secret=True)
             await answer(pilot, "123456", secret=True)
@@ -349,7 +350,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             await pilot.click("#cancel")
             await idle(pilot)
@@ -362,7 +363,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             app.post_message(StatusFailed(OSError("busy")))
             app.post_message(StatusChanged(None, Status(ConnectionState.CONNECTING)))
@@ -380,7 +381,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             app.screen.query_one("#answer", Input).value = "123456"
             await pilot.click("#ok")
@@ -394,7 +395,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "  "
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await pilot.pause()
 
         run(app, script)
@@ -406,7 +407,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "-x"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await idle(pilot)
 
         run(app, script)
@@ -417,7 +418,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             app.action_connect()
             app.action_disconnect()
@@ -433,7 +434,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             screen = await choose(pilot, yes=True)
             assert "(y/n)" not in screen.question
             await idle(pilot)
@@ -447,7 +448,7 @@ class TestConnect:
 
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await choose(pilot, yes=yes)
             await idle(pilot)
 
@@ -467,7 +468,7 @@ class TestConnect:
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "new.example.com"
             app.query_one("#username", Input).value = "ali"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await choose(pilot, yes=yes)
             if yes:
                 await answer(pilot, "pw")
@@ -502,7 +503,7 @@ class TestConnect:
         async def script(pilot: Pilot[None]) -> None:
             app.query_one("#portal", Input).value = "vpn.example.com"
             app.query_one("#username", Input).value = "ali"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await answer(pilot, "new")  # the saved one was rejected
             await answer(pilot, "123456")
             screen = await choose(pilot, yes=True)
@@ -519,7 +520,7 @@ class TestDisconnect:
 
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
-            await pilot.click("#disconnect")
+            await pilot.click("#action")
             screen = await choose(pilot, yes=True)
             assert screen.question == "Disconnect from the VPN?"
             await idle(pilot)
@@ -537,7 +538,7 @@ class TestDisconnect:
             await choose(pilot, yes=yes)
             await pilot.pause(0.05)
             assert not app.busy
-            assert buttons(app) == (False, True)
+            assert action_button(app) == ("Disconnect", True)
 
         run(app, script)
         assert interactive(app).calls == []
@@ -582,7 +583,7 @@ class TestDisconnect:
 
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
-            await pilot.click("#disconnect")
+            await pilot.click("#action")
             await choose(pilot, yes=True)
             await idle(pilot)
 
@@ -590,13 +591,10 @@ class TestDisconnect:
         assert notes[-1][1] == "error"
 
 
-def buttons(app: PardusGPApp) -> tuple[bool, bool]:
-    """Return whether Connect and Disconnect can be used."""
-    main = app.screen_stack[0]
-    return (
-        not main.query_one("#connect", Button).disabled,
-        not main.query_one("#disconnect", Button).disabled,
-    )
+def action_button(app: PardusGPApp) -> tuple[str, bool]:
+    """Return the label of the main screen's one action button and whether it can be used."""
+    button = app.screen_stack[0].query_one("#action", Button)
+    return str(button.label), not button.disabled
 
 
 def busy_screens(app: PardusGPApp) -> list[BusyScreen]:
@@ -814,25 +812,62 @@ class TestPortalField:
 
 class TestControls:
     @pytest.mark.parametrize(
-        ("status", "expected"),
+        ("status", "expected", "label"),
         [
-            (DISCONNECTED, (True, False)),
-            (STATUS_CONNECTED, (False, True)),
-            ("GlobalProtect status: OnDemand mode.\n", (True, False)),
-            ("GlobalProtect status: Something new\n", (True, True)),
+            (DISCONNECTED, (True, False), "Connect"),
+            (STATUS_CONNECTED, (False, True), "Disconnect"),
+            ("GlobalProtect status: OnDemand mode.\n", (True, False), "Connect"),
+            # an unknown state allows both: the button connects, F3 still disconnects
+            ("GlobalProtect status: Something new\n", (True, True), "Connect"),
         ],
     )
-    def test_buttons_follow_state(self, status: str, expected: tuple[bool, bool]) -> None:
+    def test_button_follows_state(
+        self, status: str, expected: tuple[bool, bool], label: str
+    ) -> None:
         app, _notes = make_app(status=status)
 
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             await pilot.pause(0.05)
-            assert buttons(app) == expected
+            assert action_button(app) == (label, True)
             assert app.can_connect is expected[0]
             assert app.can_disconnect is expected[1]
 
         run(app, script)
+
+    def test_one_button_connects_then_disconnects(self) -> None:
+        app, notes = make_app(steps=[], settings=Settings(notifications="off"))
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            assert action_button(app) == ("Connect", True)
+            app.query_one("#portal", Input).value = "vpn.example.com"
+            await pilot.click("#action")
+            await idle(pilot)
+            set_status(app, STATUS_CONNECTED)
+            await until(pilot, lambda: action_button(app) == ("Disconnect", True))
+            await pilot.pause()  # the panel took the form's place: let the button move
+            await pilot.click("#action")
+            screen = await choose(pilot, yes=True)
+            assert screen.question == "Disconnect from the VPN?"
+            await idle(pilot)
+
+        run(app, script)
+        assert [call[0][0] for call in interactive(app).calls] == ["connect", "disconnect"]
+        assert ("Disconnected", "information") in notes
+
+    def test_other_buttons_are_not_the_action(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            app.query_one("#portal", Input).value = "vpn.example.com"
+            app.on_button_pressed(Button.Pressed(Button(id="other")))
+            await pilot.pause(0.05)
+            assert not app.busy
+
+        run(app, script)
+        assert interactive(app).calls == []
 
     def test_keys_off_when_not_usable(self) -> None:
         app, _notes = make_app(status=STATUS_CONNECTED)
@@ -854,11 +889,11 @@ class TestControls:
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             assert len(busy_screens(app)) == 1
             assert app.screen_stack[-2] is busy_screens(app)[0]
-            assert buttons(app) == (False, False)
+            assert action_button(app) == ("Connect", False)
             await answer(pilot, "123456")
             await idle(pilot)
             await until(pilot, lambda: not busy_screens(app))
@@ -883,7 +918,7 @@ class TestControls:
             app.action_connect()
             app.post_message(StatusChanged(connecting, Status(ConnectionState.CONNECTED)))
             await until(pilot, lambda: not busy_screens(app))
-            assert buttons(app) == (False, True)
+            assert action_button(app) == ("Disconnect", True)
 
         run(app, script)
         assert interactive(app).calls == []
@@ -894,7 +929,7 @@ class TestControls:
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             app.post_message(StatusChanged(app.status, Status(ConnectionState.CONNECTING)))
             await pilot.pause(0.05)
@@ -957,7 +992,7 @@ class TestBusyClient:
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             app.query_one("#portal", Input).value = "vpn.example.com"
-            await pilot.click("#connect")
+            await pilot.click("#action")
             await until(pilot, lambda: isinstance(app.screen, QuestionScreen))
             set_status(app, BUSY)
             await until(pilot, lambda: app.gp_busy)
@@ -1686,7 +1721,7 @@ class TestConnectionPanel:
             await ready(pilot)
             assert panel(app).display
             assert not form_shown(app)
-            assert app.screen_stack[0].query_one("#disconnect").has_focus
+            assert app.screen_stack[0].query_one("#action").has_focus
             await read_details(pilot)
             assert panel_values(app) == {
                 "portal": "vpn.example.com",
@@ -1872,7 +1907,7 @@ async def layout_problems(pilot: Pilot[None]) -> list[str]:
         )
 
     await page(
-        "main", ("#status", "#portal", "#portal-toggle", "#username", "#remember", "#connect")
+        "main", ("#status", "#portal", "#portal-toggle", "#username", "#remember", "#action")
     )
     await pilot.press("f4")
     await page("advanced", ("#advanced-menu",))
@@ -1885,7 +1920,7 @@ async def layout_problems(pilot: Pilot[None]) -> list[str]:
     set_status(app, STATUS_CONNECTED)
     await until(pilot, lambda: bool(panel(app).display) and not panel(app).loading)
     rows = ("#panel-portal", "#panel-gateway", "#panel-ip", "#panel-since")
-    await page("connected", ("#status", *rows, "#disconnect"))
+    await page("connected", ("#status", *rows, "#action"))
     return problems
 
 
