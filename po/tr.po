@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:58+0300\n"
+"POT-Creation-Date: 2026-12-16 12:23+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -474,7 +474,9 @@ msgstr "GlobalProtect girişi başarısız oldu"
 msgid ""
 "GlobalProtect rejected the login: wrong username, password or code. Try "
 "again."
-msgstr "GlobalProtect girişi reddetti: kullanıcı adı, parola veya kod yanlış. Yeniden deneyin."
+msgstr ""
+"GlobalProtect girişi reddetti: kullanıcı adı, parola veya kod yanlış. "
+"Yeniden deneyin."
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -692,7 +694,7 @@ msgstr ""
 msgid "No known portals."
 msgstr "Bilinen portal yok."
 
-#: src/pardus_gp/output.py
+#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
 msgid "Gateway"
 msgstr "Ağ geçidi"
 
@@ -708,7 +710,7 @@ msgstr "Ağ geçidi adresi"
 msgid "Location"
 msgstr "Konum"
 
-#: src/pardus_gp/output.py
+#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
 msgid "Assigned address"
 msgstr "Atanan adres"
 
@@ -773,7 +775,7 @@ msgstr "{name} için geçerli bir değer değil: {value!r} (seçenekler: {choice
 msgid "No setting called {name!r} (choose from {names})"
 msgstr "{name!r} adında bir ayar yok (seçenekler: {names})"
 
-#: src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/app.py
 msgid "Refresh"
 msgstr "Yenile"
 
@@ -1048,7 +1050,7 @@ msgstr "GlobalProtect başka bir komutla meşgul…"
 msgid "Status: …"
 msgstr "Durum: …"
 
-#: src/pardus_gp/tui/app.py
+#: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
 msgid "Portal"
 msgstr "Portal"
 
@@ -1089,6 +1091,11 @@ msgstr "{app} şimdi yeniden başlatılsın mı?"
 #, python-brace-format
 msgid "Status unknown: {reason}"
 msgstr "Durum bilinmiyor: {reason}"
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Details not read: {reason}"
+msgstr "Ayrıntılar okunamadı: {reason}"
 
 #: src/pardus_gp/tui/app.py
 msgid "Type a portal to connect to."
@@ -1193,6 +1200,10 @@ msgstr "Ayarlar kaydedilmedi: {reason}"
 #: src/pardus_gp/tui/widgets.py
 msgid "Known portals"
 msgstr "Bilinen portallar"
+
+#: src/pardus_gp/tui/widgets.py
+msgid "Connected since"
+msgstr "Bağlantı başlangıcı"
 
 #: src/pardus_gp/utils.py
 msgid "Not a number: {value!r}"

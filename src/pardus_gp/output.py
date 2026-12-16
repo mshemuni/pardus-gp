@@ -372,7 +372,7 @@ def _field_labels() -> dict[str, str]:
     }
 
 
-def _duration(seconds: int) -> str:
+def duration_text(seconds: int) -> str:
     """Return `seconds` as ``H:MM:SS``."""
     minutes, second = divmod(seconds, 60)
     hours, minute = divmod(minutes, 60)
@@ -394,7 +394,7 @@ def _labelled(result: ConnectionDetails | Statistics) -> str:
     lines = []
     for name, value in values.items():
         if name == "uptime" and value is not None:
-            value = _duration(value)
+            value = duration_text(value)
         shown = "-" if value is None else str(value)
         lines.append(f"{labels[name] + ':':<{width + 1}} {shown}")
     return "\n".join(lines)

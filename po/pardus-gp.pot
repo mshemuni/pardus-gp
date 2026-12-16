@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:58+0300\n"
+"POT-Creation-Date: 2026-12-16 12:23+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -667,7 +667,7 @@ msgstr ""
 msgid "No known portals."
 msgstr ""
 
-#: src/pardus_gp/output.py
+#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
 msgid "Gateway"
 msgstr ""
 
@@ -683,7 +683,7 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: src/pardus_gp/output.py
+#: src/pardus_gp/output.py src/pardus_gp/tui/widgets.py
 msgid "Assigned address"
 msgstr ""
 
@@ -748,7 +748,7 @@ msgstr ""
 msgid "No setting called {name!r} (choose from {names})"
 msgstr ""
 
-#: src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/app.py
 msgid "Refresh"
 msgstr ""
 
@@ -1015,7 +1015,7 @@ msgstr ""
 msgid "Status: …"
 msgstr ""
 
-#: src/pardus_gp/tui/app.py
+#: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
 msgid "Portal"
 msgstr ""
 
@@ -1051,6 +1051,11 @@ msgstr ""
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
 msgid "Status unknown: {reason}"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Details not read: {reason}"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
@@ -1153,6 +1158,10 @@ msgstr ""
 
 #: src/pardus_gp/tui/widgets.py
 msgid "Known portals"
+msgstr ""
+
+#: src/pardus_gp/tui/widgets.py
+msgid "Connected since"
 msgstr ""
 
 #: src/pardus_gp/utils.py

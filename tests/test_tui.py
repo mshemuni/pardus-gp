@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Awaitable, Callable, Iterator
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,7 @@ from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPBusy, GPCommandFailed
 from pardus_gp.frontend import resubmit_hip
 from pardus_gp.keyring import PasswordKeyring
-from pardus_gp.models import CommandResult, ConnectionState, Status
+from pardus_gp.models import CommandResult, ConnectionDetails, ConnectionState, Status
 from pardus_gp.output import about_lines
 from pardus_gp.parser import clean_output
 from pardus_gp.settings import Settings, load_settings, settings_path
@@ -42,7 +43,7 @@ from pardus_gp.tui.advanced import AdvancedScreen, Pane, when_free
 from pardus_gp.tui.app import DesktopSchemeChanged, PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.settings import SettingsScreen
-from pardus_gp.tui.widgets import PageScreen, PortalField
+from pardus_gp.tui.widgets import ConnectionPanel, PageScreen, PortalField
 from test_cli import remember
 from test_keyring import MemoryStore
 
@@ -73,6 +74,8 @@ def make_app(
             "help": HELP,
             "show --version": "6.2.8-1057\n",
             "show --status": status,
+            # read when the main screen shows the connection panel (#48)
+            "show --details": clean_output(fixture("show--details-connected-terminal", CLI_BUILD)),
             **(outputs or {}),
         }
     )
@@ -146,8 +149,9 @@ async def choose(pilot: Pilot[None], yes: bool | None) -> ConfirmScreen:
 
 
 async def ready(pilot: Pilot[None]) -> None:
-    """Wait for the first status."""
+    """Wait for the first status, and for the layout it brings (form or panel, #48)."""
     await until(pilot, lambda: pilot.app.status is not None)  # type: ignore[attr-defined]
+    await pilot.pause()
 
 
 async def idle(pilot: Pilot[None]) -> None:
@@ -1642,6 +1646,171 @@ class TestRunTui:
         run_tui()
 
 
+LOADED = datetime(2026, 12, 16, 9, 42, 30)  # the panel's clock when the details are read
+
+
+def panel(app: PardusGPApp) -> ConnectionPanel:
+    return app.screen_stack[0].query_one("#panel", ConnectionPanel)
+
+
+def panel_values(app: PardusGPApp) -> dict[str, str]:
+    rows = ("portal", "gateway", "ip", "since")
+    return {row: str(panel(app).query_one(f"#panel-{row}", Static).render()) for row in rows}
+
+
+def error_shown(app: PardusGPApp) -> bool:
+    return bool(panel(app).query_one("#panel-error", Static).display)
+
+
+def form_shown(app: PardusGPApp) -> bool:
+    return bool(app.screen_stack[0].query_one("#form").display)
+
+
+async def read_details(pilot: Pilot[None], now: datetime = LOADED) -> None:
+    """Read the details again (F5) with the panel's clock at `now`, and wait for them."""
+    app = pilot.app
+    assert isinstance(app, PardusGPApp)
+    panel(app).clock = lambda: now
+    await pilot.press("f5")
+    await until(pilot, lambda: not panel(app).loading)
+
+
+class TestConnectionPanel:
+    """While connected the login form gives way to the connection panel (#48)."""
+
+    def test_shows_the_recorded_details(self) -> None:
+        remember_many("vpn.example.com", {"vpn.example.com": "ali"})
+        app, _notes = make_app(status=STATUS_CONNECTED)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            assert panel(app).display
+            assert not form_shown(app)
+            assert app.screen_stack[0].query_one("#disconnect").has_focus
+            await read_details(pilot)
+            assert panel_values(app) == {
+                "portal": "vpn.example.com",
+                "gateway": "vpn.example.com (192.0.2.10)",
+                "ip": "10.0.0.5",
+                "since": "09:42 (0:00:12)",
+            }
+            panel(app).clock = lambda: LOADED + timedelta(minutes=1)
+            panel(app).tick()
+            assert panel_values(app)["since"] == "09:42 (0:01:12)"
+            panel(app).clock = lambda: LOADED + timedelta(days=1)
+            panel(app).tick()
+            assert panel_values(app)["since"] == "2026-12-16 09:42 (24:00:12)"
+
+        run(app, script)
+
+    def test_read_once_then_on_f5(self) -> None:
+        app, _notes = make_app(status=STATUS_CONNECTED)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await until(pilot, lambda: not panel(app).loading)
+            assert calls(app).count("show --details") == 1
+            set_status(app, STATUS_CONNECTED)  # the same state again: no new read
+            await pilot.pause(0.1)
+            assert calls(app).count("show --details") == 1
+            await read_details(pilot)
+            assert calls(app).count("show --details") == 2
+
+        run(app, script)
+
+    def test_form_back_after_disconnect(self) -> None:
+        app, _notes = make_app(status=STATUS_CONNECTED, settings=Settings(notifications="off"))
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            assert not form_shown(app)
+            set_status(app, DISCONNECTED)
+            await until(pilot, lambda: form_shown(app))
+            assert not panel(app).display
+            assert app.screen_stack[0].query_one("#portal").has_focus
+            await pilot.press("f5")  # no panel, no refresh
+            await pilot.pause(0.05)
+            assert calls(app).count("show --details") == 1
+
+        run(app, script)
+
+    def test_disconnected_has_no_refresh_key(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            assert form_shown(app)
+            assert not panel(app).display
+            keys = [key.description for key in app.screen.query(FooterKey)]
+            assert "Refresh" not in keys
+            assert app.check_action("refresh", ()) is False
+            await pilot.press("f5")
+            await pilot.pause(0.05)
+            assert "show --details" not in calls(app)
+
+        run(app, script)
+
+    def test_portal_from_the_form_when_unknown(self) -> None:
+        app, _notes = make_app(status=STATUS_CONNECTED)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await until(pilot, lambda: not panel(app).loading)
+            assert panel_values(app)["portal"] == "-"  # GlobalProtect knows none, the form is empty
+            app.screen_stack[0].query_one("#portal", Input).value = "typed.example.com"
+            await read_details(pilot)
+            assert panel_values(app)["portal"] == "typed.example.com"
+
+        run(app, script)
+
+    def test_empty_values(self) -> None:
+        empty = "Gateway Name: \nAssigned IP Address: \nUptime(sec): \n"
+        app, _notes = make_app(status=STATUS_CONNECTED, outputs={"show --details": empty})
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await until(pilot, lambda: not panel(app).loading)
+            values = panel_values(app)
+            assert (values["gateway"], values["ip"], values["since"]) == ("-", "-", "-")
+            panel(app).tick()
+            assert panel_values(app)["since"] == "-"
+
+        run(app, script)
+
+    def test_read_fails(self) -> None:
+        failure = GPCommandFailed("show --details", 1, "", "boom")
+        app, _notes = make_app(status=STATUS_CONNECTED, outputs={"show --details": failure})
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await until(pilot, lambda: not panel(app).loading)
+            error = panel(app).query_one("#panel-error", Static)
+            assert error_shown(app)
+            assert str(error.render()).startswith("Details not read: ")
+            assert "boom" in str(error.render())
+            values = panel_values(app)
+            assert (values["gateway"], values["ip"], values["since"]) == ("-", "-", "-")
+            fake_runner(app).outputs["show --details"] = recorded(
+                "show--details-connected-terminal"
+            )
+            await read_details(pilot)
+            assert not error_shown(app)
+            assert panel_values(app)["ip"] == "10.0.0.5"
+
+        run(app, script)
+
+    def test_read_ends_after_the_app(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+
+        run(app, script)
+        details = ConnectionDetails(assigned_ip="10.0.0.5")
+        app._show_details((), details)  # nothing to show it in: no error
+        app._show_details_error(GPCommandFailed("show --details", 1, ""))
+
+
 SMALL = (80, 24)
 
 
@@ -1650,8 +1819,8 @@ async def layout_problems(pilot: Pilot[None]) -> list[str]:
 
     On each: the copyright line sits on the footer and every other widget lies above it, inside
     the screen; the screen does not scroll; each shown key has a footer entry inside the screen,
-    none over another. The main screen shows its form and no header icon, and the Advanced menu
-    does not scroll. Empty means it all fits.
+    none over another. The main screen shows its form, then (connected) its panel (#48); no header
+    icon; the Advanced menu does not scroll. Empty means it all fits.
     """
     app = pilot.app
     assert isinstance(app, PardusGPApp)
@@ -1712,6 +1881,11 @@ async def layout_problems(pilot: Pilot[None]) -> list[str]:
         problems.append("advanced: the menu scrolls")
     await pilot.press("escape", "f6")
     await page("settings", ("#language", "#theme", "#notifications"))
+    await pilot.press("escape")
+    set_status(app, STATUS_CONNECTED)
+    await until(pilot, lambda: bool(panel(app).display) and not panel(app).loading)
+    rows = ("#panel-portal", "#panel-gateway", "#panel-ip", "#panel-since")
+    await page("connected", ("#status", *rows, "#disconnect"))
     return problems
 
 

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Widgets of the terminal app: the frame of every full screen (#50), the portal field (#44)."""
+"""Widgets of the terminal app: screen frame (#50), portal field (#44), connection panel (#48)."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
+from datetime import datetime, timedelta
 
 from textual import events
 from textual.app import ComposeResult
@@ -10,13 +11,19 @@ from textual.message import Message
 from textual.screen import Screen
 from textual.suggester import SuggestFromList
 from textual.widget import Widget
-from textual.widgets import Button, Footer, Header, Input, OptionList, Static
+from textual.widgets import Button, Footer, Header, Input, Label, OptionList, Static
 from textual.widgets.option_list import Option
 
 from pardus_gp.i18n import _
-from pardus_gp.models import KnownPortal
-from pardus_gp.output import to_text
-from pardus_gp.tui.utils import PORTAL_LIST_ROWS, PORTAL_PLACEHOLDER
+from pardus_gp.models import ConnectionDetails, KnownPortal
+from pardus_gp.output import duration_text, to_text
+from pardus_gp.tui.utils import (
+    FIELD_LABEL_WIDTH,
+    FIELD_MAX_WIDTH,
+    PANEL_TICK_SECONDS,
+    PORTAL_LIST_ROWS,
+    PORTAL_PLACEHOLDER,
+)
 from pardus_gp.utils import APP_COPYRIGHT
 
 
@@ -184,3 +191,99 @@ class PortalField(Vertical):
         """Close the list when the focus leaves it (a click or Tab elsewhere)."""
         if event.widget is self.options and self.is_open:
             self.options.remove_class("open")
+
+
+class ConnectionPanel(Vertical):
+    """What the main screen shows instead of the login form while connected (#48).
+
+    Portal, gateway, assigned address and since when the tunnel is up (with how long, counted
+    on by `tick` without asking GlobalProtect again). Values are ``…`` while being read and ``-``
+    when GlobalProtect leaves them empty.
+    """
+
+    DEFAULT_CSS = f"""
+    ConnectionPanel {{
+        height: auto; width: 100%; max-width: {FIELD_LABEL_WIDTH + FIELD_MAX_WIDTH};
+        border: round $success; padding: 0 1; margin-bottom: 1;
+    }}
+    ConnectionPanel > Horizontal {{ height: 1; }}
+    ConnectionPanel Label {{ color: $text-muted; }}
+    ConnectionPanel .value {{ width: 1fr; }}
+    ConnectionPanel #panel-error {{ color: $error; display: none; }}
+    """
+
+    def __init__(self, *, id: str | None = None) -> None:
+        """Start with every value unknown."""
+        super().__init__(id=id)
+        self.clock: Callable[[], datetime] = datetime.now  # tests set a fixed one
+        self.since: datetime | None = None  # when the tunnel came up, once read
+        self.loading = True  # the details are being read
+
+    def compose(self) -> ComposeResult:
+        """Build one label and value per row, and a (hidden) line for a failed read."""
+        rows = (
+            ("portal", _("Portal")),
+            ("gateway", _("Gateway")),
+            ("ip", _("Assigned address")),
+            ("since", _("Connected since")),
+        )
+        width = max(len(label) for _row, label in rows) + 2  # the longest label, then a gap
+        for row, label in rows:
+            with Horizontal():
+                yield Label(label).set_styles(width=width)
+                yield Static("…", id=f"panel-{row}", classes="value", markup=False)
+        yield Static("", id="panel-error", markup=False)
+
+    def on_mount(self) -> None:
+        """Count the time on every `PANEL_TICK_SECONDS`; the timer stops with the panel."""
+        self.set_interval(PANEL_TICK_SECONDS, self.tick)
+
+    def _set(self, row: str, value: str | None) -> None:
+        # `query`, not `query_one`: a tick may come while the app is closing and the rows are gone
+        for shown in self.query(f"#panel-{row}").results(Static):
+            shown.update("-" if value is None else value)
+
+    def show_loading(self, portal: str | None) -> None:
+        """Show `portal` (if known) and ``…`` for the rest, while the details are read."""
+        self.since = None
+        self.loading = True
+        self._set("portal", portal or "…")
+        for row in ("gateway", "ip", "since"):
+            self._set(row, "…")
+        self.query_one("#panel-error", Static).display = False
+
+    def show_details(self, portal: str | None, details: ConnectionDetails) -> None:
+        """Show `details` of the connection to `portal`."""
+        gateway = details.gateway_name
+        if gateway and details.gateway_ip and details.gateway_ip != gateway:
+            gateway = f"{gateway} ({details.gateway_ip})"
+        self._set("portal", portal)
+        self._set("gateway", gateway or details.gateway_ip)
+        self._set("ip", details.assigned_ip)
+        self.since = (
+            None if details.uptime is None else self.clock() - timedelta(seconds=details.uptime)
+        )
+        self.loading = False
+        self.query_one("#panel-error", Static).display = False
+        self.tick()
+
+    def show_error(self, message: str) -> None:
+        """Say why the details could not be read; the values read are shown as unknown."""
+        error = self.query_one("#panel-error", Static)
+        error.update(message)
+        error.display = True
+        self.loading = False
+        for row in ("gateway", "ip"):
+            self._set(row, None)
+        self.tick()
+
+    def tick(self) -> None:
+        """Count the time since the tunnel came up on (called every second)."""
+        if self.since is None:
+            if not self.loading:
+                self._set("since", None)
+            return
+        now = self.clock()
+        seconds = max(0, int((now - self.since).total_seconds()))
+        pattern = "%H:%M" if self.since.date() == now.date() else "%Y-%m-%d %H:%M"
+        self._set("since", f"{self.since.strftime(pattern)} ({duration_text(seconds)})")

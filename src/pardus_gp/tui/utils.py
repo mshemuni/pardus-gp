@@ -31,6 +31,8 @@ BUSY_RETRY_SECONDS: Final = 0.5
 # adı", plus a space), and the widest a field grows on a wide terminal.
 FIELD_LABEL_WIDTH: Final = 15
 FIELD_MAX_WIDTH: Final = 64
+# Seconds between updates of the connection panel's "connected since" time (#48).
+PANEL_TICK_SECONDS: Final = 1.0
 # Rows of the known-portals list before it scrolls (#44).
 PORTAL_LIST_ROWS: Final = 6
 # States in which GlobalProtect is busy: the main screen is covered and cannot be used.

@@ -6,7 +6,7 @@ Blocking library calls run in thread workers; questions open dialogs (`pardus_gp
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import ClassVar, TypeVar
 
@@ -25,7 +25,7 @@ from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPPortalChanged
 from pardus_gp.frontend import connect_flow
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
-from pardus_gp.models import ConnectionState, KnownPortal, Status
+from pardus_gp.models import ConnectionDetails, ConnectionState, KnownPortal, Status
 from pardus_gp.output import about_lines, to_text
 from pardus_gp.settings import Settings, load_settings
 from pardus_gp.tui.advanced import AdvancedScreen
@@ -46,7 +46,7 @@ from pardus_gp.tui.utils import (
     TEXTUAL_THEMES,
     WATCHER_STOP_TIMEOUT,
 )
-from pardus_gp.tui.widgets import PortalField, page_frame
+from pardus_gp.tui.widgets import ConnectionPanel, PortalField, page_frame
 from pardus_gp.utils import APP_NAME, GP_EVENT_LOG, LOGGER_NAME
 from pardus_gp.watcher import StatusWatcher
 
@@ -98,6 +98,7 @@ class PardusGPApp(App[None]):
         Binding("f2", "connect", _("Connect")),
         Binding("f3", "disconnect", _("Disconnect")),
         Binding("f4", "advanced", _("Advanced")),
+        Binding("f5", "refresh", _("Refresh")),
         Binding("f6", "settings", _("Settings")),
         Binding("f1", "about", _("About")),
         Binding("ctrl+q", "quit", _("Quit")),
@@ -112,6 +113,8 @@ class PardusGPApp(App[None]):
     #status.state-connected {{ color: $success; }}
     #status.state-connecting, #status.state-disconnecting, #status.state-busy {{ color: $warning; }}
     #status.state-error, #status.state-unknown {{ color: $error; }}
+    #form {{ height: auto; }}
+    #panel {{ display: none; }}
     #main .row {{ height: auto; margin-bottom: 1; }}
     #main .row > Label {{ width: {FIELD_LABEL_WIDTH}; }}
     #main .row > Input, #main PortalField {{ width: 1fr; max-width: {FIELD_MAX_WIDTH}; }}
@@ -211,6 +214,8 @@ class PardusGPApp(App[None]):
             and self.screen is not self.screen_stack[0]
         ):
             return False
+        if action == "refresh":
+            return self.panel_shown and self.screen is self.screen_stack[0]
         if action == "connect":
             return True if self.can_connect else None
         if action == "disconnect":
@@ -258,13 +263,15 @@ class PardusGPApp(App[None]):
         """Build the main screen's own widgets: status, login form and buttons."""
         with Vertical(id="main"):
             yield Static(_("Status: …"), id="status", markup=False)
-            with Horizontal(classes="row"):
-                yield Label(_("Portal"))
-                yield PortalField(id="portal-field")
-            with Horizontal(classes="row"):
-                yield Label(_("Username"))
-                yield Input(placeholder=_("asked when needed"), id="username")
-            yield Checkbox(_("Remember password"), id="remember", classes="row")
+            with Vertical(id="form"):
+                with Horizontal(classes="row"):
+                    yield Label(_("Portal"))
+                    yield PortalField(id="portal-field")
+                with Horizontal(classes="row"):
+                    yield Label(_("Username"))
+                    yield Input(placeholder=_("asked when needed"), id="username")
+                yield Checkbox(_("Remember password"), id="remember", classes="row")
+            yield ConnectionPanel(id="panel")
             with Horizontal(id="buttons"):
                 yield Button(_("Connect"), variant="primary", id="connect")
                 yield Button(_("Disconnect"), variant="error", id="disconnect")
@@ -344,6 +351,7 @@ class PardusGPApp(App[None]):
         self.status = message.new
         self.gp_busy = False
         self._show_status(to_text(message.new), message.new.state.value)
+        self._show_panel(message.new.state is ConnectionState.CONNECTED)
         old = message.old
         changed = old is not None and old.state is not message.new.state
         if changed and self.settings.notifications_enabled:
@@ -364,6 +372,61 @@ class PardusGPApp(App[None]):
         self.gp_busy = True
         self._show_status(self._busy_message or self._busy_text(), BUSY_CLASS)
         self._refresh_controls()
+
+    @property
+    def panel_shown(self) -> bool:
+        """Return True while the connection panel stands in for the login form (#48)."""
+        return bool(self._main("#panel", ConnectionPanel).display)
+
+    def _show_panel(self, connected: bool) -> None:
+        """Show the connection panel while connected, else the login form (#48).
+
+        The details are read once, when the panel comes up; F5 reads them again.
+        """
+        if connected == self.panel_shown:
+            return
+        panel = self._main("#panel", ConnectionPanel)
+        form = self._main("#form", Vertical)
+        panel.display = connected
+        form.display = not connected
+        if connected:
+            self.action_refresh()
+            self._main("#disconnect", Button).focus()
+        else:
+            self._main("#portal", Input).focus()
+
+    def action_refresh(self) -> None:
+        """Read the connection details again (F5, while the panel is shown)."""
+        if self.panel_shown:
+            panel = self._main("#panel", ConnectionPanel)
+            panel.show_loading(self._last_portal(self.known))
+            self.details_worker()
+
+    def _last_portal(self, known: Sequence[KnownPortal]) -> str | None:
+        """Return the portal GlobalProtect used last, else the one in the form."""
+        last = next((portal for portal in known if portal.is_last_used), None)
+        if last is not None:
+            return last.address
+        return self._main("#portal", Input).value.strip() or None
+
+    def _finished_panel(self) -> ConnectionPanel | None:
+        """Return the panel for a finished read, or None if the app closed meanwhile."""
+        if not self.screen_stack:
+            return None
+        found = self.screen_stack[0].query("#panel").results(ConnectionPanel)
+        return next(found, None)
+
+    def _show_details(self, known: tuple[KnownPortal, ...], details: ConnectionDetails) -> None:
+        """Show what `details_worker` read."""
+        panel = self._finished_panel()
+        if panel is not None:
+            panel.show_details(self._last_portal(known), details)
+
+    def _show_details_error(self, error: GPError) -> None:
+        """Say in the panel why the details could not be read."""
+        panel = self._finished_panel()
+        if panel is not None:
+            panel.show_error(_("Details not read: {reason}").format(reason=error))
 
     def _show_status(self, text: str, state: str) -> None:
         """Write `text` on the status line, colored for `state` (a state value or "busy")."""
@@ -525,6 +588,18 @@ class PardusGPApp(App[None]):
             "Clear them and connect?"
         ).format(old=error.remembered, new=error.portal)
         return wait_for_dialog(self, lambda: ConfirmScreen(str(error), question)) is True
+
+    @work(thread=True, exclusive=True, group="details")
+    def details_worker(self) -> None:
+        """Read the connection details (and which portal was used) in a thread (#48)."""
+        try:
+            known = self.client.known_portals()
+            details = self.client.details()
+        except GPError as error:
+            logger.warning("details failed: %s", error.code)
+            self.call_from_thread(self._show_details_error, error)
+            return
+        self.call_from_thread(self._show_details, known, details)
 
     @work(thread=True, exclusive=True, group="action")
     def disconnect_worker(self) -> None:
