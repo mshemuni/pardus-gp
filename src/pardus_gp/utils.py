@@ -23,6 +23,10 @@ from pardus_gp.models import ConnectionState
 # ---------------------------------------------------------------- application
 
 APP_NAME: Final = "Pardus GP Client"
+# Shown in every frontend: CLI `--version`, the TUI's footer and About dialog, the GUI's (#42).
+# A name, not translated.
+APP_COPYRIGHT: Final = "© TÜBİTAK BİLGEM"
+APP_LICENSE: Final = "GPL-3.0-or-later"
 LOGGER_NAME: Final = "pardus_gp"
 
 # ---------------------------------------------------------------- GlobalProtect client

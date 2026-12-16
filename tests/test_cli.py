@@ -513,9 +513,16 @@ class TestCommandLine:
         assert out.startswith("usage: pardus-gp")
 
     def test_version_flag(self, capsys: pytest.CaptureFixture[str]) -> None:
+        from pardus_gp import __version__
+
         code, out, _err = run(capsys, "--version")
         assert code == 0
-        assert out.startswith("pardus-gp ")
+        assert out.splitlines() == [
+            f"pardus-gp {__version__}",
+            "Connects to GlobalProtect VPNs through the GlobalProtect Linux client.",
+            "© TÜBİTAK BİLGEM",
+            "License: GPL-3.0-or-later",
+        ]
 
     @pytest.mark.parametrize("argv", [[], ["bogus"], ["--lang", "de", "status"]])
     def test_usage_error(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:

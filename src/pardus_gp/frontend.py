@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What the command line and the TUI share: asking questions and the login flow (#37).
+"""What the frontends share: asking questions, the login flow (#37) and the About text (#42).
 
 A frontend gives a `Terminal` (where questions are asked); `TerminalAuth` and `challenge_handler`
 answer the client's prompts through it, and `connect_flow` connects with saved passwords (#26).
@@ -22,9 +22,23 @@ from pardus_gp.errors import (
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.output import ActionDone
-from pardus_gp.utils import CONFIRM_YES, LOGGER_NAME
+from pardus_gp.utils import APP_COPYRIGHT, APP_LICENSE, CONFIRM_YES, LOGGER_NAME
 
 logger = logging.getLogger(f"{LOGGER_NAME}.frontend")
+
+
+def about_lines(name: str, version: str) -> tuple[str, ...]:
+    """Return the About text, one line each: `name` and `version`, what it is, copyright, license.
+
+    The CLI prints it for ``--version`` (with its program name), the TUI and GUI show it in their
+    About dialogs (with the app name).
+    """
+    return (
+        f"{name} {version}",
+        _("Connects to GlobalProtect VPNs through the GlobalProtect Linux client."),
+        APP_COPYRIGHT,
+        _("License: {license}").format(license=APP_LICENSE),
+    )
 
 
 class Terminal(Protocol):

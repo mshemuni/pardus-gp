@@ -28,6 +28,7 @@ from pardus_gp.errors import (
 from pardus_gp.frontend import (
     Terminal,
     TerminalAuth,
+    about_lines,
     challenge_handler,
     connect_flow,
     last_portal,
@@ -148,6 +149,25 @@ def _pre_parse(argv: Sequence[str]) -> argparse.Namespace:
     return known
 
 
+class _VersionAction(argparse.Action):
+    """``--version``: print the About lines as they are (argparse's own would rewrap them)."""
+
+    def __init__(self, option_strings: Sequence[str], dest: str, help: str | None = None) -> None:
+        """Take no value."""
+        super().__init__(option_strings, dest, nargs=0, default=argparse.SUPPRESS, help=help)
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: object,
+        option_string: str | None = None,
+    ) -> None:
+        """Print the version, copyright and license, then exit with 0."""
+        print("\n".join(about_lines(CLI_PROG, __version__)))
+        parser.exit()
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the parser of the ``pardus-gp`` command line, in the current language."""
     parser = _Parser(
@@ -167,7 +187,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=LOG_LEVELS,
         help=_("how much to log to the journal for this run (journalctl --user -t pardus-gp)"),
     )
-    parser.add_argument("--version", action="version", version=f"{CLI_PROG} {__version__}")
+    parser.add_argument(
+        "--version", action=_VersionAction, help=_("show the version, copyright and license")
+    )
     parser.add_argument(
         "--tui", action="store_true", help=_("open the full-screen terminal app (needs Textual)")
     )

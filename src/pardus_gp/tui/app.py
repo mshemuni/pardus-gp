@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar, TypeVar
 
-from textual import work
+from textual import events, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
@@ -18,9 +18,10 @@ from textual.message import Message
 from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, Static
 
+from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPPortalChanged
-from pardus_gp.frontend import connect_flow
+from pardus_gp.frontend import about_lines, connect_flow
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import ConnectionState, KnownPortal, Status
@@ -32,7 +33,7 @@ from pardus_gp.tui.bridge import (
     dialog_confirm,
     wait_for_dialog,
 )
-from pardus_gp.tui.screens import BusyScreen, ConfirmScreen, QuestionScreen
+from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.utils import (
     BUSY_CLASS,
     BUSY_STATES,
@@ -41,7 +42,7 @@ from pardus_gp.tui.utils import (
     WATCHER_STOP_TIMEOUT,
 )
 from pardus_gp.tui.widgets import PortalField
-from pardus_gp.utils import APP_NAME, GP_EVENT_LOG, LOGGER_NAME
+from pardus_gp.utils import APP_COPYRIGHT, APP_NAME, GP_EVENT_LOG, LOGGER_NAME
 from pardus_gp.watcher import StatusWatcher
 
 logger = logging.getLogger(f"{LOGGER_NAME}.tui")
@@ -82,6 +83,7 @@ class PardusGPApp(App[None]):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("f2", "connect", _("Connect")),
         Binding("f3", "disconnect", _("Disconnect")),
+        Binding("f1", "about", _("About")),
         Binding("ctrl+q", "quit", _("Quit")),
     ]
     CSS = """
@@ -96,6 +98,10 @@ class PardusGPApp(App[None]):
     #remember { margin-top: 1; }
     #buttons { height: auto; margin-top: 1; }
     #buttons Button { margin-right: 2; }
+    #copyright {
+        dock: bottom; margin-bottom: 1; width: 100%; height: 1; padding: 0 1;
+        content-align: right middle; color: $text-muted;
+    }
     """
 
     def __init__(
@@ -221,6 +227,7 @@ class PardusGPApp(App[None]):
                 yield Button(_("Connect"), variant="primary", id="connect")
                 yield Button(_("Disconnect"), variant="error", id="disconnect")
                 yield Button(_("Quit"), id="quit")
+        yield Static(APP_COPYRIGHT, id="copyright", markup=False)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -336,6 +343,16 @@ class PardusGPApp(App[None]):
             return
         self._set_busy(True, _("Disconnecting…"))
         self.disconnect_worker()
+
+    def action_about(self) -> None:
+        """Show the About dialog (F1, or a click on the copyright line, #42)."""
+        if not isinstance(self.screen, AboutScreen):
+            self.push_screen(AboutScreen(about_lines(APP_NAME, __version__)))
+
+    def on_click(self, event: events.Click) -> None:
+        """Open the About dialog when the copyright line is clicked."""
+        if event.widget is not None and event.widget.id == "copyright":
+            self.action_about()
 
     async def action_quit(self) -> None:
         """Ask, then quit (Ctrl+Q, #43)."""

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:27+0300\n"
+"POT-Creation-Date: 2026-12-16 10:33+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -54,6 +54,10 @@ msgstr ""
 #: src/pardus_gp/cli.py
 msgid ""
 "how much to log to the journal for this run (journalctl --user -t pardus-gp)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "show the version, copyright and license"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -493,6 +497,15 @@ msgid "Cancelled at '{prompt}'"
 msgstr ""
 
 #: src/pardus_gp/frontend.py
+msgid "Connects to GlobalProtect VPNs through the GlobalProtect Linux client."
+msgstr ""
+
+#: src/pardus_gp/frontend.py
+#, python-brace-format
+msgid "License: {license}"
+msgstr ""
+
+#: src/pardus_gp/frontend.py
 msgid "The saved password was rejected; type it again."
 msgstr ""
 
@@ -729,6 +742,10 @@ msgstr ""
 
 #: src/pardus_gp/tui/app.py
 msgid "Disconnect"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "About"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py

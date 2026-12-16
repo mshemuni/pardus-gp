@@ -11,14 +11,16 @@ from textual.pilot import Pilot
 from textual.widgets import Button, Checkbox, Input, OptionList, Static
 
 from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
+from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPCommandFailed
+from pardus_gp.frontend import about_lines
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult, ConnectionState, Status
 from pardus_gp.settings import Settings
 from pardus_gp.tui import bridge, run_tui
 from pardus_gp.tui.app import PardusGPApp, StatusChanged, StatusFailed
-from pardus_gp.tui.screens import BusyScreen, ConfirmScreen, QuestionScreen
+from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.widgets import PortalField
 from test_cli import remember
 from test_keyring import MemoryStore
@@ -589,6 +591,64 @@ def field(app: PardusGPApp) -> PortalField:
 def prompts(app: PardusGPApp) -> list[str]:
     options = field(app).options
     return [str(options.get_option_at_index(i).prompt) for i in range(options.option_count)]
+
+
+class TestAbout:
+    def test_copyright_line(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            assert str(app.query_one("#copyright", Static).render()) == "© TÜBİTAK BİLGEM"
+
+        run(app, script)
+
+    def test_f1_opens_about_once(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.press("f1")
+            await until(pilot, lambda: isinstance(app.screen, AboutScreen))
+            screen = app.screen
+            assert isinstance(screen, AboutScreen)
+            assert screen.lines == about_lines("Pardus GP Client", __version__)
+            assert "© TÜBİTAK BİLGEM" in screen.lines
+            app.action_about()
+            await pilot.pause(0.05)
+            assert sum(isinstance(s, AboutScreen) for s in app.screen_stack) == 1
+            await pilot.press("enter")  # OK has the focus
+            await until(pilot, lambda: app.screen is app.screen_stack[0])
+
+        run(app, script)
+
+    def test_click_copyright_and_escape(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.click("#status")  # elsewhere: nothing
+            await pilot.pause(0.05)
+            assert app.screen is app.screen_stack[0]
+            await pilot.click("#copyright")
+            await until(pilot, lambda: isinstance(app.screen, AboutScreen))
+            await pilot.press("escape")
+            await until(pilot, lambda: app.screen is app.screen_stack[0])
+            await pilot.click("#copyright")
+            await until(pilot, lambda: isinstance(app.screen, AboutScreen))
+            await pilot.click("#about-ok")
+            await until(pilot, lambda: app.screen is app.screen_stack[0])
+
+        run(app, script)
+
+    def test_f1_while_busy(self) -> None:
+        app, _notes = make_app(status=BUSY)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await until(pilot, lambda: isinstance(app.screen, BusyScreen))
+            await pilot.press("f1")
+            await until(pilot, lambda: isinstance(app.screen, AboutScreen))
+            await pilot.press("escape")
+            await until(pilot, lambda: isinstance(app.screen, BusyScreen))
+
+        run(app, script)
 
 
 class TestPortalField:

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Dialogs of the terminal app (#37).
 
-A question (hidden for secrets), a yes/no question and a busy notice that blocks the main screen
-while GlobalProtect works.
+A question (hidden for secrets), a yes/no question, a busy notice that blocks the main screen
+while GlobalProtect works, and the About dialog (#42).
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import ClassVar
 
 from textual.app import ComposeResult
@@ -136,8 +136,11 @@ class BusyScreen(ModalScreen[None]):
     BusyScreen #busy-message { width: 100%; content-align: center middle; }
     BusyScreen LoadingIndicator { height: 1; margin-top: 1; }
     """
-    # The app's own Ctrl+Q does not reach this screen (seen with Textual 2.1.2): bind it here too.
-    BINDINGS: ClassVar[list[BindingType]] = [Binding("ctrl+q", "app.quit", show=False)]
+    # The app's own keys do not reach this screen (seen with Textual 2.1.2): bind them here too.
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("ctrl+q", "app.quit", show=False),
+        Binding("f1", "app.about", show=False),
+    ]
 
     def __init__(self, message: str, on_resume: Callable[[], None] | None = None) -> None:
         """Show `message`, e.g. "Connecting…"; `on_resume()` runs when a dialog above closes."""
@@ -161,3 +164,50 @@ class BusyScreen(ModalScreen[None]):
         self.message = message
         if self.is_mounted:
             self.query_one("#busy-message", Static).update(message)
+
+
+class AboutScreen(ModalScreen[None]):
+    """The About dialog (#42): name and version, what it is, copyright and license.
+
+    OK, Enter or Escape closes it.
+    """
+
+    DEFAULT_CSS = """
+    AboutScreen { align: center middle; }
+    AboutScreen > Vertical {
+        width: 64; height: auto; padding: 1 2; border: thick $primary; background: $surface;
+    }
+    AboutScreen #about-name { text-style: bold; }
+    AboutScreen #about-copyright { margin-top: 1; }
+    AboutScreen .buttons { height: auto; margin-top: 1; align-horizontal: right; }
+    """
+    BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "close", show=False)]
+
+    def __init__(self, lines: Sequence[str]) -> None:
+        """Show `lines`: name and version, description, copyright, license."""
+        super().__init__()
+        self.lines = tuple(lines)
+
+    def compose(self) -> ComposeResult:
+        """Build the dialog."""
+        name, description, copyright_line, license_line = self.lines
+        with Vertical():
+            yield Static(name, id="about-name", markup=False)
+            yield Static(description, id="about-description", markup=False)
+            yield Static(copyright_line, id="about-copyright", markup=False)
+            yield Static(license_line, id="about-license", markup=False)
+            with Horizontal(classes="buttons"):
+                yield Button(_("OK"), variant="primary", id="about-ok")
+
+    def on_mount(self) -> None:
+        """Focus OK, so Enter closes."""
+        self.query_one("#about-ok", Button).focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """OK closes."""
+        event.stop()
+        self.dismiss(None)
+
+    def action_close(self) -> None:
+        """Escape closes."""
+        self.dismiss(None)
