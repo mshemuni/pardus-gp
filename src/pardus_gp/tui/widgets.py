@@ -1,20 +1,68 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Widgets of the terminal app: the portal field, an editable dropdown of known portals (#44)."""
+"""Widgets of the terminal app: the frame of every full screen (#50), the portal field (#44)."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
+from textual.screen import Screen
 from textual.suggester import SuggestFromList
-from textual.widgets import Button, Input, OptionList
+from textual.widget import Widget
+from textual.widgets import Button, Footer, Header, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from pardus_gp.i18n import _
 from pardus_gp.models import KnownPortal
 from pardus_gp.output import to_text
 from pardus_gp.tui.utils import PORTAL_LIST_ROWS, PORTAL_PLACEHOLDER
+from pardus_gp.utils import APP_COPYRIGHT
+
+
+class CopyrightLine(Static):
+    """The ``© TÜBİTAK BİLGEM`` line above the key footer (#42); a click opens About."""
+
+    DEFAULT_CSS = """
+    CopyrightLine {
+        dock: bottom; margin-bottom: 1; width: 100%; height: 1; padding: 0 1;
+        content-align: right middle; color: $text-muted;
+    }
+    """
+
+    def __init__(self) -> None:
+        """Show the copyright; the id ``copyright`` is what the app's click handler looks for."""
+        super().__init__(APP_COPYRIGHT, id="copyright", markup=False)
+
+
+def compact_footer() -> Footer:
+    """Return the key footer in its compact style, so every key fits in 80 columns (#50)."""
+    footer = Footer()
+    footer.compact = True  # Textual 2.1.2's Footer takes no `compact` argument
+    return footer
+
+
+def page_frame(body: Iterable[Widget]) -> Iterable[Widget]:
+    """Put `body` in the frame of every full screen: header, copyright line and footer (#50)."""
+    yield Header()
+    yield from body
+    yield CopyrightLine()
+    yield compact_footer()
+
+
+class PageScreen(Screen[None]):
+    """A full screen (not a dialog): its `compose_page` body inside `page_frame` (#50).
+
+    Every full screen of the app derives from this, so each has the copyright line.
+    """
+
+    def compose(self) -> ComposeResult:
+        """Build the frame around `compose_page`."""
+        yield from page_frame(self.compose_page())
+
+    def compose_page(self) -> ComposeResult:
+        """Build the screen's own widgets (override)."""
+        yield from ()
 
 
 class PortalField(Vertical):
@@ -28,9 +76,10 @@ class PortalField(Vertical):
 
     DEFAULT_CSS = f"""
     PortalField {{ height: auto; width: auto; }}
-    PortalField > Horizontal {{ height: auto; width: auto; }}
-    PortalField #portal-toggle {{ min-width: 5; width: 5; }}
-    PortalField #portal-list {{ display: none; width: 65; max-height: {PORTAL_LIST_ROWS + 2}; }}
+    PortalField > Horizontal {{ height: auto; width: 100%; }}
+    PortalField #portal {{ width: 1fr; }}
+    PortalField #portal-toggle {{ min-width: 3; width: 3; height: 1; border: none; }}
+    PortalField #portal-list {{ display: none; width: 100%; max-height: {PORTAL_LIST_ROWS + 2}; }}
     PortalField #portal-list.open {{ display: block; }}
     """
 

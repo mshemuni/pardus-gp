@@ -16,7 +16,7 @@ from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
 from textual.widget import Widget
-from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, Static
+from textual.widgets import Button, Checkbox, Input, Label, Static
 
 from pardus_gp import __version__
 from pardus_gp.appearance import ColorSchemeMonitor, desktop_color_scheme, resolve_theme
@@ -40,12 +40,14 @@ from pardus_gp.tui.settings import SettingsScreen
 from pardus_gp.tui.utils import (
     BUSY_CLASS,
     BUSY_STATES,
+    FIELD_LABEL_WIDTH,
+    FIELD_MAX_WIDTH,
     STATE_CLASS_PREFIX,
     TEXTUAL_THEMES,
     WATCHER_STOP_TIMEOUT,
 )
-from pardus_gp.tui.widgets import PortalField
-from pardus_gp.utils import APP_COPYRIGHT, APP_NAME, GP_EVENT_LOG, LOGGER_NAME
+from pardus_gp.tui.widgets import PortalField, page_frame
+from pardus_gp.utils import APP_NAME, GP_EVENT_LOG, LOGGER_NAME
 from pardus_gp.watcher import StatusWatcher
 
 logger = logging.getLogger(f"{LOGGER_NAME}.tui")
@@ -100,22 +102,24 @@ class PardusGPApp(App[None]):
         Binding("f1", "about", _("About")),
         Binding("ctrl+q", "quit", _("Quit")),
     ]
-    CSS = """
-    #main { padding: 1 2; height: auto; }
-    #status { text-style: bold; margin-bottom: 1; }
-    #status.state-connected { color: $success; }
-    #status.state-connecting, #status.state-disconnecting, #status.state-busy { color: $warning; }
-    #status.state-error, #status.state-unknown { color: $error; }
-    #main Label { margin-top: 1; }
-    #main Input { width: 60; }
-    #main PortalField Input { width: 60; }
-    #remember { margin-top: 1; }
-    #buttons { height: auto; margin-top: 1; }
-    #buttons Button { margin-right: 2; }
-    #copyright {
-        dock: bottom; margin-bottom: 1; width: 100%; height: 1; padding: 0 1;
-        content-align: right middle; color: $text-muted;
-    }
+    # No command palette: its theme switcher and ^p key would compete with Settings (#50).
+    ENABLE_COMMAND_PALETTE = False
+    # Fits 80x24 (#50): labels left of one-line fields, compact footer, no header icon.
+    CSS = f"""
+    HeaderIcon {{ display: none; }}
+    #main {{ padding: 1 2; height: auto; }}
+    #status {{ text-style: bold; margin-bottom: 1; }}
+    #status.state-connected {{ color: $success; }}
+    #status.state-connecting, #status.state-disconnecting, #status.state-busy {{ color: $warning; }}
+    #status.state-error, #status.state-unknown {{ color: $error; }}
+    #main .row {{ height: auto; margin-bottom: 1; }}
+    #main .row > Label {{ width: {FIELD_LABEL_WIDTH}; }}
+    #main .row > Input, #main PortalField {{ width: 1fr; max-width: {FIELD_MAX_WIDTH}; }}
+    #main Input {{ height: 1; border: none; padding: 0 1; }}
+    #main Input:focus {{ background-tint: $primary 30%; }}
+    #main #remember {{ height: 1; border: none; padding: 0; margin: 0 0 1 {FIELD_LABEL_WIDTH}; }}
+    #buttons {{ height: auto; }}
+    #buttons Button {{ margin-right: 2; }}
     """
 
     def __init__(
@@ -247,21 +251,24 @@ class PardusGPApp(App[None]):
     # ------------------------------------------------------------ layout
 
     def compose(self) -> ComposeResult:
-        """Build the main screen."""
-        yield Header()
+        """Build the main screen in the frame every full screen shares (#50)."""
+        yield from page_frame(self._compose_main())
+
+    def _compose_main(self) -> ComposeResult:
+        """Build the main screen's own widgets: status, login form and buttons."""
         with Vertical(id="main"):
             yield Static(_("Status: …"), id="status", markup=False)
-            yield Label(_("Portal"))
-            yield PortalField(id="portal-field")
-            yield Label(_("Username"))
-            yield Input(placeholder=_("asked when needed"), id="username")
-            yield Checkbox(_("Remember password"), id="remember")
+            with Horizontal(classes="row"):
+                yield Label(_("Portal"))
+                yield PortalField(id="portal-field")
+            with Horizontal(classes="row"):
+                yield Label(_("Username"))
+                yield Input(placeholder=_("asked when needed"), id="username")
+            yield Checkbox(_("Remember password"), id="remember", classes="row")
             with Horizontal(id="buttons"):
                 yield Button(_("Connect"), variant="primary", id="connect")
                 yield Button(_("Disconnect"), variant="error", id="disconnect")
                 yield Button(_("Quit"), id="quit")
-        yield Static(APP_COPYRIGHT, id="copyright", markup=False)
-        yield Footer()
 
     def on_mount(self) -> None:
         """Fill in the last-used portal, set the theme and start watching the status."""

@@ -27,6 +27,10 @@ PORTAL_PLACEHOLDER: Final = "vpn.example.com"
 # times, this many seconds apart, before the Advanced screen reports it (#38).
 BUSY_RETRIES: Final = 4
 BUSY_RETRY_SECONDS: Final = 0.5
+# Main screen (#50): width of the labels left of the fields (the longest label, "Kullanıcı
+# adı", plus a space), and the widest a field grows on a wide terminal.
+FIELD_LABEL_WIDTH: Final = 15
+FIELD_MAX_WIDTH: Final = 64
 # Rows of the known-portals list before it scrolls (#44).
 PORTAL_LIST_ROWS: Final = 6
 # States in which GlobalProtect is busy: the main screen is covered and cannot be used.

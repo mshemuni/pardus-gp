@@ -15,12 +15,9 @@ from typing import TYPE_CHECKING, ClassVar
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.screen import Screen
 from textual.widgets import (
     Button,
     ContentSwitcher,
-    Footer,
-    Header,
     Input,
     Label,
     OptionList,
@@ -58,6 +55,7 @@ from pardus_gp.output import (
 from pardus_gp.tui.bridge import ScreenTerminal, dialog_challenge_handler
 from pardus_gp.tui.screens import ConfirmScreen, QuestionScreen
 from pardus_gp.tui.utils import BUSY_RETRIES, BUSY_RETRY_SECONDS
+from pardus_gp.tui.widgets import PageScreen
 from pardus_gp.utils import GP_LOG_LEVELS, LOGGER_NAME
 
 if TYPE_CHECKING:
@@ -465,14 +463,14 @@ ADVANCED_ITEMS: tuple[str, ...] = (
 INFORMATION_ITEMS = ADVANCED_ITEMS[:9]
 
 
-class AdvancedScreen(Screen[None]):
+class AdvancedScreen(PageScreen):
     """Every other command: information views, then actions. Escape goes back."""
 
     CSS = """
     AdvancedScreen > Horizontal { height: 1fr; }
-    AdvancedScreen #advanced-menu { width: 30; height: 100%; }
+    AdvancedScreen #advanced-menu { width: 37; height: 100%; }  /* no Turkish item wraps (#50) */
     AdvancedScreen ContentSwitcher { width: 1fr; height: 100%; padding: 0 1; }
-    AdvancedScreen #certificate-path { width: 60; }
+    AdvancedScreen #certificate-path { width: 1fr; max-width: 60; }
     """
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("escape", "back", _("Back")),
@@ -485,15 +483,13 @@ class AdvancedScreen(Screen[None]):
         """Return the app."""
         return self.app  # type: ignore[return-value]
 
-    def compose(self) -> ComposeResult:
+    def compose_page(self) -> ComposeResult:
         """Build the menu and the panes."""
         panes = self._panes()
-        yield Header()
         with Horizontal():
             yield OptionList(*self._menu(panes), id="advanced-menu", markup=False)
             with ContentSwitcher(initial="details"):
                 yield from panes
-        yield Footer()
 
     @staticmethod
     def _menu(panes: Sequence["Pane"]) -> list[Option]:

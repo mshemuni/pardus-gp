@@ -2,16 +2,22 @@
 """Tests for the terminal app (pardus_gp.tui, #37), headless with Textual's Pilot and fakes."""
 
 import asyncio
-from collections.abc import Awaitable, Callable
+import itertools
+import os
+import subprocess
+import sys
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from textual.pilot import Pilot
+from textual.screen import ModalScreen, Screen
 from textual.widgets import (
     Button,
     Checkbox,
     ContentSwitcher,
+    Footer,
     Input,
     OptionList,
     Select,
@@ -19,6 +25,7 @@ from textual.widgets import (
     Switch,
     Tree,
 )
+from textual.widgets._footer import FooterKey
 
 from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp import __version__
@@ -35,7 +42,7 @@ from pardus_gp.tui.advanced import AdvancedScreen, Pane, when_free
 from pardus_gp.tui.app import DesktopSchemeChanged, PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.settings import SettingsScreen
-from pardus_gp.tui.widgets import PortalField
+from pardus_gp.tui.widgets import PageScreen, PortalField
 from test_cli import remember
 from test_keyring import MemoryStore
 
@@ -661,6 +668,22 @@ class TestAbout:
             await until(pilot, lambda: isinstance(app.screen, AboutScreen))
             await pilot.click("#about-ok")
             await until(pilot, lambda: app.screen is app.screen_stack[0])
+
+        run(app, script)
+
+    @pytest.mark.parametrize("key", ["f4", "f6"])
+    def test_click_copyright_on_other_screens(self, key: str) -> None:
+        app, _notes = make_app(outputs=ADVANCED_OUTPUTS)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await until(pilot, lambda: app.status is not None)
+            await pilot.press(key)
+            await until(pilot, lambda: isinstance(app.screen, (AdvancedScreen, SettingsScreen)))
+            page = app.screen
+            await pilot.click("#copyright")
+            await until(pilot, lambda: isinstance(app.screen, AboutScreen))
+            await pilot.press("escape")
+            await until(pilot, lambda: app.screen is page)
 
         run(app, script)
 
@@ -1617,3 +1640,146 @@ class TestRunTui:
     def test_defaults(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(PardusGPApp, "run", lambda self: None)
         run_tui()
+
+
+SMALL = (80, 24)
+
+
+async def layout_problems(pilot: Pilot[None]) -> list[str]:
+    """Return what does not fit at 80x24 (#50) on the main, Advanced and Settings screens.
+
+    On each: the copyright line sits on the footer and every other widget lies above it, inside
+    the screen; the screen does not scroll; each shown key has a footer entry inside the screen,
+    none over another. The main screen shows its form and no header icon, and the Advanced menu
+    does not scroll. Empty means it all fits.
+    """
+    app = pilot.app
+    assert isinstance(app, PardusGPApp)
+    await until(pilot, lambda: app.status is not None)
+    problems: list[str] = []
+    width, height = SMALL
+
+    async def page(name: str, required: tuple[str, ...]) -> None:
+        await pilot.pause()  # the footer lays its keys out again after the bindings change
+        screen = app.screen
+        copyright_line = screen.query("#copyright")
+        if not copyright_line or copyright_line.first().region != (0, height - 2, width, 1):
+            problems.append(f"{name}: no copyright line on the footer")
+            return
+        above = height - 2
+        for widget in screen.query("*"):
+            in_footer = isinstance(widget, Footer) or any(
+                isinstance(ancestor, Footer) for ancestor in widget.ancestors
+            )
+            region = widget.region
+            shown = widget.display and widget.visible and region.area
+            if in_footer or widget.id == "copyright" or not shown:
+                continue
+            if region.right > width or region.bottom > above:
+                problems.append(f"{name}: {widget!r} at {region}")
+        problems.extend(
+            f"{name}: {selector} not shown"
+            for selector in required
+            if not screen.query_one(selector).region.area
+        )
+        if screen.max_scroll_x or screen.max_scroll_y:
+            problems.append(f"{name}: the screen scrolls")
+        if any(icon.display for icon in screen.query("HeaderIcon")):
+            problems.append(f"{name}: header icon shown")
+        keys = list(screen.query(FooterKey))
+        shown_keys = [b for b in screen.active_bindings.values() if b.binding.show]
+        if len(keys) != len(shown_keys):
+            problems.append(f"{name}: {len(keys)} footer keys for {len(shown_keys)} bindings")
+        problems.extend(
+            f"{name}: key {key.description!r} at {key.region}"
+            for key in keys
+            if not key.region.area or key.region.right > width or key.region.bottom > height
+        )
+        regions = sorted(key.region for key in keys)
+        problems.extend(
+            f"{name}: footer keys overlap at {right}"
+            for left, right in itertools.pairwise(regions)
+            if right.x < left.right
+        )
+
+    await page(
+        "main", ("#status", "#portal", "#portal-toggle", "#username", "#remember", "#connect")
+    )
+    await pilot.press("f4")
+    await page("advanced", ("#advanced-menu",))
+    menu = app.screen.query_one("#advanced-menu", OptionList)
+    if menu.max_scroll_y:
+        problems.append("advanced: the menu scrolls")
+    await pilot.press("escape", "f6")
+    await page("settings", ("#language", "#theme", "#notifications"))
+    return problems
+
+
+def small_terminal_problems() -> list[str]:
+    """Return `layout_problems` of a new app at 80x24 in the active language."""
+    app, _notes = make_app(outputs=ADVANCED_OUTPUTS)
+    problems: list[str] = []
+
+    async def main() -> None:
+        async with app.run_test(size=SMALL) as pilot:
+            problems.extend(await layout_problems(pilot))
+
+    asyncio.run(main())
+    return problems
+
+
+# Turkish labels are translated when the app's modules load, so a new interpreter checks them.
+TURKISH_SCRIPT = """
+import sys
+sys.modules["gi"] = None  # no keyring, no desktop theme
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from pardus_gp import set_language
+set_language("tr", localedir=Path(sys.argv[2]))
+import test_tui
+print("\\n".join(test_tui.small_terminal_problems()))
+"""
+
+
+class TestSmallTerminal:
+    """Everything fits a standard 80x24 terminal (#50)."""
+
+    def test_english(self) -> None:
+        assert small_terminal_problems() == []
+
+    def test_turkish(self, locale_dir: Path, tmp_path: Path) -> None:
+        env = {**os.environ, "HOME": str(tmp_path), "LANGUAGE": "tr"}
+        result = subprocess.run(  # noqa: S603 - our own interpreter and script
+            [sys.executable, "-c", TURKISH_SCRIPT, str(Path(__file__).parent), str(locale_dir)],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+            timeout=60,
+        )
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == ""
+
+    def test_no_command_palette(self) -> None:
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.press("ctrl+p")
+            await pilot.pause()
+            assert pilot.app.screen is pilot.app.screen_stack[0]
+
+        app, _notes = make_app()
+        run(app, script)
+
+    def test_every_full_screen_has_the_frame(self) -> None:
+        """Every screen of the app is a dialog or a `PageScreen`, with the copyright line."""
+        import pardus_gp.tui.advanced
+        import pardus_gp.tui.screens
+        import pardus_gp.tui.settings  # noqa: F401 - load every screen class
+
+        def subclasses(cls: type[Screen[Any]]) -> Iterator[type[Screen[Any]]]:
+            for sub in cls.__subclasses__():
+                yield sub
+                yield from subclasses(sub)
+
+        ours = [cls for cls in subclasses(Screen) if cls.__module__.startswith("pardus_gp.")]
+        assert {AdvancedScreen, SettingsScreen, AboutScreen} <= set(ours)
+        assert [cls for cls in ours if not issubclass(cls, (ModalScreen, PageScreen))] == []

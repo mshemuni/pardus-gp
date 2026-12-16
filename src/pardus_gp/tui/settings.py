@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING, ClassVar
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical
-from textual.screen import Screen
-from textual.widgets import Footer, Header, Label, Select, Static, Switch
+from textual.widgets import Label, Select, Static, Switch
 
 from pardus_gp.i18n import _
 from pardus_gp.settings import save_settings, settings_path
+from pardus_gp.tui.widgets import PageScreen
 from pardus_gp.utils import LANGUAGE_NAMES, LOGGER_NAME, SETTING_SYSTEM, SUPPORTED_LANGUAGES
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(LOGGER_NAME)
 
 
-class SettingsScreen(Screen[None]):
+class SettingsScreen(PageScreen):
     """Pardus GP Client's own settings. Every change is saved at once; Escape goes back."""
 
     CSS = """
@@ -45,13 +45,12 @@ class SettingsScreen(Screen[None]):
         """Return the app."""
         return self.app  # type: ignore[return-value]
 
-    def compose(self) -> ComposeResult:
+    def compose_page(self) -> ComposeResult:
         """Build one row per setting."""
         settings = self.gp_app.settings
         languages = [(_("System default"), SETTING_SYSTEM)]
         languages += [(LANGUAGE_NAMES[code], code) for code in SUPPORTED_LANGUAGES]
         themes = [(_("System"), SETTING_SYSTEM), (_("Light"), "light"), (_("Dark"), "dark")]
-        yield Header()
         with Vertical(id="settings"):
             with Horizontal(classes="setting"):
                 yield Label(_("Language"))
@@ -68,7 +67,6 @@ class SettingsScreen(Screen[None]):
             yield Static(
                 _("Saved in {path}").format(path=settings_path()), id="settings-file", markup=False
             )
-        yield Footer()
 
     def on_mount(self) -> None:
         """Start on the first setting."""
