@@ -805,7 +805,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] connection panel and Disconnect while connected (#52)
   - [x] Advanced page (#53)
   - [x] Settings page, theme and language (#54)
-- [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
+- [x] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
 - [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
 
 ## Open questions
@@ -924,3 +924,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | The CLI does not echo the OTP either (#10): a real MFA login on the VM (CLI-only 6.2.8-1057) through `PtyRunner`, the code typed hidden by the user, gave `OTP Kodunu Giriniz:` then `Connecting...` / `Connected` with the code nowhere in the output. With the password result, secrets never reach `CommandResult.stdout`, so the runner needs no redaction | from user (confirm #10), Claude (probe) |
 | 2026-12-16 | M5 closed: the GTK 4 + libadwaita desktop app is done (#51-#55: main page, connected panel, Advanced and Settings pages, About, dark/light, asks before closing), built and checked on the Pardus 25.2 VM and on Pardus 23 (libadwaita 1.2). Next: M6 (Turkish translation complete, packaging) | from user |
 | 2026-12-16 | M2 nearly closed: issues #1–#15 are all done; `show --status` while connected recorded from a real MFA connect on the VM (`show--status-connected.txt`, raw bytes; the parser reads it as is). Left open: checking `import-certificate`'s passphrase prompt and success text, which needs a certificate in GlobalProtect on the VM | from user (skip the certificate), Claude |
+| 2026-12-16 | M6 Turkish translation done: `po/tr.po` covers library, CLI, TUI and GUI (288 messages, none untranslated or fuzzy), judged good enough by the user. Next: packaging | from user |
