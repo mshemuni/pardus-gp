@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:52+0300\n"
+"POT-Creation-Date: 2026-12-16 11:03+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -324,6 +324,10 @@ msgstr ""
 
 #: src/pardus_gp/client.py src/pardus_gp/runner.py
 msgid "Timeout must be a positive number, got {timeout!r}"
+msgstr ""
+
+#: src/pardus_gp/client.py
+msgid "another command of this program is still running"
 msgstr ""
 
 #: src/pardus_gp/client.py

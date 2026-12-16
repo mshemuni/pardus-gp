@@ -20,7 +20,9 @@ Example::
 
 import errno
 import logging
-from collections.abc import Sequence
+import threading
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 from pardus_gp.auth import Authentication, CertificateAuth, PasscodeAnswer
@@ -110,10 +112,15 @@ from pardus_gp.utils import (
     GP_SSL_ONLY_VALUES,
     LOGGER_NAME,
     MIN_GP_VERSION,
+    SESSION_WAIT,
     Checker,
 )
 
 logger = logging.getLogger(LOGGER_NAME)
+
+# One turn at the client for the whole process (#45): GlobalProtect's session is per user, not per
+# `GlobalProtect` object. Re-entrant, so a command may run another inside its turn.
+_SESSION = threading.RLock()
 
 
 def ends_at(output: str, question: str, answer: str = "") -> bool:
@@ -139,6 +146,7 @@ class GlobalProtect:
         auth: Authentication | None = None,
         timeout: float = DEFAULT_TIMEOUT,
         connect_timeout: float = CONNECT_TIMEOUT,
+        session_wait: float = SESSION_WAIT,
     ) -> None:
         """Create a client.
 
@@ -148,12 +156,13 @@ class GlobalProtect:
             auth: default login method for `connect` (can be overridden per call).
             timeout: seconds a one-shot command may run.
             connect_timeout: seconds ``connect`` may run, not counting time spent answering.
+            session_wait: seconds a command waits for another command of this program (#45).
 
         Raises:
             ValueError: a timeout is not a positive number.
 
         """
-        for value in (timeout, connect_timeout):
+        for value in (timeout, connect_timeout, session_wait):
             if not Checker.is_positive_number(value):
                 raise ValueError(
                     _("Timeout must be a positive number, got {timeout!r}").format(timeout=value)
@@ -165,10 +174,29 @@ class GlobalProtect:
         self.auth = auth
         self.timeout = timeout
         self.connect_timeout = connect_timeout
+        self.session_wait = session_wait
         self._version: Version | None = None
         self._commands: tuple[CommandSpec, ...] | None = None
 
     # ------------------------------------------------------------ running
+
+    @contextmanager
+    def _session(self, args: Sequence[str]) -> Iterator[None]:
+        """Hold this program's turn at the client while `args` runs (#45).
+
+        The client runs one session at a time (#41): two of our own threads running commands at
+        once would refuse each other. So every command of this process takes `_SESSION` first and
+        waits up to `session_wait` seconds for the one before it. Behind a long command (a connect
+        waiting for an OTP) the wait ends with `GPBusy`, and nothing is run.
+        """
+        if not _SESSION.acquire(timeout=self.session_wait):
+            command = " ".join(args)
+            logger.debug("no turn at the client for %s", args[0] if args else "?")
+            raise GPBusy(command, 0, "", _("another command of this program is still running"))
+        try:
+            yield
+        finally:
+            _SESSION.release()
 
     def _run(self, *args: str) -> CommandResult:
         """Run a command the client must accept.
@@ -180,7 +208,9 @@ class GlobalProtect:
             GPCommandFailed: the command failed (see `_check`).
 
         """
-        return self._check(self.runner.run(args, timeout=self.timeout))
+        with self._session(args):
+            result = self.runner.run(args, timeout=self.timeout)
+        return self._check(result)
 
     @staticmethod
     def _check(result: CommandResult) -> CommandResult:
@@ -268,7 +298,8 @@ class GlobalProtect:
 
         """
         if self._commands is None:
-            result = self.runner.run(("help",), timeout=self.timeout)
+            with self._session(("help",)):
+                result = self.runner.run(("help",), timeout=self.timeout)
             self._commands = parse_commands(result.stdout)
         return self._commands
 
@@ -463,9 +494,10 @@ class GlobalProtect:
                 confirms.append((prompt.text, answer))
             return answer
 
-        result = self.interactive_runner.run_interactive(
-            args, respond=respond, patterns=patterns, timeout=timeout
-        )
+        with self._session(args):
+            result = self.interactive_runner.run_interactive(
+                args, respond=respond, patterns=patterns, timeout=timeout
+            )
         result = self._check(result)
         if confirms and ends_at(result.stdout, *confirms[-1]):
             raise GPChallengeCancelled(confirms[-1][0])
@@ -817,7 +849,9 @@ class GlobalProtect:
             GPTimeout: it did not finish in time.
 
         """
-        result = self._check(self.runner.run(("collect-log",), timeout=COLLECT_LOG_TIMEOUT))
+        with self._session(("collect-log",)):
+            result = self.runner.run(("collect-log",), timeout=COLLECT_LOG_TIMEOUT)
+        result = self._check(result)
         path = find_support_file(result.stdout)
         if path is None:
             raise GPCommandFailed(result.command, result.returncode, result.stdout)

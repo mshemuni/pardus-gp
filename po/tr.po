@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:52+0300\n"
+"POT-Creation-Date: 2026-12-16 11:03+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -330,6 +330,10 @@ msgstr "Kesildi"
 #: src/pardus_gp/client.py src/pardus_gp/runner.py
 msgid "Timeout must be a positive number, got {timeout!r}"
 msgstr "Zaman aşımı pozitif bir sayı olmalı, {timeout!r} verildi"
+
+#: src/pardus_gp/client.py
+msgid "another command of this program is still running"
+msgstr "bu programın başka bir komutu hâlâ çalışıyor"
 
 #: src/pardus_gp/client.py
 msgid "no output"
@@ -872,7 +876,8 @@ msgstr "Ağı yeniden keşfet"
 msgid ""
 "Drops the tunnel and connects again to the best gateway. Only while "
 "connected."
-msgstr "Tüneli kapatır ve en iyi ağ geçidine yeniden bağlanır. Yalnızca bağlıyken."
+msgstr ""
+"Tüneli kapatır ve en iyi ağ geçidine yeniden bağlanır. Yalnızca bağlıyken."
 
 #: src/pardus_gp/tui/advanced.py
 msgid "Rediscover"
@@ -914,7 +919,9 @@ msgstr "GlobalProtect günlük düzeyi"
 msgid ""
 "GlobalProtect's own logging (not ours). Only debug and dump are offered; "
 "there is no way back to a quieter level."
-msgstr "GlobalProtect'in kendi günlüğü (bizimki değil). Yalnızca debug ve dump sunulur; daha sessiz bir düzeye geri dönülemez."
+msgstr ""
+"GlobalProtect'in kendi günlüğü (bizimki değil). Yalnızca debug ve dump "
+"sunulur; daha sessiz bir düzeye geri dönülemez."
 
 #: src/pardus_gp/tui/advanced.py
 #, python-brace-format
@@ -933,7 +940,9 @@ msgstr "Destek arşivi"
 msgid ""
 "Saves GlobalProtect's logs in an archive for the help desk. It contains "
 "details of this computer."
-msgstr "GlobalProtect günlüklerini yardım masası için bir arşive kaydeder. Arşiv bu bilgisayarın ayrıntılarını içerir."
+msgstr ""
+"GlobalProtect günlüklerini yardım masası için bir arşive kaydeder. Arşiv bu "
+"bilgisayarın ayrıntılarını içerir."
 
 #: src/pardus_gp/tui/advanced.py
 msgid "Save archive"
@@ -953,7 +962,8 @@ msgstr "Sertifika içe aktar"
 
 #: src/pardus_gp/tui/advanced.py
 msgid "Imports a client certificate (.p12). Its passphrase is asked if needed."
-msgstr "Bir istemci sertifikasını (.p12) içe aktarır. Gerekirse parolası sorulur."
+msgstr ""
+"Bir istemci sertifikasını (.p12) içe aktarır. Gerekirse parolası sorulur."
 
 #: src/pardus_gp/tui/advanced.py
 msgid "Import"
@@ -976,7 +986,9 @@ msgstr "Kayıtlı kimlik bilgilerini kaldır"
 msgid ""
 "Clears GlobalProtect's saved username and password, and the password saved "
 "here for its portal. GlobalProtect also disconnects."
-msgstr "GlobalProtect'in kayıtlı kullanıcı adını ve parolasını, ayrıca portalı için burada kayıtlı parolayı siler. GlobalProtect bağlantıyı da keser."
+msgstr ""
+"GlobalProtect'in kayıtlı kullanıcı adını ve parolasını, ayrıca portalı için "
+"burada kayıtlı parolayı siler. GlobalProtect bağlantıyı da keser."
 
 #: src/pardus_gp/tui/advanced.py
 msgid "Remove"

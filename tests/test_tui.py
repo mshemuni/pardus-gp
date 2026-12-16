@@ -62,7 +62,7 @@ def make_app(
         by_command={"disconnect": GONE, **(by_command or {})},
     )
     app = PardusGPApp(
-        client=GlobalProtect(runner, interactive_runner=interactive),
+        client=GlobalProtect(runner, interactive_runner=interactive, session_wait=0.5),
         keyring=PasswordKeyring(MemoryStore()) if keyring is None else keyring,
         settings=Settings() if settings is None else settings,
         event_log=None,

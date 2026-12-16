@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests for pardus_gp.client (GlobalProtect), with recorded output."""
 
+import threading
+import time
+from collections.abc import Sequence
+
 import pytest
 
 from fakes import CLI_BUILD, FakeRunner, cli_build_runner, fixture, ui_build_runner
@@ -35,6 +39,10 @@ class TestInit:
     def test_bad_timeout(self, timeout: object) -> None:
         with pytest.raises(ValueError, match="Timeout"):
             GlobalProtect(ui_build_runner(), timeout=timeout)  # type: ignore[arg-type]
+
+    def test_bad_session_wait(self) -> None:
+        with pytest.raises(ValueError, match="Timeout"):
+            GlobalProtect(ui_build_runner(), session_wait=0)
 
 
 class TestVersion:
@@ -107,6 +115,70 @@ class TestRun:
         with pytest.raises(GPCommandFailed) as info:
             client._run("disconnect")
         assert (info.value.returncode, info.value.output) == (2, "out\nerr\n")
+
+
+class SlowRunner(FakeRunner):
+    """Records how many commands run at once (#45)."""
+
+    def __init__(self, outputs: dict[str, str]) -> None:
+        super().__init__(outputs)
+        self.running = 0
+        self.most = 0
+        self.gate = threading.Lock()
+
+    def run(self, args: Sequence[str], *, timeout: float) -> CommandResult:
+        with self.gate:
+            self.running += 1
+            self.most = max(self.most, self.running)
+        time.sleep(0.05)
+        try:
+            return super().run(args, timeout=timeout)
+        finally:
+            with self.gate:
+                self.running -= 1
+
+
+class TestSession:
+    """Our own commands wait for each other instead of colliding (#45)."""
+
+    def test_threads_take_turns(self) -> None:
+        runner = SlowRunner({"show --status": "GlobalProtect status: Disconnected\n"})
+        clients = [GlobalProtect(runner), GlobalProtect(runner)]  # one lock per process
+        threads = [threading.Thread(target=clients[n % 2].status) for n in range(6)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert runner.most == 1
+        assert len(runner.calls) == 6
+
+    def test_gives_up_behind_a_long_command(self) -> None:
+        runner = FakeRunner({"show --status": "GlobalProtect status: Disconnected\n"})
+        client = GlobalProtect(runner, session_wait=0.05)
+        started, finish = threading.Event(), threading.Event()
+
+        def long_command() -> None:
+            with client._session(("connect",)):
+                started.set()
+                finish.wait(5)
+
+        holder = threading.Thread(target=long_command)
+        holder.start()
+        started.wait(5)
+        try:
+            with pytest.raises(GPBusy) as info:
+                client.status()
+            assert info.value.command == "show --status"
+            assert runner.calls == []  # nothing was run
+        finally:
+            finish.set()
+            holder.join()
+        assert client.status().state is ConnectionState.DISCONNECTED
+
+    def test_reentrant(self) -> None:
+        client = GlobalProtect(FakeRunner({"show --status": "GlobalProtect status: Connected\n"}))
+        with client._session(("outer",)):
+            assert client.status().state is ConnectionState.CONNECTED
 
 
 class TestErrorText:

@@ -37,6 +37,10 @@ GP_BINARY_PATH: Final = Path("/usr/bin/globalprotect")
 MIN_GP_VERSION: Final = (6, 2, 8)
 # Seconds a one-shot command may run.
 DEFAULT_TIMEOUT: Final = 30.0
+# Seconds a command waits for another command of this program to end (#45). The client runs one
+# session at a time and each command takes about 1.2 s, so a few short ones queue well within it;
+# behind a connect waiting for an OTP the wait ends with `GPBusy`.
+SESSION_WAIT: Final = 10.0
 # `show --version` prints e.g. "GlobalProtect: 6.2.8-1057".
 GP_VERSION_PATTERN: Final = re.compile(
     r"GlobalProtect:\s*(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:-(?P<build>\d+))?"
