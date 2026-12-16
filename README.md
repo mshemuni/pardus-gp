@@ -70,6 +70,9 @@ the systemd journal: `journalctl --user -t pardus-gp -f` (`--log-level debug` fo
 ```bash
 python -m venv .venv
 .venv/bin/pip install -c constraints-dev.txt -e ".[dev]"
+# GTK 4 type stubs for mypy (the GUI); tox -e type does this itself:
+PYGOBJECT_STUB_CONFIG=Gtk4,Gdk4,Soup3 .venv/bin/pip install --no-deps \
+    --no-binary pygobject-stubs pygobject-stubs==2.20.0
 .venv/bin/tox            # tests (3.13, 3.14), lint, type check, translation check
 ```
 

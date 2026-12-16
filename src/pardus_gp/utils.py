@@ -293,6 +293,13 @@ SMS_CHALLENGE_PATTERN: Final = re.compile(
 )
 CONFIRM_YES: Final = "y"
 CONFIRM_NO: Final = "n"
+# A yes/no question's own hint, dropped when a frontend shows Yes/No buttons instead
+# (`pardus_gp.dialogs`, TUI and GUI).
+YES_NO_HINT_PATTERN: Final = re.compile(
+    r"\s*(\[\s*y\s*/\s*N\s*\]|\(\s*y\s*/\s*n\s*\))\s*\??\s*$", re.I
+)
+# Seconds a worker waiting for a dialog's answer sleeps between checks that the app still runs.
+DIALOG_POLL_SECONDS: Final = 0.2
 # Host name, IPv4 or [IPv6] address, optional :port. Must not start with "-".
 HOST_PATTERN: Final = re.compile(r"(?=.{1,253}$)[A-Za-z0-9\[][A-Za-z0-9.:\[\]_-]*")
 # Shown instead of secrets in repr() and logs.
@@ -313,6 +320,7 @@ CLI_USAGE_CODE: Final = "usage"
 CLI_OS_ERROR_CODE: Final = "os_error"
 CLI_INTERRUPTED_CODE: Final = "interrupted"
 CLI_TUI_UNAVAILABLE_CODE: Final = "tui_unavailable"  # --tui without Textual
+CLI_GUI_UNAVAILABLE_CODE: Final = "gui_unavailable"  # --gui without GTK 4 / libadwaita
 # Questions are asked on the controlling terminal, so they work with stdin piped (--password-stdin).
 TTY_PATH: Final = Path("/dev/tty")
 # Set and not empty: no colors (https://no-color.org).

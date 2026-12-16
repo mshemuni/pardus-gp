@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Constants and the `Fixer` / `Checker` helpers of the terminal app (todo.md §5)."""
 
-import re
 from collections.abc import Mapping
 from typing import Final
 
@@ -13,14 +12,8 @@ TEXTUAL_THEMES: Final[Mapping[str, str]] = {
     utils.THEME_LIGHT: "textual-light",
     utils.THEME_DARK: "textual-dark",
 }
-# A yes/no question's own hint, dropped when the TUI shows Yes/No buttons instead.
-YES_NO_HINT_PATTERN: Final = re.compile(
-    r"\s*(\[\s*y\s*/\s*N\s*\]|\(\s*y\s*/\s*n\s*\))\s*\??\s*$", re.I
-)
 # Seconds the app waits for the status watcher to stop when it quits.
 WATCHER_STOP_TIMEOUT: Final = 3.0
-# Seconds a waiting worker sleeps between checks that the app still runs.
-DIALOG_POLL_SECONDS: Final = 0.2
 # Placeholder of the portal field.
 PORTAL_PLACEHOLDER: Final = "vpn.example.com"
 # A command refused because GlobalProtect is busy (e.g. our own status poll) is tried this many

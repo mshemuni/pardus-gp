@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:23+0300\n"
+"POT-Creation-Date: 2026-12-16 15:16+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -61,7 +61,11 @@ msgid "open the full-screen terminal app (needs Textual)"
 msgstr ""
 
 #: src/pardus_gp/cli.py
-msgid "theme of the terminal app for this run (with --tui)"
+msgid "open the desktop app (needs GTK 4 and libadwaita)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "theme of the app for this run (with --tui or --gui)"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -315,15 +319,29 @@ msgid ""
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid ""
+"The desktop app needs GTK 4 and libadwaita: install python3-gi, gir1.2-"
+"gtk-4.0 and gir1.2-adw-1."
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "give --tui or --gui, not both"
+msgstr ""
+
+#: src/pardus_gp/cli.py
 msgid "--tui takes no command"
 msgstr ""
 
 #: src/pardus_gp/cli.py
-msgid "--theme needs --tui"
+msgid "--gui takes no command"
 msgstr ""
 
 #: src/pardus_gp/cli.py
-msgid "give a command (see pardus-gp --help), or --tui"
+msgid "--theme needs --tui or --gui"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "give a command (see pardus-gp --help), --tui or --gui"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -538,6 +556,104 @@ msgstr ""
 #: src/pardus_gp/frontend.py
 #, python-brace-format
 msgid "GlobalProtect's log level is now {level}."
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Status: …"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Status unknown: {reason}"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "GlobalProtect is busy with another command…"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Type a portal to connect to."
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid ""
+"GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
+"and connect?"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Quitting does not change the VPN connection."
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Quit {app}?"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Connect"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "About"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/app.py
+#: src/pardus_gp/gui/windows/main.py
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Quit"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
+msgid "Connecting…"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "Cancel"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "OK"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "No"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "Yes"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/main.py
+#, python-brace-format
+msgid "About {app}"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/main.py
+msgid "Main Menu"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
+#: src/pardus_gp/tui/widgets.py
+msgid "Portal"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
+msgid "Username"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
+msgid "Remember password"
+msgstr ""
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/widgets.py
+msgid "Known portals"
 msgstr ""
 
 #: src/pardus_gp/journal.py
@@ -984,10 +1100,6 @@ msgid "Removing the saved credentials…"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
-msgid "Connect"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
 msgid "Disconnect"
 msgstr ""
 
@@ -1000,35 +1112,7 @@ msgid "Settings"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
-msgid "About"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Quit"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "GlobalProtect is busy with another command…"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Status: …"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
-msgid "Portal"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Username"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
 msgid "asked when needed"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Remember password"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
@@ -1050,20 +1134,7 @@ msgstr ""
 
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
-msgid "Status unknown: {reason}"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
 msgid "Details not read: {reason}"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Type a portal to connect to."
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-msgid "Connecting…"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
@@ -1075,39 +1146,7 @@ msgid "Disconnecting…"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
-msgid "Quitting does not change the VPN connection."
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid "Quit {app}?"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid ""
-"GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
-"and connect?"
-msgstr ""
-
-#: src/pardus_gp/tui/app.py
 msgid "Not connected."
-msgstr ""
-
-#: src/pardus_gp/tui/screens.py
-msgid "OK"
-msgstr ""
-
-#: src/pardus_gp/tui/screens.py
-msgid "Cancel"
-msgstr ""
-
-#: src/pardus_gp/tui/screens.py
-msgid "Yes"
-msgstr ""
-
-#: src/pardus_gp/tui/screens.py
-msgid "No"
 msgstr ""
 
 #: src/pardus_gp/tui/settings.py
@@ -1154,10 +1193,6 @@ msgstr ""
 #: src/pardus_gp/tui/settings.py
 #, python-brace-format
 msgid "Settings not saved: {reason}"
-msgstr ""
-
-#: src/pardus_gp/tui/widgets.py
-msgid "Known portals"
 msgstr ""
 
 #: src/pardus_gp/tui/widgets.py

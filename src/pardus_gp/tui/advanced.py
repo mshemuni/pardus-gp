@@ -29,6 +29,7 @@ from textual.widgets.option_list import Option
 from pardus_gp import __version__
 from pardus_gp.challenge import ChallengeHandler
 from pardus_gp.client import GlobalProtect
+from pardus_gp.dialogs import DialogTerminal, dialog_challenge_handler
 from pardus_gp.errors import GPBusy, GPError
 from pardus_gp.frontend import (
     TerminalAuth,
@@ -52,7 +53,6 @@ from pardus_gp.output import (
     WelcomePage,
     to_text,
 )
-from pardus_gp.tui.bridge import ScreenTerminal, dialog_challenge_handler
 from pardus_gp.tui.screens import ConfirmScreen, QuestionScreen
 from pardus_gp.tui.utils import BUSY_RETRIES, BUSY_RETRY_SECONDS
 from pardus_gp.tui.widgets import PageScreen
@@ -508,7 +508,7 @@ class AdvancedScreen(PageScreen):
             return dialog_challenge_handler(self.app, _question, ConfirmScreen)
 
         def run_rediscover(_value: str) -> ActionDone:
-            auth = TerminalAuth(ScreenTerminal(self.app, _question))
+            auth = TerminalAuth(DialogTerminal(self.app, _question))
             return rediscover(client, auth, handler())
 
         def run_remove(_value: str) -> ActionDone:

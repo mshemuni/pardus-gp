@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ask questions from worker threads: the library's prompts as dialogs (#37).
+"""Ask questions from worker threads: the library's prompts as dialogs (TUI #37, GUI #51).
 
 `GlobalProtect.connect` blocks in a worker thread and calls back when GlobalProtect asks
-something. These helpers open a dialog on the app's own thread and wait for the answer.
+something. These helpers open a dialog on the app's own thread and wait for the answer. They
+need no UI toolkit: each frontend passes a `DialogHost` (Textual's `App` is one; the GUI has its
+own) and builds its own dialogs.
 """
 
 import queue
@@ -10,12 +12,11 @@ from collections.abc import Callable
 from typing import Any, Protocol
 
 from pardus_gp.challenge import Challenge, ChallengeHandler, ChallengeKind
-from pardus_gp.tui.utils import DIALOG_POLL_SECONDS, YES_NO_HINT_PATTERN
-from pardus_gp.utils import CONFIRM_NO, CONFIRM_YES
+from pardus_gp.utils import CONFIRM_NO, CONFIRM_YES, DIALOG_POLL_SECONDS, YES_NO_HINT_PATTERN
 
 
 class DialogHost(Protocol):
-    """What the helpers need from the app: Textual's `App` has all of it."""
+    """What the helpers need from the app: Textual's `App` has all of it, the GUI builds one."""
 
     @property
     def is_running(self) -> bool:
@@ -51,7 +52,7 @@ def strip_yes_no(question: str) -> str:
     return YES_NO_HINT_PATTERN.sub("", question).strip()
 
 
-class ScreenTerminal:
+class DialogTerminal:
     """A `pardus_gp.frontend.Terminal` that asks in dialogs: used from worker threads.
 
     `say` keeps the text and shows it above the next question.

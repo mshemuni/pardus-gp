@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:23+0300\n"
+"POT-Creation-Date: 2026-12-16 15:10+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -60,8 +60,12 @@ msgid "open the full-screen terminal app (needs Textual)"
 msgstr "tam ekran terminal uygulamasını aç (Textual gerekir)"
 
 #: src/pardus_gp/cli.py
-msgid "theme of the terminal app for this run (with --tui)"
-msgstr "bu çalıştırma için terminal uygulamasının teması (--tui ile)"
+msgid "open the desktop app (needs GTK 4 and libadwaita)"
+msgstr "masaüstü uygulamasını aç (GTK 4 ve libadwaita gerekir)"
+
+#: src/pardus_gp/cli.py
+msgid "theme of the app for this run (with --tui or --gui)"
+msgstr "bu çalıştırma için uygulamanın teması (--tui ya da --gui ile)"
 
 #: src/pardus_gp/cli.py
 msgid "COMMAND"
@@ -320,16 +324,30 @@ msgstr ""
 "da pip install \"pardus-gp[tui]\")."
 
 #: src/pardus_gp/cli.py
+msgid ""
+"The desktop app needs GTK 4 and libadwaita: install python3-gi, gir1.2-"
+"gtk-4.0 and gir1.2-adw-1."
+msgstr "Masaüstü uygulaması GTK 4 ve libadwaita ister: python3-gi, gir1.2-gtk-4.0 ve gir1.2-adw-1 paketlerini kurun."
+
+#: src/pardus_gp/cli.py
+msgid "give --tui or --gui, not both"
+msgstr "--tui ya da --gui verin, ikisini birden değil"
+
+#: src/pardus_gp/cli.py
 msgid "--tui takes no command"
 msgstr "--tui bir komut almaz"
 
 #: src/pardus_gp/cli.py
-msgid "--theme needs --tui"
-msgstr "--theme, --tui ile kullanılır"
+msgid "--gui takes no command"
+msgstr "--gui bir komut almaz"
 
 #: src/pardus_gp/cli.py
-msgid "give a command (see pardus-gp --help), or --tui"
-msgstr "bir komut verin (bkz. pardus-gp --help) ya da --tui"
+msgid "--theme needs --tui or --gui"
+msgstr "--theme, --tui ya da --gui ile kullanılır"
+
+#: src/pardus_gp/cli.py
+msgid "give a command (see pardus-gp --help), --tui or --gui"
+msgstr "bir komut verin (bkz. pardus-gp --help), --tui ya da --gui"
 
 #: src/pardus_gp/cli.py
 msgid "Interrupted"
@@ -563,6 +581,106 @@ msgstr ""
 #, python-brace-format
 msgid "GlobalProtect's log level is now {level}."
 msgstr "GlobalProtect'in günlük düzeyi artık {level}."
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Status: …"
+msgstr "Durum: …"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Status unknown: {reason}"
+msgstr "Durum bilinmiyor: {reason}"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "GlobalProtect is busy with another command…"
+msgstr "GlobalProtect başka bir komutla meşgul…"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Type a portal to connect to."
+msgstr "Bağlanmak için bir portal yazın."
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid ""
+"GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
+"and connect?"
+msgstr ""
+"GlobalProtect, {old} için kayıtlı kimlik bilgilerini {new} adresine "
+"gönderir. Bunlar temizlenip bağlanılsın mı?"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "Quitting does not change the VPN connection."
+msgstr "Çıkmak VPN bağlantısını değiştirmez."
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Quit {app}?"
+msgstr "{app} kapatılsın mı?"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Connect"
+msgstr "Bağlan"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/tui/app.py
+msgid "About"
+msgstr "Hakkında"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/app.py
+#: src/pardus_gp/gui/windows/main.py
+msgid "Keyboard Shortcuts"
+msgstr "Klavye Kısayolları"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/gui/windows/main.py
+#: src/pardus_gp/tui/app.py
+msgid "Quit"
+msgstr "Çık"
+
+#: src/pardus_gp/gui/windows/app.py src/pardus_gp/tui/app.py
+msgid "Connecting…"
+msgstr "Bağlanıyor…"
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "Cancel"
+msgstr "İptal"
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "OK"
+msgstr "Tamam"
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "No"
+msgstr "Hayır"
+
+#: src/pardus_gp/gui/windows/dialogs.py src/pardus_gp/tui/screens.py
+msgid "Yes"
+msgstr "Evet"
+
+#: src/pardus_gp/gui/windows/main.py
+#, python-brace-format
+msgid "About {app}"
+msgstr "{app} Hakkında"
+
+#: src/pardus_gp/gui/windows/main.py
+msgid "Main Menu"
+msgstr "Ana Menü"
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
+#: src/pardus_gp/tui/widgets.py
+msgid "Portal"
+msgstr "Portal"
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
+msgid "Username"
+msgstr "Kullanıcı adı"
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/app.py
+msgid "Remember password"
+msgstr "Parolayı hatırla"
+
+#: src/pardus_gp/gui/windows/main.py src/pardus_gp/tui/widgets.py
+msgid "Known portals"
+msgstr "Bilinen portallar"
 
 #: src/pardus_gp/journal.py
 msgid "Not a log level: {name!r} (choose from {choices})"
@@ -1019,10 +1137,6 @@ msgid "Removing the saved credentials…"
 msgstr "Kayıtlı kimlik bilgileri kaldırılıyor…"
 
 #: src/pardus_gp/tui/app.py
-msgid "Connect"
-msgstr "Bağlan"
-
-#: src/pardus_gp/tui/app.py
 msgid "Disconnect"
 msgstr "Bağlantıyı kes"
 
@@ -1035,36 +1149,8 @@ msgid "Settings"
 msgstr "Ayarlar"
 
 #: src/pardus_gp/tui/app.py
-msgid "About"
-msgstr "Hakkında"
-
-#: src/pardus_gp/tui/app.py
-msgid "Quit"
-msgstr "Çık"
-
-#: src/pardus_gp/tui/app.py
-msgid "GlobalProtect is busy with another command…"
-msgstr "GlobalProtect başka bir komutla meşgul…"
-
-#: src/pardus_gp/tui/app.py
-msgid "Status: …"
-msgstr "Durum: …"
-
-#: src/pardus_gp/tui/app.py src/pardus_gp/tui/widgets.py
-msgid "Portal"
-msgstr "Portal"
-
-#: src/pardus_gp/tui/app.py
-msgid "Username"
-msgstr "Kullanıcı adı"
-
-#: src/pardus_gp/tui/app.py
 msgid "asked when needed"
 msgstr "gerektiğinde sorulur"
-
-#: src/pardus_gp/tui/app.py
-msgid "Remember password"
-msgstr "Parolayı hatırla"
 
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
@@ -1089,21 +1175,8 @@ msgstr "{app} şimdi yeniden başlatılsın mı?"
 
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
-msgid "Status unknown: {reason}"
-msgstr "Durum bilinmiyor: {reason}"
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
 msgid "Details not read: {reason}"
 msgstr "Ayrıntılar okunamadı: {reason}"
-
-#: src/pardus_gp/tui/app.py
-msgid "Type a portal to connect to."
-msgstr "Bağlanmak için bir portal yazın."
-
-#: src/pardus_gp/tui/app.py
-msgid "Connecting…"
-msgstr "Bağlanıyor…"
 
 #: src/pardus_gp/tui/app.py
 msgid "Disconnect from the VPN?"
@@ -1114,42 +1187,8 @@ msgid "Disconnecting…"
 msgstr "Bağlantı kesiliyor…"
 
 #: src/pardus_gp/tui/app.py
-msgid "Quitting does not change the VPN connection."
-msgstr "Çıkmak VPN bağlantısını değiştirmez."
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid "Quit {app}?"
-msgstr "{app} kapatılsın mı?"
-
-#: src/pardus_gp/tui/app.py
-#, python-brace-format
-msgid ""
-"GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
-"and connect?"
-msgstr ""
-"GlobalProtect, {old} için kayıtlı kimlik bilgilerini {new} adresine "
-"gönderir. Bunlar temizlenip bağlanılsın mı?"
-
-#: src/pardus_gp/tui/app.py
 msgid "Not connected."
 msgstr "Bağlı değil."
-
-#: src/pardus_gp/tui/screens.py
-msgid "OK"
-msgstr "Tamam"
-
-#: src/pardus_gp/tui/screens.py
-msgid "Cancel"
-msgstr "İptal"
-
-#: src/pardus_gp/tui/screens.py
-msgid "Yes"
-msgstr "Evet"
-
-#: src/pardus_gp/tui/screens.py
-msgid "No"
-msgstr "Hayır"
 
 #: src/pardus_gp/tui/settings.py
 msgid "System default"
@@ -1196,10 +1235,6 @@ msgstr "Kayıt yeri: {path}"
 #, python-brace-format
 msgid "Settings not saved: {reason}"
 msgstr "Ayarlar kaydedilmedi: {reason}"
-
-#: src/pardus_gp/tui/widgets.py
-msgid "Known portals"
-msgstr "Bilinen portallar"
 
 #: src/pardus_gp/tui/widgets.py
 msgid "Connected since"

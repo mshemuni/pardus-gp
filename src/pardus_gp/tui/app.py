@@ -2,7 +2,7 @@
 """The main screen of the terminal app: live status, connect and disconnect (#37).
 
 Everything is clickable and works from the keyboard (Tab between fields, Enter to connect).
-Blocking library calls run in thread workers; questions open dialogs (`pardus_gp.tui.bridge`).
+Blocking library calls run in thread workers; questions open dialogs (`pardus_gp.dialogs`).
 """
 
 import logging
@@ -21,6 +21,12 @@ from textual.widgets import Button, Checkbox, Input, Label, Static
 from pardus_gp import __version__
 from pardus_gp.appearance import ColorSchemeMonitor, desktop_color_scheme, resolve_theme
 from pardus_gp.client import GlobalProtect
+from pardus_gp.dialogs import (
+    DialogTerminal,
+    dialog_challenge_handler,
+    dialog_confirm,
+    wait_for_dialog,
+)
 from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPPortalChanged
 from pardus_gp.frontend import connect_flow
 from pardus_gp.i18n import _
@@ -29,12 +35,6 @@ from pardus_gp.models import ConnectionDetails, ConnectionState, KnownPortal, St
 from pardus_gp.output import about_lines, to_text
 from pardus_gp.settings import Settings, load_settings
 from pardus_gp.tui.advanced import AdvancedScreen
-from pardus_gp.tui.bridge import (
-    ScreenTerminal,
-    dialog_challenge_handler,
-    dialog_confirm,
-    wait_for_dialog,
-)
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
 from pardus_gp.tui.settings import SettingsScreen
 from pardus_gp.tui.utils import (
@@ -551,7 +551,7 @@ class PardusGPApp(App[None]):
     @work(thread=True, exclusive=True, group="action")
     def connect_worker(self, portal: str, username: str | None, remember: bool) -> None:
         """Connect in a thread; questions open dialogs."""
-        terminal = ScreenTerminal(self, _question)
+        terminal = DialogTerminal(self, _question)
         handler = dialog_challenge_handler(self, _question, ConfirmScreen)
         confirm = dialog_confirm(self, ConfirmScreen)
         forget_saved = False

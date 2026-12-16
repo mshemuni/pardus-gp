@@ -65,6 +65,7 @@ from pardus_gp.settings import (
     settings_path,
 )
 from pardus_gp.utils import (
+    CLI_GUI_UNAVAILABLE_CODE,
     CLI_INTERRUPTED_CODE,
     CLI_OS_ERROR_CODE,
     CLI_PROG,
@@ -152,6 +153,7 @@ def _pre_parse(argv: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("-m", "--machine-readable", action="store_true")
     parser.add_argument("--log-level", choices=LOG_LEVELS)
     parser.add_argument("--tui", action="store_true")
+    parser.add_argument("--gui", action="store_true")
     known, _rest = parser.parse_known_args(argv)
     return known
 
@@ -180,7 +182,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--tui", action="store_true", help=_("open the full-screen terminal app (needs Textual)")
     )
     parser.add_argument(
-        "--theme", choices=THEMES, help=_("theme of the terminal app for this run (with --tui)")
+        "--gui", action="store_true", help=_("open the desktop app (needs GTK 4 and libadwaita)")
+    )
+    parser.add_argument(
+        "--theme", choices=THEMES, help=_("theme of the app for this run (with --tui or --gui)")
     )
     commands = parser.add_subparsers(dest="command", metavar=_("COMMAND"))
 
@@ -514,10 +519,10 @@ def main(
     set_language(resolve_language(early.lang, settings))
     # Without a journal, stderr gets the log only when --log-level asks for it: errors are
     # printed anyway, and repeating them as log lines is noise.
-    # The TUI owns the screen, so it never logs to stderr.
+    # The apps (TUI, GUI) own the screen, so they never log to stderr.
     with log_to_journal(
         early.log_level or settings.log_level,
-        fallback=None if early.log_level is None or early.tui else sys.stderr,
+        fallback=None if early.log_level is None or early.tui or early.gui else sys.stderr,
     ):
         return _run(
             argv,
@@ -567,6 +572,30 @@ def _run_tui(
     return EXIT_OK
 
 
+def _run_gui(
+    client: GlobalProtect | None,
+    keyring: PasswordKeyring | None,
+    report: Callable[[str, str, int], int],
+    *,
+    theme: str | None = None,
+) -> int:
+    """Run the desktop app; a missing PyGObject, GTK 4 or libadwaita is reported like an error."""
+    try:
+        from pardus_gp.gui import run_gui
+        from pardus_gp.gui.windows import app as _app  # noqa: F401 - fails without GTK
+    except (ImportError, ValueError) as error:  # gi.require_version raises ValueError
+        logger.warning("gui unavailable: %s", error)
+        return report(
+            CLI_GUI_UNAVAILABLE_CODE,
+            _(
+                "The desktop app needs GTK 4 and libadwaita: install python3-gi, "
+                "gir1.2-gtk-4.0 and gir1.2-adw-1."
+            ),
+            EXIT_ERROR,
+        )
+    return EXIT_OK if run_gui(client=client, keyring=keyring, theme=theme) == 0 else EXIT_ERROR
+
+
 def _run(
     argv: Sequence[str],
     *,
@@ -583,14 +612,20 @@ def _run(
     command = "?"
     try:
         args = build_parser().parse_args(argv)
+        if args.tui and args.gui:
+            raise UsageError(_("give --tui or --gui, not both"))
         if args.tui:
             if args.command is not None:
                 raise UsageError(_("--tui takes no command"))
             return _run_tui(client, keyring, report, theme=args.theme, language=args.lang)
+        if args.gui:
+            if args.command is not None:
+                raise UsageError(_("--gui takes no command"))
+            return _run_gui(client, keyring, report, theme=args.theme)
         if args.theme is not None:
-            raise UsageError(_("--theme needs --tui"))
+            raise UsageError(_("--theme needs --tui or --gui"))
         if args.command is None:
-            raise UsageError(_("give a command (see pardus-gp --help), or --tui"))
+            raise UsageError(_("give a command (see pardus-gp --help), --tui or --gui"))
         command = args.command
         logger.debug("command: %s", command)
         result = run_command(

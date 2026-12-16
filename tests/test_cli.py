@@ -8,7 +8,9 @@ import runpy
 import select
 import sys
 import time
+import types
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -565,6 +567,58 @@ class TestTui:
         assert "needs Textual" in err
 
 
+class TestGui:
+    """``--gui`` starts the desktop app (#51); GTK itself is never imported here."""
+
+    @pytest.fixture
+    def windows(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Stand in for the GTK module, which the dev environment may lack."""
+        monkeypatch.setitem(sys.modules, "pardus_gp.gui.windows.app", types.ModuleType("app"))
+
+    @pytest.mark.usefixtures("windows")
+    @pytest.mark.parametrize(("status", "code"), [(0, 0), (1, 1)])
+    def test_passes_options(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+        status: int,
+        code: int,
+    ) -> None:
+        calls: list[dict[str, object]] = []
+
+        def run_gui(**kwargs: object) -> int:
+            calls.append(kwargs)
+            return status
+
+        monkeypatch.setattr("pardus_gp.gui.run_gui", run_gui)
+        client = make_client()
+        assert run(capsys, "--gui", "--theme", "light", client=client)[0] == code
+        assert calls[0]["theme"] == "light"
+        assert calls[0]["client"] is client
+
+    @pytest.mark.parametrize("error", [ImportError("no gi"), ValueError("Namespace Adw")])
+    def test_without_gtk(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+        error: Exception,
+    ) -> None:
+        import builtins
+
+        real_import = builtins.__import__
+
+        def fake_import(name: str, *args: Any, **kwargs: Any) -> Any:
+            if name == "pardus_gp.gui.windows":
+                raise error
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.delitem(sys.modules, "pardus_gp.gui.windows.app", raising=False)
+        monkeypatch.setattr(builtins, "__import__", fake_import)
+        code, _out, err = run(capsys, "--gui")
+        assert code == 1
+        assert "GTK 4 and libadwaita" in err
+
+
 class TestCommandLine:
     @pytest.mark.parametrize("argv", [["--help"], ["connect", "--help"]])
     def test_help(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:
@@ -587,6 +641,8 @@ class TestCommandLine:
             ["--theme", "dark", "status"],
             ["--tui", "status"],
             ["--tui", "--theme", "blue"],
+            ["--gui", "status"],
+            ["--tui", "--gui"],
         ],
     )
     def test_usage_error(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:

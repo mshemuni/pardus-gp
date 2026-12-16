@@ -38,7 +38,7 @@ from pardus_gp.models import CommandResult, ConnectionDetails, ConnectionState, 
 from pardus_gp.output import about_lines
 from pardus_gp.parser import clean_output
 from pardus_gp.settings import Settings, load_settings, settings_path
-from pardus_gp.tui import bridge, run_tui
+from pardus_gp.tui import run_tui
 from pardus_gp.tui.advanced import AdvancedScreen, Pane, when_free
 from pardus_gp.tui.app import DesktopSchemeChanged, PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
@@ -1469,44 +1469,6 @@ class TestWhenFree:
         with pytest.raises(GPBusy):
             when_free(call)
         assert len(tries) == 4
-
-
-class TestBridge:
-    class Host:
-        def __init__(self, running: bool) -> None:
-            self.is_running = running
-            self.screens: list[Any] = []
-
-        def call_from_thread(self, callback: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-            return callback(*args, **kwargs)
-
-        def push_screen(self, screen: Any, callback: Callable[[Any], None] | None = None) -> Any:
-            self.screens.append(screen)
-            return None
-
-    def test_app_gone_gives_none(self) -> None:
-        host = self.Host(running=False)
-        assert bridge.wait_for_dialog(host, lambda: "dialog") is None
-        assert host.screens == ["dialog"]
-
-    def test_terminal(self) -> None:
-        host = self.Host(running=False)
-        terminal = bridge.ScreenTerminal(host, lambda message, prompt, secret: (message, prompt))
-        assert terminal.available() is False
-        terminal.say("Hello")
-        assert terminal.ask("Password: ", secret=True) is None
-        assert host.screens == [("Hello", "Password:")]
-
-    @pytest.mark.parametrize(
-        ("question", "shown"),
-        [
-            ("Save it? [y/N] ", "Save it?"),
-            ("Do you want to continue(y/n)?", "Do you want to continue"),
-            ("Plain question?", "Plain question?"),
-        ],
-    )
-    def test_strip_yes_no(self, question: str, shown: str) -> None:
-        assert bridge.strip_yes_no(question) == shown
 
 
 async def open_settings(pilot: Pilot[None]) -> SettingsScreen:
