@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0300\n"
+"POT-Creation-Date: 2026-12-16 10:21+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -343,7 +343,9 @@ msgstr "Yanıtlamak için pardus-gp'yi bir terminalde çalıştırın."
 msgid ""
 "GlobalProtect runs one command at a time, e.g. a connect that waits for a "
 "password or code in another window."
-msgstr "GlobalProtect aynı anda tek bir komut çalıştırır; örneğin başka bir pencerede parola ya da kod bekleyen bir bağlantı."
+msgstr ""
+"GlobalProtect aynı anda tek bir komut çalıştırır; örneğin başka bir "
+"pencerede parola ya da kod bekleyen bir bağlantı."
 
 #: src/pardus_gp/cli.py
 #, python-brace-format
@@ -354,7 +356,9 @@ msgstr "{prog}: hata: {message}"
 msgid ""
 "The terminal app needs Textual: install python3-textual (or pip install "
 "\"pardus-gp[tui]\")."
-msgstr "Terminal uygulaması için Textual gerekir: python3-textual paketini kurun (ya da pip install \"pardus-gp[tui]\")."
+msgstr ""
+"Terminal uygulaması için Textual gerekir: python3-textual paketini kurun (ya "
+"da pip install \"pardus-gp[tui]\")."
 
 #: src/pardus_gp/cli.py
 msgid "--tui takes no command"
@@ -459,7 +463,9 @@ msgstr "GlobalProtect bağlı değil; '{command}' hiçbir şey yapmadı: {reason
 msgid ""
 "GlobalProtect is busy with another command; '{command}' was not run. Try "
 "again when it ends."
-msgstr "GlobalProtect başka bir komutla meşgul; '{command}' çalıştırılmadı. O bittiğinde yeniden deneyin."
+msgstr ""
+"GlobalProtect başka bir komutla meşgul; '{command}' çalıştırılmadı. O "
+"bittiğinde yeniden deneyin."
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -793,15 +799,30 @@ msgid "Connecting…"
 msgstr "Bağlanıyor…"
 
 #: src/pardus_gp/tui/app.py
+msgid "Disconnect from the VPN?"
+msgstr "VPN bağlantısı kesilsin mi?"
+
+#: src/pardus_gp/tui/app.py
 msgid "Disconnecting…"
 msgstr "Bağlantı kesiliyor…"
+
+#: src/pardus_gp/tui/app.py
+msgid "Quitting does not change the VPN connection."
+msgstr "Çıkmak VPN bağlantısını değiştirmez."
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Quit {app}?"
+msgstr "{app} kapatılsın mı?"
 
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
 msgid ""
 "GlobalProtect would send the saved credentials of {old} to {new}. Clear them "
 "and connect?"
-msgstr "GlobalProtect, {old} için kayıtlı kimlik bilgilerini {new} adresine gönderir. Bunlar temizlenip bağlanılsın mı?"
+msgstr ""
+"GlobalProtect, {old} için kayıtlı kimlik bilgilerini {new} adresine "
+"gönderir. Bunlar temizlenip bağlanılsın mı?"
 
 #: src/pardus_gp/tui/app.py
 msgid "Not connected."

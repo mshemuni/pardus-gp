@@ -136,6 +136,8 @@ class BusyScreen(ModalScreen[None]):
     BusyScreen #busy-message { width: 100%; content-align: center middle; }
     BusyScreen LoadingIndicator { height: 1; margin-top: 1; }
     """
+    # The app's own Ctrl+Q does not reach this screen (seen with Textual 2.1.2): bind it here too.
+    BINDINGS: ClassVar[list[BindingType]] = [Binding("ctrl+q", "app.quit", show=False)]
 
     def __init__(self, message: str, on_resume: Callable[[], None] | None = None) -> None:
         """Show `message`, e.g. "Connecting…"; `on_resume()` runs when a dialog above closes."""

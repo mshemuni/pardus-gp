@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 10:14+0300\n"
+"POT-Creation-Date: 2026-12-16 10:21+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -773,7 +773,20 @@ msgid "Connecting…"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
+msgid "Disconnect from the VPN?"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
 msgid "Disconnecting…"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid "Quitting does not change the VPN connection."
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Quit {app}?"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py

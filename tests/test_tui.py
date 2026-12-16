@@ -201,7 +201,53 @@ class TestMainScreen:
 
         async def script(pilot: Pilot[None]) -> None:
             await pilot.click("#quit")
-            await pilot.pause()
+            screen = await choose(pilot, yes=True)
+            assert screen.question == "Quit Pardus GP Client?"
+            assert "does not change the VPN connection" in screen.message
+
+        run(app, script)
+        assert app.return_code == 0
+
+    @pytest.mark.parametrize("yes", [False, None])
+    def test_quit_refused(self, yes: bool | None) -> None:
+        app, _notes = make_app()
+        still_running: list[bool] = []
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.press("ctrl+q")
+            await choose(pilot, yes=yes)
+            await pilot.pause(0.05)
+            still_running.append(app.is_running)
+            assert app.screen is app.screen_stack[0]
+
+        run(app, script)
+        assert still_running == [True]
+
+    def test_quit_key_twice_opens_one_dialog(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await pilot.press("ctrl+q")
+            await until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+            await app.action_quit()
+            app.action_disconnect()
+            await pilot.pause(0.05)
+            assert sum(isinstance(screen, ConfirmScreen) for screen in app.screen_stack) == 1
+            await choose(pilot, yes=True)
+
+        run(app, script)
+        assert app.return_code == 0
+
+    def test_quit_while_busy(self) -> None:
+        app, _notes = make_app(status=BUSY)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await until(pilot, lambda: isinstance(app.screen, BusyScreen))
+            await pilot.press("ctrl+q")
+            await choose(pilot, yes=False)
+            assert isinstance(app.screen, BusyScreen)
+            await pilot.press("ctrl+q")
+            await choose(pilot, yes=True)
 
         run(app, script)
         assert app.return_code == 0
@@ -433,10 +479,44 @@ class TestDisconnect:
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             await pilot.click("#disconnect")
+            screen = await choose(pilot, yes=True)
+            assert screen.question == "Disconnect from the VPN?"
             await idle(pilot)
 
         run(app, script)
         assert notes[-1] == ("Disconnected", "information")
+
+    @pytest.mark.parametrize("yes", [False, None])
+    def test_disconnect_refused(self, yes: bool | None) -> None:
+        app, notes = make_app(status=STATUS_CONNECTED)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await pilot.press("f3")
+            await choose(pilot, yes=yes)
+            await pilot.pause(0.05)
+            assert not app.busy
+            assert buttons(app) == (False, True)
+
+        run(app, script)
+        assert interactive(app).calls == []
+        assert notes == []
+
+    def test_disconnected_meanwhile(self) -> None:
+        # The tunnel went down while the question was open: Yes does nothing then.
+        app, _notes = make_app(status=STATUS_CONNECTED, settings=Settings(notifications="off"))
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            await pilot.press("f3")
+            await until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+            app.post_message(StatusChanged(app.status, Status(ConnectionState.DISCONNECTED)))
+            await pilot.pause(0.05)
+            await choose(pilot, yes=True)
+            await pilot.pause(0.05)
+
+        run(app, script)
+        assert interactive(app).calls == []
 
     def test_not_connected(self) -> None:
         nothing: tuple[list[str], str] = (
@@ -448,6 +528,7 @@ class TestDisconnect:
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             await pilot.press("f3")
+            await choose(pilot, yes=True)
             await idle(pilot)
 
         run(app, script)
@@ -461,6 +542,7 @@ class TestDisconnect:
         async def script(pilot: Pilot[None]) -> None:
             await ready(pilot)
             await pilot.click("#disconnect")
+            await choose(pilot, yes=True)
             await idle(pilot)
 
         run(app, script)

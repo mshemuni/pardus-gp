@@ -6,6 +6,7 @@ Blocking library calls run in thread workers; questions open dialogs (`pardus_gp
 """
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar, TypeVar
 
@@ -121,6 +122,7 @@ class PardusGPApp(App[None]):
         self.busy = False
         self.status: Status | None = None
         self.gp_busy = False  # another globalprotect command holds the client (#41)
+        self.asking = False  # a Disconnect or Quit confirmation is open (#43)
         self._busy_message = ""
         self._busy_screen: BusyScreen | None = None
 
@@ -288,7 +290,7 @@ class PardusGPApp(App[None]):
         actions = {
             "connect": self.action_connect,
             "disconnect": self.action_disconnect,
-            "quit": self.exit,
+            "quit": self._confirm_quit,
         }
         actions[str(event.button.id)]()
 
@@ -321,11 +323,42 @@ class PardusGPApp(App[None]):
         self.connect_worker(portal, username, remember)
 
     def action_disconnect(self) -> None:
-        """Disconnect."""
+        """Ask, then disconnect (#43)."""
+        if not self.can_disconnect:
+            return
+        self._ask("", _("Disconnect from the VPN?"), self._disconnect)
+
+    def _disconnect(self) -> None:
+        """Disconnect, if it still can be done now that the question is answered."""
         if not self.can_disconnect:
             return
         self._set_busy(True, _("Disconnecting…"))
         self.disconnect_worker()
+
+    async def action_quit(self) -> None:
+        """Ask, then quit (Ctrl+Q, #43)."""
+        self._confirm_quit()
+
+    def _confirm_quit(self) -> None:
+        """Ask whether to quit; the VPN connection is left as it is."""
+        self._ask(
+            _("Quitting does not change the VPN connection."),
+            _("Quit {app}?").format(app=APP_NAME),
+            self.exit,
+        )
+
+    def _ask(self, message: str, question: str, on_yes: Callable[[], object]) -> None:
+        """Show a yes/no question (one at a time) and call `on_yes` on Yes."""
+        if self.asking:
+            return
+        self.asking = True
+
+        def answered(yes: bool | None) -> None:
+            self.asking = False
+            if yes:
+                on_yes()
+
+        self.push_screen(ConfirmScreen(message, question), answered)
 
     def _set_busy(self, busy: bool, message: str = "") -> None:
         """Mark an action of ours as running (`message` on the busy notice) or done."""
