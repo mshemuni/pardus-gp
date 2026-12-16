@@ -524,6 +524,47 @@ class TestImportCertificate:
         assert json.loads(out)["error"]["code"] == "os_error"
 
 
+class TestTui:
+    """``--tui`` starts the terminal app; a language change restarts the command (#39)."""
+
+    def test_passes_options(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[dict[str, object]] = []
+
+        def run_tui(**kwargs: object) -> bool:
+            calls.append(kwargs)
+            return False
+
+        monkeypatch.setattr("pardus_gp.tui.run_tui", run_tui)
+        client = make_client()
+        assert run(capsys, "--tui", "--theme", "dark", "--lang", "tr", client=client)[0] == 0
+        assert calls[0]["theme"] == "dark"
+        assert calls[0]["language"] == "tr"
+        assert calls[0]["client"] is client
+
+    def test_restart(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        started: list[tuple[str, list[str]]] = []
+        monkeypatch.setattr("pardus_gp.tui.run_tui", lambda **_kwargs: True)
+        monkeypatch.setattr(sys, "orig_argv", ["python3", "/usr/bin/pardus-gp", "--tui"])
+        monkeypatch.setattr(os, "execv", lambda path, args: started.append((path, args)))
+        assert run(capsys, "--tui")[0] == 0
+        assert started == [(sys.executable, ["python3", "/usr/bin/pardus-gp", "--tui"])]
+
+    def test_without_textual(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import pardus_gp.tui
+
+        monkeypatch.setitem(sys.modules, "pardus_gp.tui.app", None)
+        monkeypatch.delattr(pardus_gp.tui, "app", raising=False)  # left by earlier imports
+        code, _out, err = run(capsys, "--tui")
+        assert code == 1
+        assert "needs Textual" in err
+
+
 class TestCommandLine:
     @pytest.mark.parametrize("argv", [["--help"], ["connect", "--help"]])
     def test_help(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:
@@ -537,7 +578,17 @@ class TestCommandLine:
         code, out, _err = run(capsys, "--version")
         assert (code, out) == (0, f"pardus-gp {__version__}\n")  # only the version (#42)
 
-    @pytest.mark.parametrize("argv", [[], ["bogus"], ["--lang", "de", "status"]])
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            [],
+            ["bogus"],
+            ["--lang", "de", "status"],
+            ["--theme", "dark", "status"],
+            ["--tui", "status"],
+            ["--tui", "--theme", "blue"],
+        ],
+    )
     def test_usage_error(self, capsys: pytest.CaptureFixture[str], argv: list[str]) -> None:
         code, out, err = run(capsys, *argv)
         assert (code, out) == (2, "")

@@ -8,11 +8,10 @@ from typing import Final
 from pardus_gp import utils
 from pardus_gp.models import ConnectionState
 
-# Textual theme for each `[ui] theme` value; "system" follows the desktop from #39 on.
+# Textual theme for each theme `appearance.resolve_theme` gives (#39).
 TEXTUAL_THEMES: Final[Mapping[str, str]] = {
-    "system": "textual-light",
-    "light": "textual-light",
-    "dark": "textual-dark",
+    utils.THEME_LIGHT: "textual-light",
+    utils.THEME_DARK: "textual-dark",
 }
 # A yes/no question's own hint, dropped when the TUI shows Yes/No buttons instead.
 YES_NO_HINT_PATTERN: Final = re.compile(

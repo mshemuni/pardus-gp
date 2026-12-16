@@ -82,6 +82,7 @@ from pardus_gp.utils import (
     NO_COLOR_ENV,
     SSL_ONLY_CHOICES,
     SUPPORTED_LANGUAGES,
+    THEMES,
     TTY_PATH,
 )
 
@@ -177,6 +178,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"{CLI_PROG} {__version__}")
     parser.add_argument(
         "--tui", action="store_true", help=_("open the full-screen terminal app (needs Textual)")
+    )
+    parser.add_argument(
+        "--theme", choices=THEMES, help=_("theme of the terminal app for this run (with --tui)")
     )
     commands = parser.add_subparsers(dest="command", metavar=_("COMMAND"))
 
@@ -524,12 +528,26 @@ def main(
         )
 
 
+def _restart_process() -> None:
+    """Start this command again in place of this process (a new language needs a new start)."""
+    logger.info("tui restarting")
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os.execv(sys.executable, sys.orig_argv)  # noqa: S606 - the same command, no shell wanted
+
+
 def _run_tui(
     client: GlobalProtect | None,
     keyring: PasswordKeyring | None,
     report: Callable[[str, str, int], int],
+    *,
+    theme: str | None = None,
+    language: str | None = None,
 ) -> int:
-    """Run the terminal app; a missing Textual is reported like an error."""
+    """Run the terminal app; a missing Textual is reported like an error.
+
+    When the person asks for a restart (Settings, a new language), the command starts again.
+    """
     try:
         from pardus_gp.tui import app as _app  # noqa: F401 - fails without Textual
         from pardus_gp.tui import run_tui
@@ -544,7 +562,8 @@ def _run_tui(
             EXIT_ERROR,
         )
     logger.info("tui started")
-    run_tui(client=client, keyring=keyring)
+    if run_tui(client=client, keyring=keyring, theme=theme, language=language):
+        _restart_process()
     return EXIT_OK
 
 
@@ -567,7 +586,9 @@ def _run(
         if args.tui:
             if args.command is not None:
                 raise UsageError(_("--tui takes no command"))
-            return _run_tui(client, keyring, report)
+            return _run_tui(client, keyring, report, theme=args.theme, language=args.lang)
+        if args.theme is not None:
+            raise UsageError(_("--theme needs --tui"))
         if args.command is None:
             raise UsageError(_("give a command (see pardus-gp --help), or --tui"))
         command = args.command

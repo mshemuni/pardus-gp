@@ -354,6 +354,26 @@ SETTINGS_MAX_BYTES: Final = 64 * 1024
 # "Follow the system" for language and theme.
 SETTING_SYSTEM: Final = "system"
 THEMES: Final = ("system", "light", "dark")
+# Themes the `system` theme turns into; the second is used when the desktop gives no preference.
+THEME_DARK: Final = "dark"
+THEME_LIGHT: Final = "light"
+
+# ---------------------------------------------------------------- desktop appearance (#39)
+# The XDG desktop portal's Settings interface (todo.md §13). `ReadOne` is new (portal 1.15); older
+# portals (e.g. KDE on Debian 12) only have `Read`, whose value is a variant inside a variant.
+PORTAL_BUS_NAME: Final = "org.freedesktop.portal.Desktop"
+PORTAL_OBJECT_PATH: Final = "/org/freedesktop/portal/desktop"
+PORTAL_SETTINGS_INTERFACE: Final = "org.freedesktop.portal.Settings"
+PORTAL_READ_METHODS: Final = ("ReadOne", "Read")
+PORTAL_CHANGED_SIGNAL: Final = "SettingChanged"
+APPEARANCE_NAMESPACE: Final = "org.freedesktop.appearance"
+COLOR_SCHEME_KEY: Final = "color-scheme"
+# `color-scheme` values: 0 no preference, 1 dark, 2 light; anything else is no preference.
+COLOR_SCHEMES: Final[Mapping[int, str]] = {1: THEME_DARK, 2: THEME_LIGHT}
+# Milliseconds to wait for the portal; a desktop without one must not slow the start down.
+PORTAL_TIMEOUT_MS: Final = 1000
+# Seconds to wait for the color-scheme monitor's thread to end.
+APPEARANCE_STOP_TIMEOUT: Final = 2.0
 LOG_LEVELS: Final = ("warning", "info", "debug")
 ON_OFF: Final[Mapping[str, bool]] = {"on": True, "off": False}
 DEFAULT_NOTIFICATIONS: Final = "on"
@@ -364,6 +384,8 @@ DEFAULT_LOG_LEVEL: Final = "info"
 GETTEXT_DOMAIN: Final = "pardus-gp"
 DEFAULT_LANGUAGE: Final = "en"
 SUPPORTED_LANGUAGES: Final = ("en", "tr")
+# Each language's name in that language, as language pickers show it (never translated).
+LANGUAGE_NAMES: Final[Mapping[str, str]] = {"en": "English", "tr": "Türkçe"}
 # Environment variables gettext reads, in priority order.
 LANGUAGE_ENV_VARS: Final = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
 # Locales that mean "no language set".

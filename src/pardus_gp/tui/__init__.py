@@ -16,8 +16,13 @@ def run_tui(
     client: GlobalProtect | None = None,
     keyring: PasswordKeyring | None = None,
     settings: Settings | None = None,
-) -> None:
-    """Run the terminal app until the person quits.
+    theme: str | None = None,
+    language: str | None = None,
+) -> bool:
+    """Run the terminal app until the person quits; return True if they asked for a restart.
+
+    `theme` and `language` are ``--theme`` and ``--lang`` (this run only). A restart is needed
+    for a new language: labels are translated when the app's modules load (#39).
 
     Raises:
         ImportError: Textual is not installed.
@@ -25,4 +30,8 @@ def run_tui(
     """
     from pardus_gp.tui.app import PardusGPApp
 
-    PardusGPApp(client=client, keyring=keyring, settings=settings).run()
+    app = PardusGPApp(
+        client=client, keyring=keyring, settings=settings, theme=theme, language=language
+    )
+    app.run()
+    return app.restart

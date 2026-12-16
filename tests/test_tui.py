@@ -8,7 +8,17 @@ from typing import Any
 
 import pytest
 from textual.pilot import Pilot
-from textual.widgets import Button, Checkbox, ContentSwitcher, Input, OptionList, Static, Tree
+from textual.widgets import (
+    Button,
+    Checkbox,
+    ContentSwitcher,
+    Input,
+    OptionList,
+    Select,
+    Static,
+    Switch,
+    Tree,
+)
 
 from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
 from pardus_gp import __version__
@@ -19,11 +29,12 @@ from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import CommandResult, ConnectionState, Status
 from pardus_gp.output import about_lines
 from pardus_gp.parser import clean_output
-from pardus_gp.settings import Settings
+from pardus_gp.settings import Settings, load_settings, settings_path
 from pardus_gp.tui import bridge, run_tui
 from pardus_gp.tui.advanced import AdvancedScreen, Pane, when_free
-from pardus_gp.tui.app import PardusGPApp, StatusChanged, StatusFailed
+from pardus_gp.tui.app import DesktopSchemeChanged, PardusGPApp, StatusChanged, StatusFailed
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
+from pardus_gp.tui.settings import SettingsScreen
 from pardus_gp.tui.widgets import PortalField
 from test_cli import remember
 from test_keyring import MemoryStore
@@ -47,6 +58,8 @@ def make_app(
     keyring: PasswordKeyring | None = None,
     status: str | CommandResult | Exception = DISCONNECTED,
     outputs: dict[str, str | CommandResult | BaseException] | None = None,
+    theme: str | None = None,
+    language: str | None = None,
 ) -> tuple[PardusGPApp, Notes]:
     runner = FakeRunner(
         {
@@ -66,6 +79,8 @@ def make_app(
         keyring=PasswordKeyring(MemoryStore()) if keyring is None else keyring,
         settings=Settings() if settings is None else settings,
         event_log=None,
+        theme=theme,
+        language=language,
     )
     notes: Notes = []
 
@@ -1432,14 +1447,172 @@ class TestBridge:
         assert bridge.strip_yes_no(question) == shown
 
 
+async def open_settings(pilot: Pilot[None]) -> SettingsScreen:
+    await ready(pilot)
+    await pilot.press("f6")
+    await until(pilot, lambda: isinstance(pilot.app.screen, SettingsScreen))
+    screen = pilot.app.screen
+    assert isinstance(screen, SettingsScreen)
+    return screen
+
+
+async def pick(pilot: Pilot[None], screen: SettingsScreen, select_id: str, value: str) -> None:
+    screen.query_one(f"#{select_id}", Select).value = value
+    await pilot.pause(0.1)
+
+
+class TestSettingsScreen:
+    def test_open_and_back(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            screen = await open_settings(pilot)
+            assert app.check_action("settings", ()) is False
+            assert screen.query_one("#language", Select).value == "system"
+            assert screen.query_one("#theme", Select).value == "system"
+            assert screen.query_one("#notifications", Switch).value is True
+            assert str(settings_path()) in str(screen.query_one("#settings-file", Static).render())
+            await pilot.press("escape")
+            await until(pilot, lambda: app.screen is app.screen_stack[0])
+            assert app.check_action("settings", ()) is True
+            app.action_settings()
+            await until(pilot, lambda: isinstance(app.screen, SettingsScreen))
+            app.action_settings()  # not twice
+            await pilot.pause()
+            assert sum(isinstance(s, SettingsScreen) for s in app.screen_stack) == 1
+            await pilot.press("f6")
+            await until(pilot, lambda: app.screen is app.screen_stack[0])
+
+        run(app, script)
+        assert not settings_path().exists()  # nothing changed, nothing written
+
+    def test_theme_applies_now_and_is_saved(self) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            assert app.theme == "textual-light"
+            screen = await open_settings(pilot)
+            await pick(pilot, screen, "theme", "dark")
+            assert app.theme == "textual-dark"
+            assert app.theme_choice == "dark"
+            await pick(pilot, screen, "theme", "dark")  # the same again: no change
+
+        run(app, script)
+        assert load_settings().theme == "dark"
+
+    def test_notifications(self) -> None:
+        app, notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            screen = await open_settings(pilot)
+            screen.query_one("#notifications", Switch).value = False
+            await pilot.pause(0.1)
+            assert not app.settings.notifications_enabled
+            await pilot.press("escape")
+            notes.clear()
+            set_status(app, STATUS_CONNECTED)
+            await until(pilot, lambda: "Connected" in status_text(app))
+            await pilot.pause(0.1)
+            assert notes == []  # no pop-up
+
+        run(app, script)
+        assert load_settings().notifications == "off"
+
+    @pytest.mark.parametrize("yes", [True, False])
+    def test_language_offers_a_restart(self, yes: bool) -> None:
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            screen = await open_settings(pilot)
+            await pick(pilot, screen, "language", "tr")
+            dialog = await choose(pilot, yes=yes)
+            assert dialog.question == "Restart Pardus GP Client now?"
+
+        run(app, script)
+        assert app.restart is yes
+        assert load_settings().language == "tr"
+
+    def test_language_under_lang_option(self) -> None:
+        app, notes = make_app(language="en")
+
+        async def script(pilot: Pilot[None]) -> None:
+            screen = await open_settings(pilot)
+            await pick(pilot, screen, "language", "tr")
+            await until(pilot, lambda: bool(notes))
+            assert "--lang en" in notes[-1][0]
+            assert not any(isinstance(s, ConfirmScreen) for s in app.screen_stack)
+
+        run(app, script)
+        assert load_settings().language == "tr"
+        assert not app.restart
+
+    def test_not_saved(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        blocker = tmp_path / "file"
+        blocker.write_text("")
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(blocker))  # its folder cannot be made
+        app, notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            screen = await open_settings(pilot)
+            screen.query_one("#notifications", Switch).value = False
+            await until(pilot, lambda: bool(notes) and notes[-1][1] == "error")
+            assert notes[-1][0].startswith("Settings not saved: ")
+            assert app.settings.notifications_enabled
+
+        run(app, script)
+
+
+class TestTheme:
+    def test_follows_the_desktop(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("pardus_gp.tui.app.desktop_color_scheme", lambda: "dark")
+        app, _notes = make_app()
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            assert app.theme == "textual-dark"
+            app._post_scheme("light")  # as the monitor's thread does
+            await until(pilot, lambda: app.theme == "textual-light")
+            app.set_theme_choice("dark")
+            app.post_message(DesktopSchemeChanged(None))
+            await pilot.pause(0.1)
+            assert app.theme == "textual-dark"  # a fixed theme ignores the desktop
+
+        run(app, script)
+
+    @pytest.mark.parametrize(
+        ("saved", "option", "expected"),
+        [
+            ("dark", None, "textual-dark"),
+            ("dark", "light", "textual-light"),
+            ("system", None, "textual-light"),
+        ],
+    )
+    def test_option_over_setting(self, saved: str, option: str | None, expected: str) -> None:
+        app, _notes = make_app(settings=Settings(theme=saved), theme=option)
+
+        async def script(pilot: Pilot[None]) -> None:
+            await ready(pilot)
+            assert app.theme == expected
+
+        run(app, script)
+
+
 class TestRunTui:
     def test_runs_the_app(self, monkeypatch: pytest.MonkeyPatch) -> None:
         ran: list[PardusGPApp] = []
         monkeypatch.setattr(PardusGPApp, "run", lambda self: ran.append(self))
         keyring = PasswordKeyring(MemoryStore())
-        run_tui(keyring=keyring, settings=Settings(theme="dark"))
+        assert run_tui(keyring=keyring, settings=Settings(), theme="dark", language="tr") is False
         assert ran[0].keyring is keyring
-        assert ran[0].settings.theme == "dark"
+        assert ran[0].theme_choice == "dark"
+        assert ran[0].language_override == "tr"
+
+    def test_restart(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def run(self: PardusGPApp) -> None:
+            self.restart = True
+
+        monkeypatch.setattr(PardusGPApp, "run", run)
+        assert run_tui() is True
 
     def test_defaults(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(PardusGPApp, "run", lambda self: None)

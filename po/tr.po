@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:03+0300\n"
+"POT-Creation-Date: 2026-12-16 11:19+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -58,6 +58,10 @@ msgstr ""
 #: src/pardus_gp/cli.py
 msgid "open the full-screen terminal app (needs Textual)"
 msgstr "tam ekran terminal uygulamasını aç (Textual gerekir)"
+
+#: src/pardus_gp/cli.py
+msgid "theme of the terminal app for this run (with --tui)"
+msgstr "bu çalıştırma için terminal uygulamasının teması (--tui ile)"
 
 #: src/pardus_gp/cli.py
 msgid "COMMAND"
@@ -318,6 +322,10 @@ msgstr ""
 #: src/pardus_gp/cli.py
 msgid "--tui takes no command"
 msgstr "--tui bir komut almaz"
+
+#: src/pardus_gp/cli.py
+msgid "--theme needs --tui"
+msgstr "--theme, --tui ile kullanılır"
 
 #: src/pardus_gp/cli.py
 msgid "give a command (see pardus-gp --help), or --tui"
@@ -820,7 +828,7 @@ msgstr "/yol/sertifika.p12"
 msgid "Type the certificate file to import."
 msgstr "İçe aktarılacak sertifika dosyasını yazın."
 
-#: src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
 msgid "Back"
 msgstr "Geri"
 
@@ -844,7 +852,7 @@ msgstr "İstatistikler"
 msgid "Gateways"
 msgstr "Ağ geçitleri"
 
-#: src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
 msgid "Notifications"
 msgstr "Bildirimler"
 
@@ -1015,6 +1023,10 @@ msgid "Advanced"
 msgstr "Gelişmiş"
 
 #: src/pardus_gp/tui/app.py
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: src/pardus_gp/tui/app.py
 msgid "About"
 msgstr "Hakkında"
 
@@ -1045,6 +1057,23 @@ msgstr "gerektiğinde sorulur"
 #: src/pardus_gp/tui/app.py
 msgid "Remember password"
 msgstr "Parolayı hatırla"
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid ""
+"Saved. This run keeps --lang {lang}; start without it to use the setting."
+msgstr "Kaydedildi. Bu çalıştırma --lang {lang} ile sürüyor; ayarı kullanmak için onsuz başlatın."
+
+#: src/pardus_gp/tui/app.py
+msgid ""
+"The new language is used from the next start. Restarting does not change the "
+"VPN connection."
+msgstr "Yeni dil bir sonraki başlatmada kullanılır. Yeniden başlatmak VPN bağlantısını değiştirmez."
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Restart {app} now?"
+msgstr "{app} şimdi yeniden başlatılsın mı?"
 
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
@@ -1104,6 +1133,52 @@ msgstr "Evet"
 #: src/pardus_gp/tui/screens.py
 msgid "No"
 msgstr "Hayır"
+
+#: src/pardus_gp/tui/settings.py
+msgid "System default"
+msgstr "Sistem varsayılanı"
+
+#: src/pardus_gp/tui/settings.py
+msgid "Dark"
+msgstr "Koyu"
+
+#: src/pardus_gp/tui/settings.py
+msgid "Light"
+msgstr "Açık"
+
+#: src/pardus_gp/tui/settings.py
+msgid "System"
+msgstr "Sistem"
+
+#: src/pardus_gp/tui/settings.py
+msgid "Language"
+msgstr "Dil"
+
+#: src/pardus_gp/tui/settings.py
+msgid "Used from the next start."
+msgstr "Bir sonraki başlatmada kullanılır."
+
+#: src/pardus_gp/tui/settings.py
+msgid "Theme"
+msgstr "Tema"
+
+#: src/pardus_gp/tui/settings.py
+msgid "System follows the desktop's dark or light mode."
+msgstr "Sistem, masaüstünün koyu veya açık kipini izler."
+
+#: src/pardus_gp/tui/settings.py
+msgid "A pop-up when the connection changes."
+msgstr "Bağlantı değiştiğinde bir açılır bildirim."
+
+#: src/pardus_gp/tui/settings.py
+#, python-brace-format
+msgid "Saved in {path}"
+msgstr "Kayıt yeri: {path}"
+
+#: src/pardus_gp/tui/settings.py
+#, python-brace-format
+msgid "Settings not saved: {reason}"
+msgstr "Ayarlar kaydedilmedi: {reason}"
 
 #: src/pardus_gp/tui/widgets.py
 msgid "Known portals"

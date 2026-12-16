@@ -19,6 +19,7 @@ from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, Static
 
 from pardus_gp import __version__
+from pardus_gp.appearance import ColorSchemeMonitor, desktop_color_scheme, resolve_theme
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPPortalChanged
 from pardus_gp.frontend import connect_flow
@@ -35,6 +36,7 @@ from pardus_gp.tui.bridge import (
     wait_for_dialog,
 )
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
+from pardus_gp.tui.settings import SettingsScreen
 from pardus_gp.tui.utils import (
     BUSY_CLASS,
     BUSY_STATES,
@@ -74,6 +76,15 @@ class StatusFailed(Message):
         self.error = error
 
 
+class DesktopSchemeChanged(Message):
+    """The desktop switched between dark and light (posted from the monitor's thread, #39)."""
+
+    def __init__(self, scheme: str | None) -> None:
+        """Carry ``"dark"``, ``"light"`` or None (no preference)."""
+        super().__init__()
+        self.scheme = scheme
+
+
 class StatusBusy(Message):
     """Another ``globalprotect`` command holds the client, so the status cannot be read (#41)."""
 
@@ -85,6 +96,7 @@ class PardusGPApp(App[None]):
         Binding("f2", "connect", _("Connect")),
         Binding("f3", "disconnect", _("Disconnect")),
         Binding("f4", "advanced", _("Advanced")),
+        Binding("f6", "settings", _("Settings")),
         Binding("f1", "about", _("About")),
         Binding("ctrl+q", "quit", _("Quit")),
     ]
@@ -113,12 +125,22 @@ class PardusGPApp(App[None]):
         keyring: PasswordKeyring | None = None,
         settings: Settings | None = None,
         event_log: Path | None = GP_EVENT_LOG,
+        theme: str | None = None,
+        language: str | None = None,
     ) -> None:
-        """Use `client`, `keyring` and `settings` (new or loaded ones by default)."""
+        """Use `client`, `keyring` and `settings` (new or loaded ones by default).
+
+        `theme` and `language` are ``--theme`` and ``--lang``: for this run, over the settings.
+        """
         super().__init__()
         self.client = GlobalProtect() if client is None else client
         self.keyring = PasswordKeyring() if keyring is None else keyring
         self.settings = load_settings() if settings is None else settings
+        self.theme_choice = theme or self.settings.theme  # system, light or dark
+        self.language_override = language
+        self.desktop_scheme: str | None = None  # the desktop's dark/light preference
+        self.restart = False  # quit to start again (a new language, #39)
+        self._monitor = ColorSchemeMonitor(self._post_scheme)
         self.watcher = StatusWatcher(
             self.client,
             self._post_change,
@@ -133,6 +155,10 @@ class PardusGPApp(App[None]):
         self.asking = False  # a Disconnect or Quit confirmation is open (#43)
         self._busy_message = ""
         self._busy_screen: BusyScreen | None = None
+
+    def _post_scheme(self, scheme: str | None) -> None:
+        """Hand the desktop's new preference from the monitor's thread to the app's."""
+        self.post_message(DesktopSchemeChanged(scheme))
 
     def _post_change(self, old: Status | None, new: Status) -> None:
         """Hand a status change from the watcher's thread to the app's (never blocks)."""
@@ -177,7 +203,7 @@ class PardusGPApp(App[None]):
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         """Dim F2 / F3 when Connect / Disconnect cannot be used; hide them off the main screen."""
         if (
-            action in ("connect", "disconnect", "advanced")
+            action in ("connect", "disconnect", "advanced", "settings")
             and self.screen is not self.screen_stack[0]
         ):
             return False
@@ -240,7 +266,9 @@ class PardusGPApp(App[None]):
     def on_mount(self) -> None:
         """Fill in the last-used portal, set the theme and start watching the status."""
         self.title = APP_NAME
-        self.theme = TEXTUAL_THEMES.get(self.settings.theme, TEXTUAL_THEMES["light"])
+        self.desktop_scheme = desktop_color_scheme()
+        self._apply_theme()
+        self._monitor.start()
         self.known = self.client.known_portals()
         self._main("#portal-field", PortalField).set_known(self.known)
         last = next((known for known in self.known if known.is_last_used), None)
@@ -252,6 +280,51 @@ class PardusGPApp(App[None]):
     def on_unmount(self) -> None:
         """Stop watching."""
         self.watcher.stop(WATCHER_STOP_TIMEOUT)
+        self._monitor.stop()
+
+    # ------------------------------------------------------------ appearance and settings
+
+    def _apply_theme(self) -> None:
+        """Show the chosen theme; ``system`` takes the desktop's (light without one)."""
+        self.theme = TEXTUAL_THEMES[resolve_theme(self.theme_choice, self.desktop_scheme)]
+
+    def set_theme_choice(self, choice: str) -> None:
+        """Switch to theme `choice` (system, light or dark) now."""
+        self.theme_choice = choice
+        self._apply_theme()
+
+    def on_desktop_scheme_changed(self, message: DesktopSchemeChanged) -> None:
+        """Follow the desktop when the theme is ``system``."""
+        self.desktop_scheme = message.scheme
+        self._apply_theme()
+
+    def action_settings(self) -> None:
+        """Open the Settings screen (F6, #39)."""
+        if self.screen is self.screen_stack[0]:
+            self.push_screen(SettingsScreen())
+
+    def offer_restart(self) -> None:
+        """After a language change: offer to start again, unless ``--lang`` holds this run."""
+        if self.language_override is not None:
+            self.notify(
+                _(
+                    "Saved. This run keeps --lang {lang}; start without it to use the setting."
+                ).format(lang=self.language_override)
+            )
+            return
+        self._ask(
+            _(
+                "The new language is used from the next start. "
+                "Restarting does not change the VPN connection."
+            ),
+            _("Restart {app} now?").format(app=APP_NAME),
+            self._restart,
+        )
+
+    def _restart(self) -> None:
+        """Quit so that `run_tui`'s caller starts the app again."""
+        self.restart = True
+        self.exit()
 
     # ------------------------------------------------------------ status
 

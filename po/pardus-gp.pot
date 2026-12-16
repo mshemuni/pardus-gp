@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:03+0300\n"
+"POT-Creation-Date: 2026-12-16 11:19+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,6 +58,10 @@ msgstr ""
 
 #: src/pardus_gp/cli.py
 msgid "open the full-screen terminal app (needs Textual)"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "theme of the terminal app for this run (with --tui)"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -312,6 +316,10 @@ msgstr ""
 
 #: src/pardus_gp/cli.py
 msgid "--tui takes no command"
+msgstr ""
+
+#: src/pardus_gp/cli.py
+msgid "--theme needs --tui"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -795,7 +803,7 @@ msgstr ""
 msgid "Type the certificate file to import."
 msgstr ""
 
-#: src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
 msgid "Back"
 msgstr ""
 
@@ -819,7 +827,7 @@ msgstr ""
 msgid "Gateways"
 msgstr ""
 
-#: src/pardus_gp/tui/advanced.py
+#: src/pardus_gp/tui/advanced.py src/pardus_gp/tui/settings.py
 msgid "Notifications"
 msgstr ""
 
@@ -982,6 +990,10 @@ msgid "Advanced"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
+msgid "Settings"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
 msgid "About"
 msgstr ""
 
@@ -1011,6 +1023,23 @@ msgstr ""
 
 #: src/pardus_gp/tui/app.py
 msgid "Remember password"
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid ""
+"Saved. This run keeps --lang {lang}; start without it to use the setting."
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+msgid ""
+"The new language is used from the next start. Restarting does not change the "
+"VPN connection."
+msgstr ""
+
+#: src/pardus_gp/tui/app.py
+#, python-brace-format
+msgid "Restart {app} now?"
 msgstr ""
 
 #: src/pardus_gp/tui/app.py
@@ -1068,6 +1097,52 @@ msgstr ""
 
 #: src/pardus_gp/tui/screens.py
 msgid "No"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "System default"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "Dark"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "Light"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "System"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "Language"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "Used from the next start."
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "Theme"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "System follows the desktop's dark or light mode."
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+msgid "A pop-up when the connection changes."
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+#, python-brace-format
+msgid "Saved in {path}"
+msgstr ""
+
+#: src/pardus_gp/tui/settings.py
+#, python-brace-format
+msgid "Settings not saved: {reason}"
 msgstr ""
 
 #: src/pardus_gp/tui/widgets.py
