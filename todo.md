@@ -653,6 +653,12 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   `connect` and other blocking calls run in Textual workers (`@work(thread=True)`); MFA challenges open a modal
   screen (message + code input + Cancel). Textual version = the one in Debian 13: **2.1.2** (checked on
   sources.debian.org; PyGObject there is 3.50.0, setuptools 78.1.1).
+- **TUI layout (#48–#50):** fits a standard **80×24** terminal: labels to the left of one-line fields, no
+  header clock icon, no `^p palette` in the footer, every footer key visible. The main screen shows the login
+  form (portal with its ▼ list, username, Remember password) while disconnected; **while connected the form is
+  hidden** and a status panel shows portal, gateway, assigned IP and connected since (from `show --details`,
+  read once on Connected and on F5). **One action button**, Connect or Disconnect by state; Quit only through
+  Ctrl+Q and the footer. Colours: Textual's built-in light and dark themes, no own theme.
 - **Documentation language: English only** (README, docs, docstrings, CHANGELOG). The *software* is still
   translated (§12); only the docs are English-only.
 - **Docs = `README.md` + docstrings.** No generated API site (no Sphinx). Every public module, class and
@@ -735,9 +741,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] remaining commands (#27)
 - [ ] M4 TUI (full-screen terminal app with mouse support: status, connect/disconnect, MFA prompts, advanced commands, settings: language + dark/light)
   - [x] `StatusWatcher` in the library (#36)
-  - [ ] main screen: `--tui`, live status, connect/disconnect, login and MFA modals, remember password (#37)
-  - [ ] advanced screen: the remaining commands (#38)
-  - [ ] settings screen, theme, notifications (#39)
+  - [x] main screen: `--tui`, live status, connect/disconnect, login and MFA modals, remember password (#37)
+  - [x] advanced screen: the remaining commands (#38)
+  - [x] settings screen, theme, notifications (#39)
+  - [ ] layout: status panel while connected (#48), one Connect/Disconnect button (#49), fit 80×24 (#50)
 - [ ] M5 Create the Pardus (Debian 13) VM for GUI/.deb work (user)
 - [ ] M5 GTK 3 tray app (AppIndicator icon + menu, login, details and settings windows, dark/light)
 - [ ] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
@@ -840,3 +847,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | Connected outputs (#35), on the user's machine: `set-log --level debug` → `Set is successful.`, now required (other output raises). `set-preferred-gateway --name` → `Invalid response from PanGPA.` while connected too (portal with one manual gateway), so it never succeeded and the Preferred mark stays unrecorded; the parsers keep their current rules. Fixtures added | from user (#35, connected; approved `set-log --level debug`), Claude |
 | 2026-12-16 | Real login checks closed (#11): the CLI build writes `pangpa.xml`; codes are read from the tty. After a wrong OTP the client prints `Invalid username or password:` (fixture `connect-wrong-otp-terminal.txt`); `connect()` answers it instead of failing the login, filed as #47. Not tried again on purpose: each failed login makes GlobalProtect forget the saved credentials | from user (#11, typed one wrong OTP), Claude |
 | 2026-12-16 | A rejected login fails at once (#47): `Invalid username or password` (after a wrong OTP, looks like a prompt) is never answered, so no password or typed text is sent in reply; `GPAuthError` "GlobalProtect rejected the login: wrong username, password or code. Try again.", also when the command ends with that text; `connect` then disconnects as for other failures. Tested on the recorded bytes, not again live (each failed login drops the saved credentials) | #47, Claude |
+| 2026-12-16 | TUI layout: fit 80×24 (one-line fields with labels on the left, no clock icon or `^p palette`, #50); while connected the login form gives way to a status panel with portal, gateway, IP and connected since from `show --details` (#48); one Connect/Disconnect button, Quit only by Ctrl+Q/footer (#49); Textual's own themes stay, no Pardus theme | from user (chose each), Claude (proposals from 100×30 and 80×24 renders) |
