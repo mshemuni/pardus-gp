@@ -42,6 +42,12 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
   PanGPA.` as while disconnected, and `show --manual-gateway` afterwards is
   `show--manual-gateway-one.txt` (Preferred column still empty). `set-log` answers `Set is
   successful.`; GlobalProtect's own log level stays at debug.
+- `connect-wrong-otp-terminal.txt`: `connect --portal <portal>` with saved credentials, a wrong OTP
+  typed at `OTP Kodunu Giriniz:` (#11), recorded with `script` on the user's machine. Only the
+  client's output (`script`'s first and last lines dropped; typed input is not in it); the portal
+  name replaced. After the wrong code it prints `Invalid username or password:` with no newline; the
+  run was then stopped with Ctrl+C, so whether that line waits for input is unknown. How
+  `connect()` should treat it: #47.
 - `show--status-busy.txt`: `show --status` over ssh while `connect --portal portal.invalid` waited at
   its certificate question in a pty (#41). Raw bytes; exit code **1**, nothing on stderr. The CLI
   allows one session at a time: `show --error` and `disconnect` printed the same line then.

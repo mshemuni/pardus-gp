@@ -1,0 +1,4 @@
+                                                                       Retrieving configuration...
+Discovering network...
+                                                                       OTP Kodunu Giriniz:
+                                                                       Invalid username or password:

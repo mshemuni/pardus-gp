@@ -27,6 +27,7 @@ from pardus_gp.errors import (
     GPPortalChanged,
     GPTimeout,
 )
+from pardus_gp.parser import clean_output
 from pardus_gp.runner import PtyRunner
 
 CLI_HELP = (
@@ -271,6 +272,20 @@ class TestConnect:
             "Retrieving configuration...\nDiscovering network..."
         )
         assert result.stdout.endswith("Connected\n")
+
+    def test_real_wrong_otp_recorded(self) -> None:
+        # Recorded (#11): after a wrong OTP the client prints this line, no newline. What connect()
+        # does with it is #47.
+        steps, final = conversation(
+            fixture("connect-wrong-otp-terminal", CLI_BUILD),
+            "OTP Kodunu Giriniz:",
+            "Invalid username or password:",
+        )
+        assert final == ""
+        assert clean_output(steps[1]).strip() == "Invalid username or password:"
+        first = CONNECT_PROMPTS.detect(steps[0])
+        assert first is not None
+        assert (first.kind.name, first.text) == ("CHALLENGE", "OTP Kodunu Giriniz:")
 
     def test_real_login_prompts(self) -> None:
         # Recorded (terminal copy, #11): the username prompt shows the previous user.
