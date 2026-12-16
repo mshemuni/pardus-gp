@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:19+0300\n"
+"POT-Creation-Date: 2026-12-16 11:58+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -450,6 +450,12 @@ msgstr ""
 
 #: src/pardus_gp/errors.py
 msgid "GlobalProtect login failed"
+msgstr ""
+
+#: src/pardus_gp/errors.py
+msgid ""
+"GlobalProtect rejected the login: wrong username, password or code. Try "
+"again."
 msgstr ""
 
 #: src/pardus_gp/errors.py

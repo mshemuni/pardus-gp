@@ -104,6 +104,7 @@ from pardus_gp.utils import (
     GP_IMPORT_CERTIFICATE_OK,
     GP_KNOWN_OPTIONS,
     GP_LOG_LEVELS,
+    GP_LOGIN_REJECTED_PATTERN,
     GP_NO_ERROR_TEXTS,
     GP_PREFERRED_GATEWAY_FAILURES,
     GP_REMOVE_USER_OK,
@@ -447,6 +448,9 @@ class GlobalProtect:
 
         Who answers a prompt, in order:
 
+        0. Nobody, when the client says it rejected the login (``Invalid username or password``,
+           printed after a wrong OTP and looking like a prompt, #47): `GPAuthError` at once, so
+           no password is sent in reply. The same if the command ends with that text.
         1. `auth` (username, password, passphrase). If the same host asks the same thing twice,
            the first answer was rejected: `GPAuthError`. The host is the one named in the last
            ``<host> - … Enter login credentials`` line, so a gateway may ask again for what the
@@ -462,7 +466,8 @@ class GlobalProtect:
             GPChallengeRequired: a question came but `on_challenge` is None.
             GPChallengeCancelled: `on_challenge` returned None, or the command stopped right after
                 a yes/no question.
-            GPAuthError: a credential was asked again by the same host (rejected).
+            GPAuthError: the client rejected the login, or a credential was asked again by the
+                same host (rejected).
             TypeError: `on_challenge` returned something other than a string.
             ValueError: an answer contains a line break.
 
@@ -473,6 +478,9 @@ class GlobalProtect:
 
         def respond(prompt: Prompt) -> str:
             nonlocal host
+            if GP_LOGIN_REJECTED_PATTERN.search(prompt.text):
+                logger.info("login rejected by the client")
+                raise GPAuthError.rejected()
             host = find_login_host(prompt.message) or host
             answer = auth.respond(prompt) if auth is not None else None
             if answer is not None:
@@ -499,6 +507,9 @@ class GlobalProtect:
             result = self.interactive_runner.run_interactive(
                 args, respond=respond, patterns=patterns, timeout=timeout
             )
+        if GP_LOGIN_REJECTED_PATTERN.search(clean_output(result.stdout)):
+            logger.info("login rejected by the client")
+            raise GPAuthError.rejected()
         result = self._check(result)
         if confirms and ends_at(result.stdout, *confirms[-1]):
             raise GPChallengeCancelled(confirms[-1][0])

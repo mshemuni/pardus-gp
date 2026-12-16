@@ -260,6 +260,11 @@ PROMPT_SHAPE_PATTERN: Final = re.compile(r"[:?]\s*$")
 # Portals ask in their own language (#20): the connect rules know English and Turkish words. Turkish
 # words take suffixes ("Şifreniz", "Kodunu"), so they are matched as word starts; ASCII spellings
 # ("Kullanici adi", "Sifre") are accepted too. Only "OTP Kodunu Giriniz:" is recorded so far (#11).
+# The client rejected the login. After a wrong OTP it prints "Invalid username or password:" with
+# no newline, so it looks like a prompt (#11, #47); it is never answered.
+GP_LOGIN_REJECTED_PATTERN: Final = re.compile(
+    r"\binvalid\s+user\s*name\s+or\s+password\b", re.IGNORECASE
+)
 CONNECT_PROMPT_RULES: Final = (
     ("CONFIRM", r"\(\s*y\s*/\s*n\s*\)|\[\s*y\s*/\s*n\s*\]"),
     # Strong MFA words first, so "One-time password:" is a challenge, not the login password.

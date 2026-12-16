@@ -271,6 +271,13 @@ class GPAuthError(GPError):
         """Use `message`, or a general "login failed" message."""
         super().__init__(message or _("GlobalProtect login failed"))
 
+    @classmethod
+    def rejected(cls) -> "GPAuthError":
+        """Return the error for a login GlobalProtect refused (wrong password or code, #47)."""
+        return cls(
+            _("GlobalProtect rejected the login: wrong username, password or code. Try again.")
+        )
+
 
 class GPChallengeRequired(GPAuthError):
     """GlobalProtect asked a question (e.g. an MFA code) but no ``on_challenge`` handler exists."""

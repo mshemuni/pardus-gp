@@ -27,7 +27,6 @@ from pardus_gp.errors import (
     GPPortalChanged,
     GPTimeout,
 )
-from pardus_gp.parser import clean_output
 from pardus_gp.runner import PtyRunner
 
 CLI_HELP = (
@@ -273,19 +272,39 @@ class TestConnect:
         )
         assert result.stdout.endswith("Connected\n")
 
-    def test_real_wrong_otp_recorded(self) -> None:
-        # Recorded (#11): after a wrong OTP the client prints this line, no newline. What connect()
-        # does with it is #47.
-        steps, final = conversation(
+    @staticmethod
+    def wrong_otp() -> tuple[list[str], str]:
+        # Recorded (#11): after a wrong OTP the client prints this line, no newline.
+        return conversation(
             fixture("connect-wrong-otp-terminal", CLI_BUILD),
             "OTP Kodunu Giriniz:",
             "Invalid username or password:",
         )
-        assert final == ""
-        assert clean_output(steps[1]).strip() == "Invalid username or password:"
-        first = CONNECT_PROMPTS.detect(steps[0])
-        assert first is not None
-        assert (first.kind.name, first.text) == ("CHALLENGE", "OTP Kodunu Giriniz:")
+
+    @pytest.mark.parametrize("auth", [None, UsernameAuth("ali", "pw")])
+    def test_real_wrong_otp_fails_the_login(self, auth: UsernameAuth | None) -> None:
+        # #47: the line is never answered, so no password is sent in reply to a wrong code.
+        steps, final = self.wrong_otp()
+        client = cli_client(steps, final=final)
+        handler = Handler("000000", "should not be asked")
+        with pytest.raises(GPAuthError) as info:
+            client.connect("vpn.example.com", auth=auth, on_challenge=handler)
+        assert info.value.code == "auth_failed"
+        assert "rejected the login" in str(info.value)
+        assert [c.prompt for c in handler.challenges] == ["OTP Kodunu Giriniz:"]
+        assert scripted(client).answers == ["000000"]
+
+    def test_rejection_printed_at_the_end(self) -> None:
+        # If the client prints the line and exits without waiting, it is the same failure.
+        steps, _final = self.wrong_otp()
+        client = cli_client(steps[:1], final="\nInvalid username or password\n")
+        with pytest.raises(GPAuthError, match="rejected the login"):
+            client.connect("vpn.example.com", on_challenge=Handler("000000"))
+
+    def test_rejection_words_only(self) -> None:
+        # Other "invalid" texts are not a rejected login.
+        client = cli_client(["Invalid token, enter the code again: "], final="\nConnected\n")
+        client.connect("vpn.example.com", on_challenge=Handler("123456"))
 
     def test_real_login_prompts(self) -> None:
         # Recorded (terminal copy, #11): the username prompt shows the previous user.
@@ -371,6 +390,13 @@ class TestFailedConnectIsDisconnected:
         client = self.make(["OTP: "])
         with pytest.raises(GPChallengeCancelled):
             client.connect("vpn.example.com", on_challenge=Handler(None))
+        assert self.commands(client) == ["connect", "disconnect"]
+
+    def test_wrong_otp(self) -> None:
+        # #47: the rejected login leaves the agent half-way ("Discovering network..."): clean up.
+        client = self.make(["OTP Kodunu Giriniz: ", "\nInvalid username or password:"])
+        with pytest.raises(GPAuthError):
+            client.connect("vpn.example.com", on_challenge=Handler("000000"))
         assert self.commands(client) == ["connect", "disconnect"]
 
     def test_rejected_credentials(self) -> None:

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 11:19+0300\n"
+"POT-Creation-Date: 2026-12-16 11:58+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -469,6 +469,12 @@ msgstr ""
 #: src/pardus_gp/errors.py
 msgid "GlobalProtect login failed"
 msgstr "GlobalProtect girişi başarısız oldu"
+
+#: src/pardus_gp/errors.py
+msgid ""
+"GlobalProtect rejected the login: wrong username, password or code. Try "
+"again."
+msgstr "GlobalProtect girişi reddetti: kullanıcı adı, parola veya kod yanlış. Yeniden deneyin."
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -1062,13 +1068,17 @@ msgstr "Parolayı hatırla"
 #, python-brace-format
 msgid ""
 "Saved. This run keeps --lang {lang}; start without it to use the setting."
-msgstr "Kaydedildi. Bu çalıştırma --lang {lang} ile sürüyor; ayarı kullanmak için onsuz başlatın."
+msgstr ""
+"Kaydedildi. Bu çalıştırma --lang {lang} ile sürüyor; ayarı kullanmak için "
+"onsuz başlatın."
 
 #: src/pardus_gp/tui/app.py
 msgid ""
 "The new language is used from the next start. Restarting does not change the "
 "VPN connection."
-msgstr "Yeni dil bir sonraki başlatmada kullanılır. Yeniden başlatmak VPN bağlantısını değiştirmez."
+msgstr ""
+"Yeni dil bir sonraki başlatmada kullanılır. Yeniden başlatmak VPN "
+"bağlantısını değiştirmez."
 
 #: src/pardus_gp/tui/app.py
 #, python-brace-format
