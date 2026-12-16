@@ -399,8 +399,9 @@ gp.connect(portal, auth=UsernameAuth(...), on_challenge=handler)
 
 **Checked against the real CLI-only client (#11):** prompt texts as above (#19); codes are read from the tty (a
 real login through `PtyRunner` works, 2026-12-16). After a wrong OTP it prints `Invalid username or password:`
-with no newline; stopped there with Ctrl+C, so whether it waits for input is unknown. `connect()` answers that
-line today instead of failing the login: #47. A failed login makes GlobalProtect forget the saved credentials.
+with no newline; stopped there with Ctrl+C, so whether it waits for input is unknown. That line (as a prompt or
+at the end) is never answered: `GPAuthError` ("rejected the login"), then the usual cleanup disconnect (#47).
+A failed login makes GlobalProtect forget the saved credentials.
 
 ### 10. Command reference
 We support **every** subcommand and option of the `globalprotect` CLI. Sources: Palo Alto Linux user guide 6.2/6.3
@@ -722,7 +723,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [ ] verify prompt texts and `import-certificate` success text against the real client
 - [x] M2 pty runner with prompt detection; MFA challenges (`Challenge`, `on_challenge`) — tested with stand-in
   programs (echo off, timeouts, process-group kill, answering time not counted)
-  - [x] verify against the real client (#11): the tty; after a wrong code `Invalid username or password:` (#47)
+  - [x] verify against the real client (#11): the tty; after a wrong code `Invalid username or password:`,
+    which fails the login (#47)
 - [x] M2 `known_portals()` reader for `pangpa.xml` — works on the UI build's file
   - [x] verify the CLI-only client writes the same file (#11: yes, on the VM and the user's machine)
 - [x] M3 `pardus-gp` command-line tool (§10a)
@@ -837,3 +839,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | `report-issue` is never wrapped (#32 closed as not planned): we do not help Palo Alto gather reports. `collect-log` (a local archive) is unaffected | from user (#32), Claude |
 | 2026-12-16 | Connected outputs (#35), on the user's machine: `set-log --level debug` → `Set is successful.`, now required (other output raises). `set-preferred-gateway --name` → `Invalid response from PanGPA.` while connected too (portal with one manual gateway), so it never succeeded and the Preferred mark stays unrecorded; the parsers keep their current rules. Fixtures added | from user (#35, connected; approved `set-log --level debug`), Claude |
 | 2026-12-16 | Real login checks closed (#11): the CLI build writes `pangpa.xml`; codes are read from the tty. After a wrong OTP the client prints `Invalid username or password:` (fixture `connect-wrong-otp-terminal.txt`); `connect()` answers it instead of failing the login, filed as #47. Not tried again on purpose: each failed login makes GlobalProtect forget the saved credentials | from user (#11, typed one wrong OTP), Claude |
+| 2026-12-16 | A rejected login fails at once (#47): `Invalid username or password` (after a wrong OTP, looks like a prompt) is never answered, so no password or typed text is sent in reply; `GPAuthError` "GlobalProtect rejected the login: wrong username, password or code. Try again.", also when the command ends with that text; `connect` then disconnects as for other failures. Tested on the recorded bytes, not again live (each failed login drops the saved credentials) | #47, Claude |
