@@ -182,6 +182,15 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   for connect/status); `version()`, `import_certificate()` and `known_portals()` still work.
   We never uninstall or install packages ourselves. `launch_ui()` stays in the API only for clients that
   offer `launch-ui`.
+- **Gateway DNS through NetworkManager (#60).** On Pardus 25 the gateway's DNS servers never reach the resolver.
+  PanGPS sees NetworkManager running and only calls `nmcli connection modify gpd0 ipv4.dns …`. That edits a stored
+  profile and never reaches the live `gpd0`, which NetworkManager only treats as an outside device
+  (`managed-type: 'external'`). **Decision (2026-12-17): fix it with nmcli**, because Pardus ships NetworkManager,
+  not systemd-resolved. After connecting, run `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-priority 50`.
+  This applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself: tunnel servers
+  first, then the LAN resolver. The change is runtime only and goes away when `gpd0` goes down. Tested on the VM
+  with a dummy tun device (NetworkManager 1.52.1). We never copy or edit `/etc/resolv.conf`, and we add no
+  `systemd-resolved` dependency. Not built yet; see Open questions.
 
 **Non-functional**
 - Never use `shell=True`; arguments passed as a list
@@ -841,6 +850,18 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
+- **Gateway DNS (#60): where the servers come from.** `show --details` does not list them. Candidates:
+  - `/opt/paloaltonetworks/globalprotect/network/config/resolv.conf`: PanGPS writes it on every connect, users
+    can read it, and the servers are under `### Added by GlobalProtect ###`. Read only, never installed.
+  - The `<dns>` block in `PanGPS.log`.
+- **Gateway DNS (#60): who runs `nmcli device modify`.** Two options:
+  - The library after `connect()`, as the user. NetworkManager's polkit `network-control` allows this for active
+    and inactive sessions (checked on the VM), so it needs no sudo and fits §1.
+  - A NetworkManager dispatcher script in the .deb, run as root when `gpd0` comes up. PyPI installs would not get
+    it, and whether dispatcher events fire for an outside device is not yet checked.
+
+  Also open: the stale `/etc/NetworkManager/system-connections/gpd0.nmconnection` that PanGPS's
+  `connection modify` leaves behind.
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -963,3 +984,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-17 | First release 0.1.0 on PyPI (https://pypi.org/project/pardus-gp/0.1.0/), uploaded by hand with an API token from a clean export of `09ac26f`; TestPyPI skipped (the user had PyPI tokens only). Checked: hashes match the local build, a fresh 3.13 venv with `pardus-gp[tui]==0.1.0` from PyPI runs `--version`, Turkish `--help`, `-m status` and the TUI. Open questions of #58 answered: first upload by hand, 0.1.0 released before the .deb. The release workflow skips existing files; later releases go through it once trusted publishers are set up | from user (straight to PyPI), Claude |
 | 2026-12-17 | Release workflow uploads to PyPI only: the TestPyPI job is gone (no TestPyPI account; its failed run for `v0.1.0` was deleted). A tag runs tox, build, checks, then PyPI; run by hand it only builds and checks | from user |
 | 2026-12-17 | .deb (#59) moves from `/opt/pardus-gp` to `/usr/lib/pardus-gp` (lintian `dir-or-file-in-opt`: Debian packages may not use `/opt`). Also a man page, `DEBIAN/md5sums`, a year in the copyright, and an override for `initial-upload-closes-no-bugs`; lintian `--pedantic` clean. CI job `deb.yml`: build + lintian in `debian:trixie`. Checked on the VM: upgrade from the `/opt` build removes `/opt/pardus-gp`, `0.1.0-1` runs (CLI, man page, GUI from the menu), removal leaves nothing. M6 done | from user (`/usr/lib`), Claude |
+| 2026-12-17 | Gateway DNS (#60) is fixed with nmcli, not systemd-resolved, because Pardus ships NetworkManager and not systemd-resolved. After connecting, `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-priority 50` applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself. That file is never copied or edited by hand. Open: where the servers come from, and who runs the command (library or dispatcher script) | from user (nmcli; no hand edits to resolv.conf), Claude (`device modify`, tested on the VM with a dummy tun device) |
