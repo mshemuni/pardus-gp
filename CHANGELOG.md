@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+The gateway's DNS servers and suffixes now work on Pardus.
+
 ### Fixed
 
 - The gateway's DNS servers and DNS suffixes now reach the resolver on Pardus (#60). GlobalProtect only
