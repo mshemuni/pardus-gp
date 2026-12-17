@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Build Pardus GP Client's own virtual environment from the wheels shipped in this package.
-# No network: pip installs only from /opt/pardus-gp/wheels (--no-index). The system Python is not
+# No network: pip installs only from /usr/lib/pardus-gp/wheels (--no-index). The system Python is not
 # changed; GTK and the keyring come from Debian's python3-gi through --system-site-packages.
 # --ignore-installed: our wheels win over Debian's copies the venv can see (python3-textual),
 # so the app runs the versions it was tested with whatever the system has.
 set -e
 
-APP_DIR=/opt/pardus-gp
+APP_DIR=/usr/lib/pardus-gp
 VENV="$APP_DIR/venv"
 
 case "$1" in

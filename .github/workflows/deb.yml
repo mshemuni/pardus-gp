@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds the pardus-gp .deb with tools/build_deb.py in a Debian 13 (trixie) container and checks it
+# with lintian, on every push and pull request (#59). The .deb is kept as an artifact for a week.
+# No bundle: GlobalProtect's .deb is not in the repository.
+
+name: deb
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    name: build and lintian
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    env:
+      # The Maintainer field of this check build only; releases are built by a person.
+      DEBFULLNAME: Pardus GP Client CI
+      DEBEMAIL: noreply@github.com
+    steps:
+      - name: Install the build tools
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+              ca-certificates git python3 python3-venv gettext dpkg-dev lintian
+
+      - uses: actions/checkout@v5
+
+      # tools/build_deb.py lists the sources with git, which refuses a checkout owned by another user.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build the .deb
+        run: |
+          python3 -m venv /tmp/build-venv
+          /tmp/build-venv/bin/python tools/build_deb.py
+
+      - name: Show the package
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+
+      - name: lintian
+        run: lintian --pedantic --fail-on error,warning,info,pedantic dist/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+          retention-days: 7

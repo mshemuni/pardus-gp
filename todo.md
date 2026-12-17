@@ -37,7 +37,7 @@
 | PyPI distribution | `pardus-gp` |
 | Python import package | `pardus_gp` |
 | CLI / TUI / GUI launcher | `pardus-gp`, `pardus-gp --tui`, `pardus-gp --gui` |
-| Debian package (library, CLI, TUI, GUI) | `pardus-gp` (one package, its own venv in `/opt/pardus-gp`) |
+| Debian package (library, CLI, TUI, GUI) | `pardus-gp` (one package, its own venv in `/usr/lib/pardus-gp`) |
 | Desktop entries / app id | `tr.org.pardus.PardusGP` (GUI), `tr.org.pardus.PardusGP.Terminal` (TUI) |
 
 - "GlobalProtect" is a Palo Alto Networks trademark: the product name does not use it. README and About box
@@ -646,13 +646,19 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     Transitive dev dependencies are pinned in `constraints-dev.txt` (used by tox via `PIP_CONSTRAINT`).
   - .deb (#59): **one package `pardus-gp` that carries wheels**, built by `tools/build_deb.py`. Our wheel (with
     the compiled translations) and the pure-Python dependency wheels (Textual and its own) go to
-    `/opt/pardus-gp/wheels`; `postinst` builds `/opt/pardus-gp/venv` from them with `pip --no-index
+    `/usr/lib/pardus-gp/wheels` (not `/opt`: Debian packages may not use it); `postinst` builds
+    `/usr/lib/pardus-gp/venv` from them with `pip --no-index
     --ignore-installed`, so installing never contacts PyPI and the system Python is not changed. GTK and
     the keyring come from Debian's `python3-gi` through `--system-site-packages` (no pip-built
     PyGObject). `/usr/bin/pardus-gp` runs the venv's command; `prerm`/`postrm` remove the venv.
     Depends: `python3 (>= 3.13)`, `python3-venv`, `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1` (tight
     ranges), `gir1.2-secret-1`, `globalprotect (>= 6.2.8)`; Recommends `gnome-keyring`, `firefox-esr`. Two
-    desktop entries (desktop app, terminal app) and AppStream metadata. No tray icon.
+    desktop entries (desktop app, terminal app), AppStream metadata, a man page `pardus-gp(1)`, and
+    `DEBIAN/md5sums`. No tray icon.
+  - **lintian** passes at `--pedantic` with `--fail-on error,warning,info,pedantic`; the one override is
+    `initial-upload-closes-no-bugs` (not for the Debian archive, no ITP bug). `.github/workflows/deb.yml`
+    builds the .deb in a `debian:trixie` container and runs that lintian on every push (no bundle: the
+    GlobalProtect .deb is not in git); the .deb is kept as an artifact for 7 days.
   - **Bundle:** `pardus-gp-bundle_<version>.tar.gz` holds our .deb, GlobalProtect's CLI-only .deb and
     `install.sh` (one `sudo apt install` of both): a package cannot install another package from its own
     scripts. GlobalProtect's .deb is not in git; the build takes its path (`--globalprotect`). Check that
@@ -827,10 +833,10 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   - [x] Advanced page (#53)
   - [x] Settings page, theme and language (#54)
 - [x] M6 Turkish translation complete (`po/tr.po`) for library, CLI, TUI, GUI
-- [ ] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
+- [x] M6 Packaging: PyPI package and .deb for Pardus (Debian 13), including compiled translations
   - [x] PyPI package: sdist and wheel with compiled translations, release workflow (#58); 0.1.0 on PyPI
-  - [ ] .deb package for Pardus (Debian 13): `pardus-gp` with wheels and its own venv, desktop files, bundle
-    with GlobalProtect (#59); built and installed on the VM; left: lintian, CI build check
+  - [x] .deb package for Pardus (Debian 13): `pardus-gp` with wheels and its own venv, desktop files, bundle
+    with GlobalProtect (#59); built and installed on the VM; lintian clean; built and checked in CI
 
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
@@ -956,3 +962,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-17 | PyPI build (#58): translations compiled by a `setup.py` `build_py` hook (not a workflow step), so every wheel, also one built from the sdist, has them; the sdist has `po/`, not `.mo`. Release workflow on `v*` tags: tox, build, checks, TestPyPI, then PyPI, trusted publishing. `tools/build_deb.py` now relies on the hook | Claude (hook over workflow step); issue #58 |
 | 2026-12-17 | First release 0.1.0 on PyPI (https://pypi.org/project/pardus-gp/0.1.0/), uploaded by hand with an API token from a clean export of `09ac26f`; TestPyPI skipped (the user had PyPI tokens only). Checked: hashes match the local build, a fresh 3.13 venv with `pardus-gp[tui]==0.1.0` from PyPI runs `--version`, Turkish `--help`, `-m status` and the TUI. Open questions of #58 answered: first upload by hand, 0.1.0 released before the .deb. The release workflow skips existing files; later releases go through it once trusted publishers are set up | from user (straight to PyPI), Claude |
 | 2026-12-17 | Release workflow uploads to PyPI only: the TestPyPI job is gone (no TestPyPI account; its failed run for `v0.1.0` was deleted). A tag runs tox, build, checks, then PyPI; run by hand it only builds and checks | from user |
+| 2026-12-17 | .deb (#59) moves from `/opt/pardus-gp` to `/usr/lib/pardus-gp` (lintian `dir-or-file-in-opt`: Debian packages may not use `/opt`). Also a man page, `DEBIAN/md5sums`, a year in the copyright, and an override for `initial-upload-closes-no-bugs`; lintian `--pedantic` clean. CI job `deb.yml`: build + lintian in `debian:trixie`. Checked on the VM: upgrade from the `/opt` build removes `/opt/pardus-gp`, `0.1.0-1` runs (CLI, man page, GUI from the menu), removal leaves nothing. M6 done | from user (`/usr/lib`), Claude |

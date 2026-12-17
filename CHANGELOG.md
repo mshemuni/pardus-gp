@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The release workflow uploads to PyPI only, no longer to TestPyPI first.
+- The .deb installs to `/usr/lib/pardus-gp` instead of `/opt/pardus-gp` (Debian packages may not use
+  `/opt`); upgrading removes the old folder. It now has a man page, `pardus-gp(1)`, and passes lintian.
+  A CI job builds it and runs lintian in a Debian 13 container (#59).
 
 ## [0.1.0] - 2026-12-17
 

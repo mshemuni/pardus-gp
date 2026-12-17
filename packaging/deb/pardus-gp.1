@@ -1,0 +1,117 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH PARDUS-GP 1 "2026-12-17" "pardus-gp" "User Commands"
+.SH NAME
+pardus-gp \- client for Palo Alto Networks GlobalProtect VPN
+.SH SYNOPSIS
+.B pardus-gp
+.RI [ options ]
+.I command
+.RI [ command-options ]
+.br
+.B pardus-gp \-\-tui
+.br
+.B pardus-gp \-\-gui
+.SH DESCRIPTION
+.B pardus-gp
+connects to GlobalProtect VPNs through the GlobalProtect Linux command line (the CLI-only
+GlobalProtect package,
+.BR globalprotect ).
+It is a command-line tool, a full-screen terminal app
+.RB ( \-\-tui )
+and a desktop app
+.RB ( \-\-gui ).
+.PP
+Passwords, MFA codes and passcodes are asked with a hidden prompt, or the password is read with
+.BR "connect \-\-password\-stdin" ;
+they are never taken from the command line.
+.B pardus-gp
+.I command
+.B \-\-help
+describes each command.
+.PP
+Pardus GP Client is not affiliated with or endorsed by Palo Alto Networks.
+.SH OPTIONS
+.TP
+.BR \-m ", " \-\-machine\-readable
+Print JSON instead of text.
+.TP
+.BR \-\-lang " " { en | tr }
+Language of the output for this run.
+.TP
+.BR \-\-log\-level " " { warning | info | debug }
+How much to log to the systemd journal for this run.
+.TP
+.B \-\-tui
+Open the full-screen terminal app.
+.TP
+.B \-\-gui
+Open the desktop app (GTK 4 and libadwaita).
+.TP
+.BR \-\-theme " " { system | light | dark }
+Theme of the app for this run (with \-\-tui or \-\-gui).
+.TP
+.B \-\-version
+Show the version and exit.
+.TP
+.BR \-h ", " \-\-help
+Show the help and exit.
+.SH COMMANDS
+.TP
+.B status
+Show the connection state.
+.TP
+.BR connect " [" \fIPORTAL\fR "] [" \-u " " \fIUSER\fR "] [" \-\-remember ]
+Connect to a portal or gateway; without a portal, the last-used one.
+.TP
+.B disconnect
+Disconnect and disable the VPN.
+.TP
+.B portals
+List the portals GlobalProtect remembers.
+.TP
+.B last-error
+Show the last error GlobalProtect remembers.
+.TP
+.B about
+Show versions (also GlobalProtect's), copyright and license.
+.TP
+.BR ssl-only " [" on | off ]
+Show or change the SSL-only setting.
+.TP
+.B remove-user
+Clear the saved credentials and disconnect.
+.TP
+.B forget
+Remove a password saved in the system keyring.
+.TP
+.B import-certificate
+Import a client certificate (.p12).
+.TP
+.BR details ", " statistics ", " host-state ", " notifications ", " welcome-page ", " dirs
+Show information about the connection and GlobalProtect.
+.TP
+.BR gateways ", " prefer-gateway " " \fINAME\fR
+List the gateways you can pick by hand; set the preferred one.
+.TP
+.BR rediscover ", " resubmit-hip
+Reconnect to the best gateway; send the host information again (while connected).
+.TP
+.BR collect-log ", " client-log " {" debug | dump }
+Pack GlobalProtect's logs into a support archive; set GlobalProtect's own log level.
+.TP
+.BR config " {" list | get | set }
+Show or change Pardus GP Client's settings.
+.SH EXIT STATUS
+0 success, 1 error, 2 wrong usage, 130 interrupted.
+.SH FILES
+.TP
+.I ~/.config/pardus-gp/settings.ini
+Settings: language, theme, notifications, log level.
+.TP
+.I /usr/lib/pardus-gp/venv
+The virtual environment the package builds at install time.
+.SH SEE ALSO
+.BR globalprotect (1),
+.BR journalctl (1)
+.PP
+https://github.com/mshemuni/pardus-gp

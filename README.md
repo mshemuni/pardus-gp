@@ -51,7 +51,7 @@ tar -xzf pardus-gp-bundle_<version>.tar.gz
 pardus-gp-bundle_<version>/install.sh    # one `sudo apt install` of both packages
 ```
 
-The `pardus-gp` package runs in its own virtual environment in `/opt/pardus-gp`, built at install
+The `pardus-gp` package runs in its own virtual environment in `/usr/lib/pardus-gp`, built at install
 time from the wheels it carries: nothing is downloaded from PyPI and the system Python is not
 changed. It adds Pardus GP Client and Pardus GP Client (Terminal) to the applications menu.
 

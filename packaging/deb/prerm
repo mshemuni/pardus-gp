@@ -6,7 +6,7 @@ set -e
 
 case "$1" in
     remove|upgrade|deconfigure|failed-upgrade)
-        rm -rf /opt/pardus-gp/venv
+        rm -rf /usr/lib/pardus-gp/venv
         ;;
     *)
         ;;

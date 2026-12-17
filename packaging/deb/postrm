@@ -7,8 +7,8 @@ set -e
 
 case "$1" in
     remove|purge|abort-install|abort-upgrade|disappear)
-        rm -rf /opt/pardus-gp/venv
-        rmdir --ignore-fail-on-non-empty /opt/pardus-gp 2>/dev/null || true
+        rm -rf /usr/lib/pardus-gp/venv
+        rmdir --ignore-fail-on-non-empty /usr/lib/pardus-gp 2>/dev/null || true
         ;;
     *)
         ;;

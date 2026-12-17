@@ -7,10 +7,10 @@ Usage::
     python tools/build_deb.py --globalprotect GlobalProtect_deb-6.2.8.1-1057.deb   # + bundle
 
 The package carries wheels, not installed Python files: our own wheel (with the compiled
-translations) and the pure-Python wheels of its dependencies, in ``/opt/pardus-gp/wheels``. Its
-``postinst`` builds ``/opt/pardus-gp/venv`` from them with ``pip --no-index``, so installing never
-contacts PyPI and the system Python is not changed. GTK and the keyring come from Debian's
-``python3-gi`` (the venv sees it through ``--system-site-packages``).
+translations) and the pure-Python wheels of its dependencies, in ``/usr/lib/pardus-gp/wheels``.
+Its ``postinst`` builds ``/usr/lib/pardus-gp/venv`` from them with ``pip --no-index``, so
+installing never contacts PyPI and the system Python is not changed. GTK and the keyring
+come from Debian's ``python3-gi`` (the venv sees it through ``--system-site-packages``).
 
 The bundle is a folder and a ``.tar.gz`` with both ``.deb`` files and ``install.sh``, which runs
 one ``apt install`` for both: a package cannot install another package from its own scripts.
@@ -21,6 +21,7 @@ Building needs ``pip`` (it downloads the dependency wheels from PyPI, here only)
 
 import argparse
 import gzip
+import hashlib
 import os
 import re
 import shutil
@@ -38,7 +39,7 @@ PACKAGING: Final = ROOT / "packaging" / "deb"
 DIST: Final = ROOT / "dist"
 PACKAGE: Final = "pardus-gp"
 APP_ID: Final = "tr.org.pardus.PardusGP"
-APP_DIR: Final = Path("opt") / PACKAGE
+APP_DIR: Final = Path("usr") / "lib" / PACKAGE  # not /opt: Debian packages may not use it
 TARGET_PYTHON: Final = "3.13"  # Debian 13's system Python
 HOMEPAGE: Final = "https://github.com/mshemuni/pardus-gp"
 DEPENDS: Final = (
@@ -54,6 +55,9 @@ DEPENDS: Final = (
     "globalprotect (>= 6.2.8)",
 )
 RECOMMENDS: Final = ("gnome-keyring", "firefox-esr")
+# Not for the Debian archive: there is no ITP bug for the first changelog entry to close.
+LINTIAN_OVERRIDES: Final = f"""{PACKAGE}: initial-upload-closes-no-bugs
+"""
 TRANSLATION: Final = "pardus_gp/locale/tr/LC_MESSAGES/pardus-gp.mo"
 PRE_RELEASE: Final = re.compile(r"\.?(dev|a|b|rc)(\d+)")
 WRAPPER: Final = f"""#!/bin/sh
@@ -65,12 +69,12 @@ Upstream-Name: {PACKAGE}
 Source: {HOMEPAGE}
 
 Files: *
-Copyright: TÜBİTAK BİLGEM
+Copyright: 2026 TÜBİTAK BİLGEM
 License: GPL-3.0-or-later
  On Debian systems, the full text of the GNU General Public License version 3 can be found in
  /usr/share/common-licenses/GPL-3.
 
-Files: opt/{PACKAGE}/wheels/*
+Files: {APP_DIR}/wheels/*
 Comment: Third-party wheels installed into /{APP_DIR}/venv; each wheel carries its own license
  (Textual, Rich, Pygments, markdown-it-py and their dependencies: MIT, BSD-2-Clause, PSF-2.0).
 """
@@ -198,11 +202,22 @@ Description: client for Palo Alto Networks GlobalProtect VPN
  Python library around the GlobalProtect Linux command line (the CLI-only
  GlobalProtect package).
  .
- It runs in its own virtual environment in /{APP_DIR}, built at install time
- from the wheels in this package; nothing is downloaded.
+ It runs in its own virtual environment in /{APP_DIR}, built at
+ install time from the wheels in this package; nothing is downloaded.
  .
  It is not affiliated with or endorsed by Palo Alto Networks.
 """
+
+
+def md5sums(root: Path) -> str:
+    """Return the DEBIAN/md5sums text: every file of the package but the control files."""
+    lines = []
+    for path in sorted(root.rglob("*")):
+        relative = path.relative_to(root)
+        if path.is_file() and relative.parts[0] != "DEBIAN":
+            digest = hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
+            lines.append(f"{digest}  {relative.as_posix()}\n")
+    return "".join(lines)
 
 
 def build_package(python: str, version: str, output: Path) -> Path:
@@ -231,11 +246,17 @@ def build_package(python: str, version: str, output: Path) -> Path:
         )
     )
     changelog.chmod(0o644)
+    manual = root / "usr" / "share" / "man" / "man1" / f"{PACKAGE}.1.gz"
+    manual.parent.mkdir(parents=True, exist_ok=True)
+    manual.write_bytes(gzip.compress((PACKAGING / f"{PACKAGE}.1").read_bytes(), 9, mtime=0))
+    manual.chmod(0o644)
+    write(root / "usr" / "share" / "lintian" / "overrides" / PACKAGE, LINTIAN_OVERRIDES)
 
     debian = root / "DEBIAN"
     for script in ("postinst", "prerm", "postrm"):
         text = (PACKAGING / script).read_text(encoding="utf-8")
         write(debian / script, text.replace("@PYTHON_VERSION@", python), 0o755)
+    write(debian / "md5sums", md5sums(root))
     size = sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
     write(debian / "control", control(version, (size + 1023) // 1024))
 
