@@ -7,6 +7,9 @@
 # Uploads use trusted publishing: no token in the repository. Each index needs a trusted publisher
 # for this repository, workflow `release.yml` and environment `testpypi` / `pypi`; the GitHub
 # environments of the same names can require an approval before the upload.
+#
+# skip-existing: 0.1.0 was uploaded by hand with API tokens before trusted publishing was set up,
+# so its tag run finds the files already there; a re-run after a failed upload goes on as well.
 
 name: release
 
@@ -89,6 +92,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
 
   pypi:
     name: upload to PyPI
@@ -107,3 +111,5 @@ jobs:
           path: dist/
 
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

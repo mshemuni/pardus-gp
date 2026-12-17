@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
+First release.
+
 ### Added
 
 - Project scaffold: `pyproject.toml`, `src/pardus_gp` package, GPL-3.0-or-later license.
@@ -100,6 +104,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state changes (first call with `old=None`); every 1.5 s while connecting/disconnecting, 10 s otherwise,
   at once after `poll_now()` or when the client's event log changes (its text is never read). Poll
   errors go to `on_error` and the watcher keeps going (#36).
+- Terminal app, `pardus-gp --tui` (Textual, the `tui` extra): connect and disconnect with the known portals
+  in an editable list, MFA prompts, an Advanced screen with the remaining commands, a Settings screen
+  (language, theme, notifications) and an About text; fits an 80x24 terminal and works with the mouse.
+- Desktop app, `pardus-gp --gui` (GTK 4 + libadwaita; Debian's `python3-gi`): connection panel with the
+  known portals, MFA prompts, Advanced and Settings pages, light and dark theme, English and Turkish; runs
+  on GTK 4.8 / libadwaita 1.2 (Pardus 23) and GTK 4.18 / libadwaita 1.7 (Pardus 25). No tray icon.
+- Turkish translation of the library, CLI, TUI and GUI.
 - Packaging: the wheel's build compiles the translations (`setup.py`, GNU `msgfmt`), so every wheel
   has Turkish; the sdist carries `po/` and the tests, never compiled files. A `v*` tag runs the release
   workflow: tox envs, build, `twine check`, smoke test, upload to TestPyPI then PyPI with trusted
