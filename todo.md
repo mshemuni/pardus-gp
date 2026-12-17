@@ -190,7 +190,14 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   This applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself: tunnel servers
   first, then the LAN resolver. The change is runtime only and goes away when `gpd0` goes down. Tested on the VM
   with a dummy tun device (NetworkManager 1.52.1). We never copy or edit `/etc/resolv.conf`, and we add no
-  `systemd-resolved` dependency. Not built yet; see Open questions.
+  `systemd-resolved` dependency. Not built yet.
+  - **Who runs it:** the library, right after `connect()`, as the user. No sudo is needed: NetworkManager's polkit
+    `network-control` allows it for active and inactive sessions (checked on the VM), which fits §1. This works
+    for PyPI and .deb installs alike. No NetworkManager dispatcher script.
+  - **Where the servers come from:** `/opt/paloaltonetworks/globalprotect/network/config/resolv.conf`, which PanGPS
+    writes on every connect and users can read. We take the `nameserver` lines under `### Added by GlobalProtect ###`,
+    up to `### Original Contents ###`. The file is only read, never copied or installed. Not from `PanGPS.log`:
+    `show --details` does not list the servers, and log text is not parsed (§3).
 
 **Non-functional**
 - Never use `shell=True`; arguments passed as a list
@@ -850,18 +857,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 ## Open questions
 > When a question is decided: remove it here, update the design section, and add a dated row to **Change**.
 
-- **Gateway DNS (#60): where the servers come from.** `show --details` does not list them. Candidates:
-  - `/opt/paloaltonetworks/globalprotect/network/config/resolv.conf`: PanGPS writes it on every connect, users
-    can read it, and the servers are under `### Added by GlobalProtect ###`. Read only, never installed.
-  - The `<dns>` block in `PanGPS.log`.
-- **Gateway DNS (#60): who runs `nmcli device modify`.** Two options:
-  - The library after `connect()`, as the user. NetworkManager's polkit `network-control` allows this for active
-    and inactive sessions (checked on the VM), so it needs no sudo and fits §1.
-  - A NetworkManager dispatcher script in the .deb, run as root when `gpd0` comes up. PyPI installs would not get
-    it, and whether dispatcher events fire for an outside device is not yet checked.
-
-  Also open: the stale `/etc/NetworkManager/system-connections/gpd0.nmconnection` that PanGPS's
-  `connection modify` leaves behind.
+- **Gateway DNS (#60): the stale `gpd0` profile.** PanGPS's `nmcli connection modify` leaves
+  `/etc/NetworkManager/system-connections/gpd0.nmconnection` behind. Whether and how to deal with it is not decided.
 
 ## Change
 > Append-only. ISO dates, newest at the bottom.
@@ -985,3 +982,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-17 | Release workflow uploads to PyPI only: the TestPyPI job is gone (no TestPyPI account; its failed run for `v0.1.0` was deleted). A tag runs tox, build, checks, then PyPI; run by hand it only builds and checks | from user |
 | 2026-12-17 | .deb (#59) moves from `/opt/pardus-gp` to `/usr/lib/pardus-gp` (lintian `dir-or-file-in-opt`: Debian packages may not use `/opt`). Also a man page, `DEBIAN/md5sums`, a year in the copyright, and an override for `initial-upload-closes-no-bugs`; lintian `--pedantic` clean. CI job `deb.yml`: build + lintian in `debian:trixie`. Checked on the VM: upgrade from the `/opt` build removes `/opt/pardus-gp`, `0.1.0-1` runs (CLI, man page, GUI from the menu), removal leaves nothing. M6 done | from user (`/usr/lib`), Claude |
 | 2026-12-17 | Gateway DNS (#60) is fixed with nmcli, not systemd-resolved, because Pardus ships NetworkManager and not systemd-resolved. After connecting, `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-priority 50` applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself. That file is never copied or edited by hand. Open: where the servers come from, and who runs the command (library or dispatcher script) | from user (nmcli; no hand edits to resolv.conf), Claude (`device modify`, tested on the VM with a dummy tun device) |
+| 2026-12-17 | Gateway DNS (#60): the library runs `nmcli device modify` right after `connect()`, as the user (polkit `network-control` allows it for active and inactive sessions, checked on the VM), so it works for PyPI and .deb installs alike; no NetworkManager dispatcher script. The servers are read from PanGPS's generated `network/config/resolv.conf` (the lines under `### Added by GlobalProtect ###`), never copied or installed; not from `PanGPS.log`. Still open: the stale `gpd0.nmconnection` | from user (Claude's recommendation) |
