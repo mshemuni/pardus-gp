@@ -53,7 +53,7 @@ jobs:
       - name: lintian
         run: lintian --pedantic --fail-on error,warning,info,pedantic dist/*.deb
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deb
           path: dist/*.deb

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI: the workflows use `actions/upload-artifact@v7` and `actions/download-artifact@v8`, which run on
+  Node.js 24; v4 targeted the deprecated Node.js 20 (#61). In the release workflow a digest mismatch of
+  the downloaded sdist and wheel now stops the upload to PyPI; v4 only warned.
+
 ## [0.1.1] - 2026-12-17
 
 The gateway's DNS servers and suffixes now work on Pardus.
