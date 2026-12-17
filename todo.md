@@ -198,6 +198,10 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
     writes on every connect and users can read. We take the `nameserver` lines under `### Added by GlobalProtect ###`,
     up to `### Original Contents ###`. The file is only read, never copied or installed. Not from `PanGPS.log`:
     `show --details` does not list the servers, and log text is not parsed (§3).
+  - **Shown, never modified:** the connection panel (TUI and GUI) gets a DNS row while connected. It shows the
+    servers in use, read from NetworkManager (`nmcli -g IP4.DNS device show gpd0`), when the panel comes up and
+    on F5. The CLI's details output and its `-m` JSON get the same field. Users cannot add, change or remove DNS
+    servers, and there is no setting for any of this. The TUI panel must still fit 80×24 with the extra row.
 
 **Non-functional**
 - Never use `shell=True`; arguments passed as a list
@@ -704,7 +708,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   command palette is off (Ctrl+P does nothing). The Advanced menu is 37 columns, so no Turkish item wraps.
   **Connection panel (#48):** a bordered box under the status line, labels sized to the longest: portal (the
   one `pangpa.xml` says was used last, else the form's), gateway (`name (address)`), assigned address,
-  connected since (`HH:MM (H:MM:SS)`, with the date when not today). `show --details` is read in a worker when
+  connected since (`HH:MM (H:MM:SS)`, with the date when not today), DNS servers in use (#60, read-only, not built
+  yet). `show --details` is read in a worker when
   the panel comes up and on **F5 Refresh**, which the footer lists only while the panel is shown; the time
   counts on every second without asking GlobalProtect. Values read as `…`, empty ones as `-`; a failed read
   shows one red line in the panel. Focus goes to Disconnect, and back to the portal when the form returns.
@@ -750,7 +755,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     not connected the login form as rows (portal entry with a ▼ list of `known_portals()`, last used filled
     in and marked; username; Remember password switch); **one pill button**, Connect, or Disconnect (red)
     while connected (#49). While connected the form gives way to the **connection panel** (#48): portal,
-    gateway `name (address)`, assigned address, connected since `HH:MM (H:MM:SS)`, counted on every second;
+    gateway `name (address)`, assigned address, connected since `HH:MM (H:MM:SS)`, counted on every second,
+    DNS servers in use (#60, read-only, not built yet);
     `show --details` read when it comes up and on F5. Like the TUI it reads the status on start: if
     GlobalProtect is already connected it shows the panel with Disconnect.
   - **Busy:** while an action of ours runs or GlobalProtect is busy, a spinner with the same message as the
@@ -983,3 +989,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-17 | .deb (#59) moves from `/opt/pardus-gp` to `/usr/lib/pardus-gp` (lintian `dir-or-file-in-opt`: Debian packages may not use `/opt`). Also a man page, `DEBIAN/md5sums`, a year in the copyright, and an override for `initial-upload-closes-no-bugs`; lintian `--pedantic` clean. CI job `deb.yml`: build + lintian in `debian:trixie`. Checked on the VM: upgrade from the `/opt` build removes `/opt/pardus-gp`, `0.1.0-1` runs (CLI, man page, GUI from the menu), removal leaves nothing. M6 done | from user (`/usr/lib`), Claude |
 | 2026-12-17 | Gateway DNS (#60) is fixed with nmcli, not systemd-resolved, because Pardus ships NetworkManager and not systemd-resolved. After connecting, `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-priority 50` applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself. That file is never copied or edited by hand. Open: where the servers come from, and who runs the command (library or dispatcher script) | from user (nmcli; no hand edits to resolv.conf), Claude (`device modify`, tested on the VM with a dummy tun device) |
 | 2026-12-17 | Gateway DNS (#60): the library runs `nmcli device modify` right after `connect()`, as the user (polkit `network-control` allows it for active and inactive sessions, checked on the VM), so it works for PyPI and .deb installs alike; no NetworkManager dispatcher script. The servers are read from PanGPS's generated `network/config/resolv.conf` (the lines under `### Added by GlobalProtect ###`), never copied or installed; not from `PanGPS.log`. Still open: the stale `gpd0.nmconnection` | from user (Claude's recommendation) |
+| 2026-12-17 | Gateway DNS (#60) is shown, never modified: the connection panel (TUI, GUI) gets a DNS row with the servers in use, read from NetworkManager (`nmcli -g IP4.DNS device show gpd0`), and the CLI's details output and `-m` JSON get the same field. Users cannot add, change or remove DNS servers, and there is no setting to turn the step off | from user (no modification, no setting), Claude (panel row, read from NetworkManager) |
