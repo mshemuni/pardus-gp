@@ -120,8 +120,8 @@ itself (`setup.py`, needs `msgfmt`), so a wheel always has the translations:
 python -m build              # dist/pardus_gp-<version>.tar.gz and -py3-none-any.whl
 ```
 
-A `v<version>` tag runs `.github/workflows/release.yml`: the tox envs, the build, an upload to
-TestPyPI and then to PyPI, with trusted publishing (no token in the repository).
+A `v<version>` tag runs `.github/workflows/release.yml`: the tox envs, the build and the upload
+to PyPI, with trusted publishing (no token in the repository).
 
 Build the Debian package (needs `msgfmt` and `dpkg-deb`; downloads the dependency wheels from PyPI
 at build time only), and the bundle when GlobalProtect's CLI-only package is given:

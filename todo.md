@@ -710,9 +710,9 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     never compiled `.mo` files. Building needs GNU gettext, so every CI tox job installs it.
   - **Release workflow** `.github/workflows/release.yml`: a `v*` tag runs the tox envs (`tox.yml` as a
     reusable workflow), builds once, `twine check --strict`, checks the tag matches the version, the wheel
-    has the `.mo` and the sdist `po/tr.po`, smoke-tests the wheel in a venv, then uploads to TestPyPI and
-    then PyPI with trusted publishing (environments `testpypi` / `pypi`, no token). Run by hand it stops
-    after TestPyPI. Trusted publishers have to be set up on both indexes first.
+    has the `.mo` and the sdist `po/tr.po`, smoke-tests the wheel in a venv, then uploads to PyPI
+    with trusted publishing (environment `pypi`, no token); no TestPyPI. Run by hand it builds and checks
+    only. The trusted publisher has to be set up on pypi.org first.
 - **License: GNU GPL v3 or later (`GPL-3.0-or-later`).** Full text in `LICENSE`; SPDX id in `pyproject.toml`
   (`license = "GPL-3.0-or-later"`) and `debian/copyright`; header `# SPDX-License-Identifier: GPL-3.0-or-later`
   in every source file.
@@ -955,3 +955,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-16 | .deb design (#59): one package `pardus-gp` instead of `python3-pardus-gp` + `pardus-gp`. It ships wheels (ours with translations, plus Textual and its dependencies) and builds its own venv in `/opt/pardus-gp` at install with `pip --no-index --ignore-installed`: no PyPI at install, system Python untouched, GTK from Debian's `python3-gi`. Desktop entries for the GUI and the TUI, AppStream metadata, app id `tr.org.pardus.PardusGP` confirmed. Shipped with GlobalProtect's CLI-only .deb in a bundle installed by one `apt install` (a .deb cannot install another). Checked on the VM: install, upgrade (-1 → -2), menu entries, launch from the menu entry, remove leaves nothing | from user (wheels, venv, GlobalProtect alongside, desktop files, app id), Claude (venv at install, bundle, --ignore-installed) |
 | 2026-12-17 | PyPI build (#58): translations compiled by a `setup.py` `build_py` hook (not a workflow step), so every wheel, also one built from the sdist, has them; the sdist has `po/`, not `.mo`. Release workflow on `v*` tags: tox, build, checks, TestPyPI, then PyPI, trusted publishing. `tools/build_deb.py` now relies on the hook | Claude (hook over workflow step); issue #58 |
 | 2026-12-17 | First release 0.1.0 on PyPI (https://pypi.org/project/pardus-gp/0.1.0/), uploaded by hand with an API token from a clean export of `09ac26f`; TestPyPI skipped (the user had PyPI tokens only). Checked: hashes match the local build, a fresh 3.13 venv with `pardus-gp[tui]==0.1.0` from PyPI runs `--version`, Turkish `--help`, `-m status` and the TUI. Open questions of #58 answered: first upload by hand, 0.1.0 released before the .deb. The release workflow skips existing files; later releases go through it once trusted publishers are set up | from user (straight to PyPI), Claude |
+| 2026-12-17 | Release workflow uploads to PyPI only: the TestPyPI job is gone (no TestPyPI account; its failed run for `v0.1.0` was deleted). A tag runs tox, build, checks, then PyPI; run by hand it only builds and checks | from user |

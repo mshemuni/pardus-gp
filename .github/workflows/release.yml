@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Release to PyPI (#58). A `v*` tag (e.g. v0.1.0, matching pardus_gp.__version__) runs the tox
-# envs, builds the sdist and the wheel once, uploads them to TestPyPI and then to PyPI. Run by
-# hand (Actions → release → Run workflow), it stops after TestPyPI.
+# envs, builds the sdist and the wheel once, checks them and uploads them to PyPI. Run by hand
+# (Actions → release → Run workflow), it builds and checks but uploads nothing. No TestPyPI.
 #
-# Uploads use trusted publishing: no token in the repository. Each index needs a trusted publisher
-# for this repository, workflow `release.yml` and environment `testpypi` / `pypi`; the GitHub
-# environments of the same names can require an approval before the upload.
+# The upload uses trusted publishing: no token in the repository. PyPI needs a trusted publisher
+# for this repository, workflow `release.yml` and environment `pypi`; the GitHub environment of
+# the same name can require an approval before the upload.
 #
 # skip-existing: 0.1.0 was uploaded by hand with API tokens before trusted publishing was set up,
 # so its tag run finds the files already there; a re-run after a failed upload goes on as well.
@@ -74,29 +74,9 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  testpypi:
-    name: upload to TestPyPI
-    needs: [tox, build]
-    runs-on: ubuntu-24.04
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/p/pardus-gp
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
-
-      - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          repository-url: https://test.pypi.org/legacy/
-          skip-existing: true
-
   pypi:
     name: upload to PyPI
-    needs: testpypi
+    needs: [tox, build]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     environment:
