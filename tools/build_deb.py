@@ -140,13 +140,7 @@ def build_wheels(wheels: Path) -> Path:
     with tempfile.TemporaryDirectory(prefix="pardus-gp-src-") as temporary:
         source = Path(temporary)
         export_sources(source)
-        run(
-            sys.executable,
-            ROOT / "tools" / "i18n.py",
-            "build",
-            "--locale-dir",
-            source / "src" / "pardus_gp" / "locale",
-        )
+        # setup.py compiles po/*.po into the wheel (#58).
         run(sys.executable, "-m", "pip", "wheel", "--no-deps", "--wheel-dir", wheels, source)
     ours = next(wheels.glob("pardus_gp-*.whl"))
     with zipfile.ZipFile(ours) as wheel:

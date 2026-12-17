@@ -9,12 +9,13 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:  # the release workflow runs these first (#58)
 
 permissions:
   contents: read
 
 concurrency:
-  group: tox-${{ github.ref }}
+  group: tox-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,8 +43,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      # i18n checks the translations; the others build the wheel, which compiles them (setup.py).
       - name: Install GNU gettext
-        if: matrix.env == 'i18n'
         run: sudo apt-get update && sudo apt-get install --yes gettext
 
       - name: Install tox

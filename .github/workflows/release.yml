@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Release to PyPI (#58). A `v*` tag (e.g. v0.1.0, matching pardus_gp.__version__) runs the tox
+# envs, builds the sdist and the wheel once, uploads them to TestPyPI and then to PyPI. Run by
+# hand (Actions → release → Run workflow), it stops after TestPyPI.
+#
+# Uploads use trusted publishing: no token in the repository. Each index needs a trusted publisher
+# for this repository, workflow `release.yml` and environment `testpypi` / `pypi`; the GitHub
+# environments of the same names can require an approval before the upload.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tox:
+    uses: ./.github/workflows/tox.yml
+
+  build:
+    name: sdist and wheel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install --yes gettext
+
+      - name: Install build and twine
+        run: python -m pip install build==1.6.1 twine==7.0.0
+
+      # The sdist first, then the wheel from it: what PyPI users get from either.
+      - name: Build
+        run: python -m build
+
+      - name: Check
+        run: |
+          twine check --strict dist/*
+          version="$(ls dist/*.tar.gz | sed -E 's|^dist/pardus_gp-(.+)\.tar\.gz$|\1|')"
+          echo "version: $version"
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match the package version $version"
+            exit 1
+          fi
+          unzip -l dist/*.whl | grep -q "pardus_gp/locale/tr/LC_MESSAGES/pardus-gp.mo"
+          tar -tzf dist/*.tar.gz | grep -q "/po/tr.po$"
+
+      - name: Smoke test the wheel
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install --constraint constraints-dev.txt "$(ls dist/*.whl)[tui]"
+          /tmp/smoke/bin/pardus-gp --version
+          /tmp/smoke/bin/pardus-gp --lang tr --help | grep -q KOMUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    name: upload to TestPyPI
+    needs: [tox, build]
+    runs-on: ubuntu-24.04
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/pardus-gp
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: upload to PyPI
+    needs: testpypi
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pardus-gp
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

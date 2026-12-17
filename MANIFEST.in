@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Source distribution (#58): the translations as .po files (the wheel's build compiles them, setup.py),
+# never stale compiled ones; the tests and tools to check a build.
+graft po
+graft tests
+graft tools
+graft packaging
+include CHANGELOG.md tox.ini constraints-dev.txt
+prune src/pardus_gp/locale
+global-exclude __pycache__ *.py[cod]

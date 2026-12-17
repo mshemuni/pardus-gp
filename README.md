@@ -3,8 +3,8 @@
 A Python library, command-line tool, terminal UI and desktop (GTK) app for the
 **GlobalProtect** Linux CLI (`globalprotect`), made for Pardus.
 
-> **Status: pre-alpha.** Only the project scaffold exists so far. See [`todo.md`](todo.md) for the
-> full design, open questions and the dated log of decisions.
+> **Status: pre-alpha.** The library, CLI, TUI and GUI work; the first release is being prepared.
+> See [`todo.md`](https://github.com/mshemuni/pardus-gp/blob/main/todo.md) for the full design, open questions and the dated log of decisions.
 
 Pardus GP Client is a client for Palo Alto Networks GlobalProtect. It is not affiliated with or
 endorsed by Palo Alto Networks.
@@ -32,13 +32,16 @@ Languages: English and Turkish (follows the system locale; can be changed in set
 
 ## Install
 
-Not released yet. Planned:
+From PyPI (not released yet):
 
 ```bash
 pip install pardus-gp            # library + CLI
 pip install "pardus-gp[tui]"     # + terminal UI (Textual)
 pip install "pardus-gp[gui]"     # + GTK desktop app (PyGObject)
 ```
+
+The wheel carries the compiled translations. The GTK app and the keyring use PyGObject; on Pardus
+install Debian's `python3-gi` instead of building it with pip.
 
 On Pardus (Debian 13), the bundle installs Pardus GP Client together with the GlobalProtect
 CLI-only client:
@@ -110,6 +113,16 @@ python tools/i18n.py check    # fail on outdated template, untranslated or fuzzy
 python tools/i18n.py build    # compile po/*.po into src/pardus_gp/locale/
 ```
 
+Build the sdist and the wheel (`pip install build==1.6.1`). Building the wheel compiles `po/*.po`
+itself (`setup.py`, needs `msgfmt`), so a wheel always has the translations:
+
+```bash
+python -m build              # dist/pardus_gp-<version>.tar.gz and -py3-none-any.whl
+```
+
+A `v<version>` tag runs `.github/workflows/release.yml`: the tox envs, the build, an upload to
+TestPyPI and then to PyPI, with trusted publishing (no token in the repository).
+
 Build the Debian package (needs `msgfmt` and `dpkg-deb`; downloads the dependency wheels from PyPI
 at build time only), and the bundle when GlobalProtect's CLI-only package is given:
 
@@ -122,4 +135,4 @@ The results go to `dist/`. The maintainer comes from `DEBFULLNAME` / `DEBEMAIL`,
 
 ## License
 
-GPL-3.0-or-later. See [`LICENSE`](LICENSE).
+GPL-3.0-or-later. See [`LICENSE`](https://github.com/mshemuni/pardus-gp/blob/main/LICENSE).

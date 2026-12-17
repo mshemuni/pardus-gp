@@ -100,6 +100,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state changes (first call with `old=None`); every 1.5 s while connecting/disconnecting, 10 s otherwise,
   at once after `poll_now()` or when the client's event log changes (its text is never read). Poll
   errors go to `on_error` and the watcher keeps going (#36).
+- Packaging: the wheel's build compiles the translations (`setup.py`, GNU `msgfmt`), so every wheel
+  has Turkish; the sdist carries `po/` and the tests, never compiled files. A `v*` tag runs the release
+  workflow: tox envs, build, `twine check`, smoke test, upload to TestPyPI then PyPI with trusted
+  publishing (#58).
+- Packaging: `tools/build_deb.py` builds the `pardus-gp` .deb, which carries wheels and builds its own
+  venv in `/opt/pardus-gp` at install (no PyPI, system Python untouched), with menu entries for the
+  desktop app and the terminal app; and a bundle with GlobalProtect's CLI-only .deb and `install.sh`
+  (#59).
 
 ### Changed
 
