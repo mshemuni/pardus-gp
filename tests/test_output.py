@@ -215,10 +215,27 @@ class TestMoreResults:
         assert "Gateway:          GW" in text
         assert "Uptime:           1:02:05" in text
         assert "Assigned address: -" in text
+        assert "DNS servers:      -" in text
+        assert "DNS suffixes:     -" in text
         data = json.loads(format_result(details, machine_readable=True))
         assert data["type"] == "details"
         assert data["uptime"] == 3725
+        assert data["dns_servers"] == data["dns_suffixes"] == []
         assert "fields" not in data
+
+    def test_details_dns(self) -> None:
+        # Read from NetworkManager, not from `show --details` (#60).
+        details = ConnectionDetails(
+            assigned_ip="10.0.0.5",
+            dns_servers=("10.0.0.53", "10.0.0.54"),
+            dns_suffixes=("corp.example",),
+        )
+        text = format_result(details)
+        assert "DNS servers:      10.0.0.53, 10.0.0.54" in text
+        assert "DNS suffixes:     corp.example" in text
+        data = json.loads(format_result(details, machine_readable=True))
+        assert data["dns_servers"] == ["10.0.0.53", "10.0.0.54"]
+        assert data["dns_suffixes"] == ["corp.example"]
 
     def test_statistics(self) -> None:
         stats = Statistics(bytes_in=10, bytes_out=20)

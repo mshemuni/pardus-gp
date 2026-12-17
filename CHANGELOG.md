@@ -7,12 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The gateway's DNS servers and DNS suffixes now reach the resolver on Pardus (#60). GlobalProtect only
+  edits a stored NetworkManager profile there, so after `connect()` and `rediscover_network()` the
+  library gives the tunnel device the gateway's settings itself with `nmcli device modify gpd0 …`, and
+  NetworkManager writes `/etc/resolv.conf`. Nothing writes that file by hand. It works from a desktop
+  session; over SSH NetworkManager refuses it, which is logged, and the connection stays up.
+
+### Added
+
+- `NetworkManager` and `DnsSettings`: apply the gateway's DNS settings and read back those in use (#60).
+- `ConnectionDetails.dns_servers` and `dns_suffixes`, shown read-only in the connection panel (TUI and
+  GUI) and in `pardus-gp details` (`-m`: lists `dns_servers`, `dns_suffixes`).
+
 ### Changed
 
 - The release workflow uploads to PyPI only, no longer to TestPyPI first.
 - The .deb installs to `/usr/lib/pardus-gp` instead of `/opt/pardus-gp` (Debian packages may not use
   `/opt`); upgrading removes the old folder. It now has a man page, `pardus-gp(1)`, and passes lintian.
   A CI job builds it and runs lintian in a Debian 13 container (#59).
+- The .deb recommends `network-manager`, for the gateway's DNS settings (#60).
+- `SubprocessRunner`'s log lines name the program they run (`nmcli` too), not always `globalprotect`.
 
 ## [0.1.0] - 2026-12-17
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 16:08+0300\n"
+"POT-Creation-Date: 2026-12-17 15:25+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -165,7 +165,7 @@ msgid "the certificate file"
 msgstr ""
 
 #: src/pardus_gp/cli.py
-msgid "show the connection's gateway, addresses and uptime"
+msgid "show the connection's gateway, addresses, DNS settings and uptime"
 msgstr ""
 
 #: src/pardus_gp/cli.py
@@ -349,7 +349,7 @@ msgstr ""
 msgid "Interrupted"
 msgstr ""
 
-#: src/pardus_gp/client.py src/pardus_gp/runner.py
+#: src/pardus_gp/client.py src/pardus_gp/network.py src/pardus_gp/runner.py
 msgid "Timeout must be a positive number, got {timeout!r}"
 msgstr ""
 
@@ -764,6 +764,16 @@ msgstr ""
 #: src/pardus_gp/gui/model.py src/pardus_gp/output.py
 #: src/pardus_gp/tui/widgets.py
 msgid "Assigned address"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "DNS servers"
+msgstr ""
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "DNS suffixes"
 msgstr ""
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/widgets.py

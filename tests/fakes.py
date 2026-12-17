@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Test doubles: a runner that replays recorded ``globalprotect`` output."""
+"""Test doubles: a runner that replays recorded ``globalprotect`` output, and a fake nmcli."""
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from pardus_gp.challenge import Prompt, PromptPatterns, Responder
 from pardus_gp.models import CommandResult
+from pardus_gp.network import NetworkManager
 from pardus_gp.parser import clean_output
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -122,3 +123,30 @@ class ScriptedInteractiveRunner:
                 self.answers.append(respond(prompt))
         transcript += final
         return CommandResult(args=args, returncode=self.returncode, stdout=transcript)
+
+
+# The tunnel's DNS settings in tests (#60): addresses of the recorded fixtures' private range.
+TUNNEL_DNS = ("10.0.0.53", "10.0.0.54")
+TUNNEL_SUFFIXES = ("corp.example", "lab.example")
+NMCLI_SHOW_DNS = "-g IP4.DNS,IP4.SEARCHES device show gpd0"
+
+
+def nmcli_runner(
+    outputs: Mapping[str, str | CommandResult | BaseException] | None = None,
+    *,
+    dns: Sequence[str] = TUNNEL_DNS,
+    suffixes: Sequence[str] = TUNNEL_SUFFIXES,
+) -> FakeRunner:
+    """Return a runner that plays nmcli: the tunnel device has the DNS `dns` and `suffixes`.
+
+    `outputs` add more commands; any other command fails the test (`FakeRunner`).
+    """
+    shown = " | ".join(dns) + "\n" + " | ".join(suffixes) + "\n"
+    return FakeRunner({NMCLI_SHOW_DNS: shown, **(outputs or {})})
+
+
+def fake_network(
+    dns: Sequence[str] = TUNNEL_DNS, suffixes: Sequence[str] = TUNNEL_SUFFIXES
+) -> NetworkManager:
+    """Return a `NetworkManager` whose tunnel device has the DNS `dns` and `suffixes`."""
+    return NetworkManager(nmcli_runner(dns=dns, suffixes=suffixes))

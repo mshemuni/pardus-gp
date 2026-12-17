@@ -40,6 +40,7 @@ from pardus_gp.models import (
     ConnectionDetails,
     ConnectionState,
     Directories,
+    DnsSettings,
     HostState,
     InfoNode,
     KnownPortal,
@@ -49,6 +50,7 @@ from pardus_gp.models import (
     Status,
     Version,
 )
+from pardus_gp.network import NetworkManager
 from pardus_gp.output import format_result
 from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRunner
 from pardus_gp.settings import Settings, load_settings, save_settings, settings_path
@@ -67,6 +69,7 @@ __all__ = [
     "ConnectionDetails",
     "ConnectionState",
     "Directories",
+    "DnsSettings",
     "GPAuthError",
     "GPBusy",
     "GPChallengeCancelled",
@@ -89,6 +92,7 @@ __all__ = [
     "InteractiveRunner",
     "KnownPortal",
     "ManualGateway",
+    "NetworkManager",
     "Prompt",
     "PromptKind",
     "PromptPatterns",

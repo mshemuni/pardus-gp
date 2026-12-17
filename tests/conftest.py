@@ -35,6 +35,11 @@ def _no_real_settings(
     monkeypatch.setattr("pardus_gp.journal.JOURNAL_SOCKET", Path("/nonexistent/pardus-gp-test-log"))
     # Nor use the real keyring (#26): `import gi` fails; keyring tests bring their own fake.
     monkeypatch.setitem(sys.modules, "gi", None)
+    # Nor run the real nmcli or read PanGPS's resolv.conf (#60): network tests bring their own.
+    monkeypatch.setattr("pardus_gp.network.NMCLI_PATH", Path("/nonexistent/pardus-gp-test-nmcli"))
+    monkeypatch.setattr(
+        "pardus_gp.network.GP_RESOLV_PATH", Path("/nonexistent/pardus-gp-test-resolv.conf")
+    )
 
 
 @pytest.fixture(scope="session")

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
+from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fake_network, fixture
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPCommandFailed
@@ -80,6 +80,7 @@ def make_model(
         ),
         interactive_runner=interactive,
         session_wait=0.5,
+        network=fake_network(),
     )
     model = MainModel(
         client, PasswordKeyring(MemoryStore()), Settings() if settings is None else settings
@@ -352,6 +353,8 @@ class TestPanel:
             "portal": "vpn.example.com",
             "gateway": "vpn.example.com (192.0.2.10)",
             "ip": "10.0.0.5",
+            "dns": "10.0.0.53, 10.0.0.54",
+            "suffixes": "corp.example, lab.example",
             "since": "09:42 (0:00:12)",
         }
         model.panel.clock = lambda: LOADED + timedelta(minutes=1)
@@ -375,7 +378,8 @@ class TestPanel:
         assert model.panel.error is not None and "boom" in model.panel.error
         values = model.panel.values()
         assert values["portal"] == "vpn.example.com"
-        assert values["gateway"] == values["ip"] == values["since"] == "-"
+        shown = ("gateway", "ip", "dns", "suffixes", "since")
+        assert {values[row] for row in shown} == {"-"}
 
     def test_new_read_clears_the_error(self) -> None:
         panel = PanelModel(clock=lambda: LOADED)

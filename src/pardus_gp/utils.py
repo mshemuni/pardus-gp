@@ -11,6 +11,7 @@ Conventions (todo.md §5):
 - Sub-packages have their own ``utils.py`` whose ``Fixer`` / ``Checker`` inherit from these.
 """
 
+import ipaddress
 import math
 import re
 from collections.abc import Mapping
@@ -155,6 +156,35 @@ WATCH_FAST_INTERVAL: Final = 1.5
 WATCH_SLOW_INTERVAL: Final = 10.0
 # Seconds between looks at the event log.
 WATCH_DOORBELL_INTERVAL: Final = 1.0
+
+# ---------------------------------------------------------------- gateway DNS (#60)
+
+# PanGPS only edits a stored `gpd0` profile on NetworkManager systems, so the library gives the live
+# tunnel device the gateway's DNS servers itself, through nmcli; never by writing /etc/resolv.conf.
+NMCLI_PATH: Final = Path("/usr/bin/nmcli")
+# Seconds an nmcli command may run.
+NMCLI_TIMEOUT: Final = 10.0
+# `nmcli -g` separates the values of one field with " | ".
+NMCLI_VALUE_SEPARATOR: Final = "|"
+# The tunnel device PanGPS creates.
+GP_TUNNEL_DEVICE: Final = "gpd0"
+# The resolv.conf PanGPS writes on every connect but does not install there. Only read: the servers
+# under the first marker, up to the second (the system's own servers follow it).
+GP_RESOLV_PATH: Final = Path("/opt/paloaltonetworks/globalprotect/network/config/resolv.conf")
+GP_RESOLV_ADDED_MARKER: Final = "### Added by GlobalProtect ###"
+GP_RESOLV_ORIGINAL_MARKER: Final = "### Original Contents ###"
+GP_RESOLV_MAX_BYTES: Final = 65_536  # larger files are ignored
+GP_NAMESERVER_PATTERN: Final = re.compile(r"^[ \t]*nameserver[ \t]+(\S+)", re.MULTILINE)
+# The gateway's DNS suffixes (search domains), on a `search` line in the same part of that file. The
+# line is written only when the gateway sends suffixes: its exact form is not recorded yet.
+GP_SEARCH_PATTERN: Final = re.compile(r"^[ \t]*search[ \t]+(.*)$", re.MULTILINE)
+# A DNS domain name, e.g. "corp.example.com": dot-separated labels of letters, digits, "_" and "-".
+DOMAIN_PATTERN: Final = re.compile(
+    r"(?=.{1,253}$)(?!-)[A-Za-z0-9_-]{1,63}(?<!-)(?:\.(?!-)[A-Za-z0-9_-]{1,63}(?<!-))*\.?"
+)
+# NetworkManager's DNS priority for the tunnel: below a connection's default (100), so its servers
+# come first in /etc/resolv.conf and the LAN resolver stays after them.
+GATEWAY_DNS_PRIORITY: Final = 50
 
 # ---------------------------------------------------------------- other commands (#27)
 
@@ -457,6 +487,22 @@ class Checker:
         Guards against values that the CLI would read as an option, e.g. ``"--gateway"``.
         """
         return isinstance(value, str) and bool(HOST_PATTERN.fullmatch(value))
+
+    @staticmethod
+    def is_domain(value: object) -> bool:
+        """Return True if `value` is a DNS domain name, e.g. ``"corp.example.com"``."""
+        return isinstance(value, str) and bool(DOMAIN_PATTERN.fullmatch(value))
+
+    @staticmethod
+    def is_ipv4(value: object) -> bool:
+        """Return True if `value` is an IPv4 address in dotted form, e.g. ``"10.0.0.1"``."""
+        if not isinstance(value, str):
+            return False
+        try:
+            ipaddress.IPv4Address(value)
+        except ValueError:
+            return False
+        return True
 
     @staticmethod
     def is_option_value(value: object) -> bool:

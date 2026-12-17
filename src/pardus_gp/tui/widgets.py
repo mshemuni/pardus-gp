@@ -196,9 +196,9 @@ class PortalField(Vertical):
 class ConnectionPanel(Vertical):
     """What the main screen shows instead of the login form while connected (#48).
 
-    Portal, gateway, assigned address and since when the tunnel is up (with how long, counted
-    on by `tick` without asking GlobalProtect again). Values are ``…`` while being read and ``-``
-    when GlobalProtect leaves them empty.
+    Portal, gateway, assigned address, the DNS servers and suffixes in use (#60, read-only) and
+    since when the tunnel is up (with how long, counted on by `tick` without asking GlobalProtect
+    again). Values are ``…`` while being read and ``-`` when GlobalProtect leaves them empty.
     """
 
     DEFAULT_CSS = f"""
@@ -225,6 +225,8 @@ class ConnectionPanel(Vertical):
             ("portal", _("Portal")),
             ("gateway", _("Gateway")),
             ("ip", _("Assigned address")),
+            ("dns", _("DNS servers")),
+            ("suffixes", _("DNS suffixes")),
             ("since", _("Connected since")),
         )
         width = max(len(label) for _row, label in rows) + 2  # the longest label, then a gap
@@ -248,7 +250,7 @@ class ConnectionPanel(Vertical):
         self.since = None
         self.loading = True
         self._set("portal", portal or "…")
-        for row in ("gateway", "ip", "since"):
+        for row in ("gateway", "ip", "dns", "suffixes", "since"):
             self._set(row, "…")
         self.query_one("#panel-error", Static).display = False
 
@@ -260,6 +262,8 @@ class ConnectionPanel(Vertical):
         self._set("portal", portal)
         self._set("gateway", gateway or details.gateway_ip)
         self._set("ip", details.assigned_ip)
+        self._set("dns", ", ".join(details.dns_servers) or None)
+        self._set("suffixes", ", ".join(details.dns_suffixes) or None)
         self.since = (
             None if details.uptime is None else self.clock() - timedelta(seconds=details.uptime)
         )
@@ -273,7 +277,7 @@ class ConnectionPanel(Vertical):
         error.update(message)
         error.display = True
         self.loading = False
-        for row in ("gateway", "ip"):
+        for row in ("gateway", "ip", "dns", "suffixes"):
             self._set(row, None)
         self.tick()
 

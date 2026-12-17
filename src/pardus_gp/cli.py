@@ -247,7 +247,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     certificate.add_argument("file", type=Path, help=_("the certificate file"))
 
-    commands.add_parser("details", help=_("show the connection's gateway, addresses and uptime"))
+    commands.add_parser(
+        "details", help=_("show the connection's gateway, addresses, DNS settings and uptime")
+    )
     commands.add_parser("statistics", help=_("show the tunnel's traffic counters"))
     host_state = commands.add_parser(
         "host-state", help=_("show the host information sent for HIP checks")

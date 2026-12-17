@@ -335,6 +335,8 @@ DETAILS_FIELDS = (
     "gateway_ip",
     "gateway_location",
     "assigned_ip",
+    "dns_servers",
+    "dns_suffixes",
     "protocol",
     "uptime",
 )
@@ -349,8 +351,11 @@ STATISTICS_FIELDS = (
 
 
 def _fields(result: ConnectionDetails | Statistics, names: Sequence[str]) -> dict[str, Any]:
-    """Return the fields `names` of `result`."""
-    return {name: getattr(result, name) for name in names}
+    """Return the fields `names` of `result`; tuples (the DNS settings, #60) as lists, for JSON."""
+    values = {name: getattr(result, name) for name in names}
+    return {
+        name: list(value) if isinstance(value, tuple) else value for name, value in values.items()
+    }
 
 
 def _field_labels() -> dict[str, str]:
@@ -361,6 +366,8 @@ def _field_labels() -> dict[str, str]:
         "gateway_ip": _("Gateway address"),
         "gateway_location": _("Location"),
         "assigned_ip": _("Assigned address"),
+        "dns_servers": _("DNS servers"),
+        "dns_suffixes": _("DNS suffixes"),
         "protocol": _("Protocol"),
         "uptime": _("Uptime"),
         "bytes_in": _("Bytes received"),
@@ -383,7 +390,7 @@ def _labelled(result: ConnectionDetails | Statistics) -> str:
     """Return `result` as aligned ``label: value`` lines; a message if every value is empty."""
     is_details = isinstance(result, ConnectionDetails)
     values = _fields(result, DETAILS_FIELDS if is_details else STATISTICS_FIELDS)
-    if all(value is None for value in values.values()):
+    if all(value is None or value == [] for value in values.values()):
         return (
             _("No connection details (not connected).")
             if is_details
@@ -395,6 +402,8 @@ def _labelled(result: ConnectionDetails | Statistics) -> str:
     for name, value in values.items():
         if name == "uptime" and value is not None:
             value = duration_text(value)
+        elif name in ("dns_servers", "dns_suffixes"):  # lists (#60); none shows as "-"
+            value = ", ".join(value) or None
         shown = "-" if value is None else str(value)
         lines.append(f"{labels[name] + ':':<{width + 1}} {shown}")
     return "\n".join(lines)

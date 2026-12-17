@@ -317,8 +317,20 @@ def parse_details(output: str) -> ConnectionDetails:
 
     """
     fields, known = _known_fields("show --details", output, dict(GP_DETAILS_LABELS))
-    text = {name: value or None for name, value in known.items() if name != "uptime"}
-    return ConnectionDetails(**text, uptime=_number(known.get("uptime")), fields=fields)
+
+    def text(name: str) -> str | None:
+        return known.get(name) or None
+
+    return ConnectionDetails(
+        gateway_name=text("gateway_name"),
+        gateway_description=text("gateway_description"),
+        assigned_ip=text("assigned_ip"),
+        gateway_ip=text("gateway_ip"),
+        gateway_location=text("gateway_location"),
+        protocol=text("protocol"),
+        uptime=_number(known.get("uptime")),
+        fields=fields,
+    )
 
 
 def parse_statistics(output: str) -> Statistics:

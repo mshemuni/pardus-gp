@@ -186,22 +186,40 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   PanGPS sees NetworkManager running and only calls `nmcli connection modify gpd0 ipv4.dns …`. That edits a stored
   profile and never reaches the live `gpd0`, which NetworkManager only treats as an outside device
   (`managed-type: 'external'`). **Decision (2026-12-17): fix it with nmcli**, because Pardus ships NetworkManager,
-  not systemd-resolved. After connecting, run `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-priority 50`.
-  This applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself: tunnel servers
-  first, then the LAN resolver. The change is runtime only and goes away when `gpd0` goes down. Tested on the VM
-  with a dummy tun device (NetworkManager 1.52.1). We never copy or edit `/etc/resolv.conf`, and we add no
-  `systemd-resolved` dependency. Not built yet.
-  - **Who runs it:** the library, right after `connect()`, as the user. No sudo is needed: NetworkManager's polkit
-    `network-control` allows it for active and inactive sessions (checked on the VM), which fits §1. This works
-    for PyPI and .deb installs alike. No NetworkManager dispatcher script.
-  - **Where the servers come from:** `/opt/paloaltonetworks/globalprotect/network/config/resolv.conf`, which PanGPS
-    writes on every connect and users can read. We take the `nameserver` lines under `### Added by GlobalProtect ###`,
-    up to `### Original Contents ###`. The file is only read, never copied or installed. Not from `PanGPS.log`:
-    `show --details` does not list the servers, and log text is not parsed (§3).
-  - **Shown, never modified:** the connection panel (TUI and GUI) gets a DNS row while connected. It shows the
-    servers in use, read from NetworkManager (`nmcli -g IP4.DNS device show gpd0`), when the panel comes up and
-    on F5. The CLI's details output and its `-m` JSON get the same field. Users cannot add, change or remove DNS
-    servers, and there is no setting for any of this. The TUI panel must still fit 80×24 with the extra row.
+  not systemd-resolved. After connecting, run
+  `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-search <suffixes> ipv4.dns-priority 50`, leaving out what
+  the gateway did not send. This applies them to the live device, and NetworkManager writes `/etc/resolv.conf`
+  itself: tunnel servers first, then the LAN resolver, and the suffixes on its `search` line. The change is
+  runtime only and goes away when `gpd0` goes down. Tested on the VM with a dummy tun device (NetworkManager
+  1.52.1). We never copy or edit `/etc/resolv.conf`, and we add no `systemd-resolved` dependency.
+  - **DNS suffixes (2026-12-17):** the gateway's Client Settings send a DNS server list and a DNS suffix list (up
+    to 100, for names without a domain). Both are applied: the suffixes as `ipv4.dns-search`.
+  - **Who runs it:** the library, right after `connect()` and `rediscover_network()` (which drops the tunnel and
+    connects again), as the user. No sudo: NetworkManager's polkit `network-control` allows it for local
+    sessions, active or not (checked on the VM: the Xfce session may, `pkcheck` exit 0). An **SSH session** is
+    remote and must authenticate, which fails with stdin closed: the step is refused (`not authorized`, exit 6),
+    logged as a warning, and the connection stays up. This works for PyPI and .deb installs alike. No
+    NetworkManager dispatcher script.
+  - **Where the settings come from:** `/opt/paloaltonetworks/globalprotect/network/config/resolv.conf`, which
+    PanGPS writes on every connect and users can read. We take its part under `### Added by GlobalProtect ###`, up
+    to `### Original Contents ###`: the `nameserver` lines (IPv4 only; PanGPS turns IPv6 off on `gpd0`) and the
+    `search` line. PanGPS's strings put `search` there after the `nameserver` lines; it is written only when the
+    gateway sends suffixes, so its exact form is not recorded yet (our gateway sends none): spaces and commas both
+    separate. The file is only read, never copied or installed. Not from `PanGPS.log`: `show --details` does not
+    list them, and log text is not parsed (§3).
+  - **Shown, never modified:** the connection panel (TUI and GUI) gets two rows while connected, DNS servers and DNS
+    suffixes in use, read from NetworkManager (`nmcli -g IP4.DNS,IP4.SEARCHES device show gpd0`) when the panel
+    comes up and on F5. The CLI's details output and its `-m` JSON get the same fields (`dns_servers`,
+    `dns_suffixes`, lists). Users cannot add, change or remove them, and there is no setting for any of this. The
+    TUI panel still fits 80×24 with both rows (tested).
+  - **Built (#60):** `network.py`, `NetworkManager(runner=…, resolv_path=…, device="gpd0", timeout=10)`:
+    `gateway_dns()`, `apply_gateway_dns()`, `dns_in_use()`, all returning `DnsSettings(servers, suffixes)` and
+    never raising (a missing file, missing nmcli or a refusal is logged; the settings read as empty).
+    `GlobalProtect(network=…)`; `details()` fills `dns_servers`/`dns_suffixes` only with an assigned address. nmcli
+    runs through `SubprocessRunner("/usr/bin/nmcli")`, whose log lines now name the program. The .deb recommends
+    `network-manager`. Checked on the VM against a dummy tun device: as the SSH user refused and logged; with sudo
+    NetworkManager wrote the `search` line and both servers to `/etc/resolv.conf`, `dns_in_use()` read them back,
+    and all was gone with the device. Not yet checked with a real connection from the desktop session.
 
 **Non-functional**
 - Never use `shell=True`; arguments passed as a list
@@ -708,8 +726,8 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
   command palette is off (Ctrl+P does nothing). The Advanced menu is 37 columns, so no Turkish item wraps.
   **Connection panel (#48):** a bordered box under the status line, labels sized to the longest: portal (the
   one `pangpa.xml` says was used last, else the form's), gateway (`name (address)`), assigned address,
-  connected since (`HH:MM (H:MM:SS)`, with the date when not today), DNS servers in use (#60, read-only, not built
-  yet). `show --details` is read in a worker when
+  connected since (`HH:MM (H:MM:SS)`, with the date when not today), DNS servers and DNS suffixes in use (#60,
+  read-only). `show --details` is read in a worker when
   the panel comes up and on **F5 Refresh**, which the footer lists only while the panel is shown; the time
   counts on every second without asking GlobalProtect. Values read as `…`, empty ones as `-`; a failed read
   shows one red line in the panel. Focus goes to Disconnect, and back to the portal when the form returns.
@@ -756,7 +774,7 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
     in and marked; username; Remember password switch); **one pill button**, Connect, or Disconnect (red)
     while connected (#49). While connected the form gives way to the **connection panel** (#48): portal,
     gateway `name (address)`, assigned address, connected since `HH:MM (H:MM:SS)`, counted on every second,
-    DNS servers in use (#60, read-only, not built yet);
+    DNS servers and DNS suffixes in use (#60, read-only);
     `show --details` read when it comes up and on F5. Like the TUI it reads the status on start: if
     GlobalProtect is already connected it shows the panel with Disconnect.
   - **Busy:** while an action of ours runs or GlobalProtect is busy, a spinner with the same message as the
@@ -990,3 +1008,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-17 | Gateway DNS (#60) is fixed with nmcli, not systemd-resolved, because Pardus ships NetworkManager and not systemd-resolved. After connecting, `nmcli device modify gpd0 ipv4.dns <servers> ipv4.dns-priority 50` applies the servers to the live device, and NetworkManager writes `/etc/resolv.conf` itself. That file is never copied or edited by hand. Open: where the servers come from, and who runs the command (library or dispatcher script) | from user (nmcli; no hand edits to resolv.conf), Claude (`device modify`, tested on the VM with a dummy tun device) |
 | 2026-12-17 | Gateway DNS (#60): the library runs `nmcli device modify` right after `connect()`, as the user (polkit `network-control` allows it for active and inactive sessions, checked on the VM), so it works for PyPI and .deb installs alike; no NetworkManager dispatcher script. The servers are read from PanGPS's generated `network/config/resolv.conf` (the lines under `### Added by GlobalProtect ###`), never copied or installed; not from `PanGPS.log`. Still open: the stale `gpd0.nmconnection` | from user (Claude's recommendation) |
 | 2026-12-17 | Gateway DNS (#60) is shown, never modified: the connection panel (TUI, GUI) gets a DNS row with the servers in use, read from NetworkManager (`nmcli -g IP4.DNS device show gpd0`), and the CLI's details output and `-m` JSON get the same field. Users cannot add, change or remove DNS servers, and there is no setting to turn the step off | from user (no modification, no setting), Claude (panel row, read from NetworkManager) |
+| 2026-12-17 | Gateway DNS (#60) also applies the gateway's DNS suffixes, as `ipv4.dns-search` in the same `nmcli device modify`, read from the `search` line PanGPS writes under `### Added by GlobalProtect ###`; the panel and the details output show them as a second read-only row (`dns_suffixes`). Correction: NetworkManager allows the step for local sessions only; over SSH it is refused and logged, and the connection stays up. Also applied after `rediscover_network()` | from user (suffixes), Claude (rediscover, SSH finding) |

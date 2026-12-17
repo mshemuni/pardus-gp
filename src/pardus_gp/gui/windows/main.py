@@ -162,7 +162,14 @@ class MainWindow:
         self.panel_values: dict[str, Gtk.Label] = {}
         labels = panel_labels()
         for row in PANEL_ROWS:
-            value = Gtk.Label(selectable=True, xalign=1, css_classes=["dim-label"])
+            # A long value (a gateway may send up to 100 DNS suffixes, #60) shortens at its end
+            # instead of widening the window; the tooltip has it all.
+            value = Gtk.Label(
+                selectable=True,
+                xalign=1,
+                ellipsize=Pango.EllipsizeMode.END,
+                css_classes=["dim-label"],
+            )
             line = Adw.ActionRow(title=labels[row])
             line.add_suffix(value)
             group.add(line)
@@ -176,6 +183,7 @@ class MainWindow:
         """Write the panel's values (every second, for the counting time)."""
         for row, text in self.model.panel.values().items():
             self.panel_values[row].set_label(text)
+            self.panel_values[row].set_tooltip_text(text)
         error = self.model.panel.error
         self.panel_error.set_label(error or "")
         self.panel_error.set_visible(error is not None)

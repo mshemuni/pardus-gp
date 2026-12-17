@@ -118,6 +118,25 @@ class Status:
 
 
 @dataclass(frozen=True)
+class DnsSettings:
+    """DNS servers and suffixes (search domains) of the tunnel (#60). Shown, never edited.
+
+    Attributes:
+        servers: IPv4 addresses of the DNS servers, in order.
+        suffixes: the DNS suffixes tried for a name without a domain, e.g. ``"corp.example"``.
+
+    """
+
+    servers: tuple[str, ...] = ()
+    suffixes: tuple[str, ...] = ()
+
+    @property
+    def is_empty(self) -> bool:
+        """Return True if there are neither servers nor suffixes."""
+        return not self.servers and not self.suffixes
+
+
+@dataclass(frozen=True)
 class ConnectionDetails:
     """The connection's details (``show --details``).
 
@@ -133,6 +152,9 @@ class ConnectionDetails:
         protocol: the tunnel protocol, e.g. ``"IPSec"`` or ``"SSL"``.
         uptime: seconds since the tunnel came up.
         fields: every ``label: value`` line as printed, including labels not known here.
+        dns_servers: the IPv4 DNS servers the tunnel device has, read from NetworkManager, not
+            from ``show --details`` (#60); empty while disconnected or when it has none.
+        dns_suffixes: its DNS suffixes (search domains), read the same way.
 
     """
 
@@ -144,6 +166,8 @@ class ConnectionDetails:
     protocol: str | None = None
     uptime: int | None = None
     fields: Mapping[str, str] = field(default_factory=dict)
+    dns_servers: tuple[str, ...] = ()
+    dns_suffixes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

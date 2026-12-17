@@ -29,6 +29,9 @@ Languages: English and Turkish (follows the system locale; can be changed in set
 
 - Pardus based on Debian 13, or another Linux with Python **3.13+**
 - GlobalProtect **CLI-only** client **6.2.8** or newer (`./gp_install.sh --cli-only`)
+- NetworkManager (`nmcli`), as on Pardus: after connecting, pardus-gp gives the tunnel the
+  gateway's DNS servers and suffixes through it, because GlobalProtect's own step does not reach
+  the resolver there. This works from a desktop session; over SSH NetworkManager refuses it.
 
 ## Install
 
@@ -65,7 +68,7 @@ pardus-gp connect -u ali --remember      # save the password in the system keyri
 pardus-gp forget                         # remove it again
 pardus-gp disconnect
 pardus-gp portals                        # portals GlobalProtect remembers
-pardus-gp details                        # gateway, addresses, uptime (also: statistics)
+pardus-gp details                        # gateway, addresses, DNS settings, uptime (also: statistics)
 pardus-gp gateways                       # manual gateways; prefer-gateway NAME picks one
 pardus-gp collect-log                    # support archive for the help desk
 pardus-gp -m status                      # JSON: {"schema": 1, "type": "status", ...}

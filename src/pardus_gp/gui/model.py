@@ -86,7 +86,7 @@ def _question(message: str, prompt: str, secret: bool) -> Question:
     return Question(message, prompt, secret)
 
 
-PANEL_ROWS = ("portal", "gateway", "ip", "since")
+PANEL_ROWS = ("portal", "gateway", "ip", "dns", "suffixes", "since")
 
 
 def panel_labels() -> dict[str, str]:
@@ -95,6 +95,8 @@ def panel_labels() -> dict[str, str]:
         "portal": _("Portal"),
         "gateway": _("Gateway"),
         "ip": _("Assigned address"),
+        "dns": _("DNS servers"),
+        "suffixes": _("DNS suffixes"),
         "since": _("Connected since"),
     }
 
@@ -103,7 +105,8 @@ class PanelModel:
     """The connection panel shown instead of the login rows while connected (#52, as TUI #48).
 
     Values are ``…`` while being read and ``-`` when GlobalProtect leaves them empty; the time
-    since the tunnel came up is counted on by `values` without asking GlobalProtect again.
+    since the tunnel came up is counted on by `values` without asking GlobalProtect again. The
+    DNS servers and suffixes in use are shown, never edited (#60).
     """
 
     def __init__(self, clock: Callable[[], datetime] = datetime.now) -> None:
@@ -112,6 +115,8 @@ class PanelModel:
         self.portal: str | None = None
         self.gateway: str | None = None
         self.ip: str | None = None
+        self.dns: str | None = None
+        self.suffixes: str | None = None
         self.since: datetime | None = None
         self.loading = True
         self.error: str | None = None
@@ -119,7 +124,7 @@ class PanelModel:
     def show_loading(self, portal: str | None) -> None:
         """Show `portal` (if known) and ``…`` for the rest, while the details are read."""
         self.portal = portal
-        self.gateway = self.ip = None
+        self.gateway = self.ip = self.dns = self.suffixes = None
         self.since = None
         self.loading = True
         self.error = None
@@ -132,6 +137,8 @@ class PanelModel:
         self.portal = portal
         self.gateway = gateway or details.gateway_ip
         self.ip = details.assigned_ip
+        self.dns = ", ".join(details.dns_servers) or None
+        self.suffixes = ", ".join(details.dns_suffixes) or None
         self.since = (
             None if details.uptime is None else self.clock() - timedelta(seconds=details.uptime)
         )
@@ -141,7 +148,7 @@ class PanelModel:
     def show_error(self, error: Exception) -> None:
         """Say why the details could not be read; the values read are shown as unknown."""
         self.error = _("Details not read: {reason}").format(reason=error)
-        self.gateway = self.ip = None
+        self.gateway = self.ip = self.dns = self.suffixes = None
         self.since = None
         self.loading = False
 
@@ -161,6 +168,8 @@ class PanelModel:
             "portal": self.portal,
             "gateway": self.gateway,
             "ip": self.ip,
+            "dns": self.dns,
+            "suffixes": self.suffixes,
             "since": self.since_text(),
         }
         return {row: unknown if value is None else value for row, value in shown.items()}

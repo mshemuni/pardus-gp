@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 16:08+0300\n"
+"POT-Creation-Date: 2026-12-17 15:25+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -164,8 +164,8 @@ msgid "the certificate file"
 msgstr "sertifika dosyası"
 
 #: src/pardus_gp/cli.py
-msgid "show the connection's gateway, addresses and uptime"
-msgstr "bağlantının ağ geçidini, adreslerini ve süresini göster"
+msgid "show the connection's gateway, addresses, DNS settings and uptime"
+msgstr "bağlantının ağ geçidini, adreslerini, DNS ayarlarını ve süresini göster"
 
 #: src/pardus_gp/cli.py
 msgid "show the tunnel's traffic counters"
@@ -356,7 +356,7 @@ msgstr "bir komut verin (bkz. pardus-gp --help), --tui ya da --gui"
 msgid "Interrupted"
 msgstr "Kesildi"
 
-#: src/pardus_gp/client.py src/pardus_gp/runner.py
+#: src/pardus_gp/client.py src/pardus_gp/network.py src/pardus_gp/runner.py
 msgid "Timeout must be a positive number, got {timeout!r}"
 msgstr "Zaman aşımı pozitif bir sayı olmalı, {timeout!r} verildi"
 
@@ -799,6 +799,16 @@ msgstr "Ağ geçidi"
 #: src/pardus_gp/tui/widgets.py
 msgid "Assigned address"
 msgstr "Atanan adres"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "DNS servers"
+msgstr "DNS sunucuları"
+
+#: src/pardus_gp/gui/model.py src/pardus_gp/output.py
+#: src/pardus_gp/tui/widgets.py
+msgid "DNS suffixes"
+msgstr "DNS sonekleri"
 
 #: src/pardus_gp/gui/model.py src/pardus_gp/tui/widgets.py
 msgid "Connected since"

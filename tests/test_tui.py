@@ -28,7 +28,7 @@ from textual.widgets import (
 )
 from textual.widgets._footer import FooterKey
 
-from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fixture
+from fakes import CLI_BUILD, FakeRunner, ScriptedInteractiveRunner, fake_network, fixture
 from pardus_gp import __version__
 from pardus_gp.client import GlobalProtect
 from pardus_gp.errors import GPBusy, GPCommandFailed
@@ -85,7 +85,9 @@ def make_app(
         by_command={"disconnect": GONE, **(by_command or {})},
     )
     app = PardusGPApp(
-        client=GlobalProtect(runner, interactive_runner=interactive, session_wait=0.5),
+        client=GlobalProtect(
+            runner, interactive_runner=interactive, session_wait=0.5, network=fake_network()
+        ),
         keyring=PasswordKeyring(MemoryStore()) if keyring is None else keyring,
         settings=Settings() if settings is None else settings,
         event_log=None,
@@ -1651,7 +1653,7 @@ def panel(app: PardusGPApp) -> ConnectionPanel:
 
 
 def panel_values(app: PardusGPApp) -> dict[str, str]:
-    rows = ("portal", "gateway", "ip", "since")
+    rows = ("portal", "gateway", "ip", "dns", "suffixes", "since")
     return {row: str(panel(app).query_one(f"#panel-{row}", Static).render()) for row in rows}
 
 
@@ -1689,6 +1691,8 @@ class TestConnectionPanel:
                 "portal": "vpn.example.com",
                 "gateway": "vpn.example.com (192.0.2.10)",
                 "ip": "10.0.0.5",
+                "dns": "10.0.0.53, 10.0.0.54",
+                "suffixes": "corp.example, lab.example",
                 "since": "09:42 (0:00:12)",
             }
             panel(app).clock = lambda: LOADED + timedelta(minutes=1)
@@ -1769,6 +1773,8 @@ class TestConnectionPanel:
             await until(pilot, lambda: not panel(app).loading)
             values = panel_values(app)
             assert (values["gateway"], values["ip"], values["since"]) == ("-", "-", "-")
+            # No assigned address: NetworkManager is not asked (#60).
+            assert values["dns"] == values["suffixes"] == "-"
             panel(app).tick()
             assert panel_values(app)["since"] == "-"
 
@@ -1786,7 +1792,8 @@ class TestConnectionPanel:
             assert str(error.render()).startswith("Details not read: ")
             assert "boom" in str(error.render())
             values = panel_values(app)
-            assert (values["gateway"], values["ip"], values["since"]) == ("-", "-", "-")
+            shown = ("gateway", "ip", "dns", "suffixes", "since")
+            assert {values[row] for row in shown} == {"-"}
             fake_runner(app).outputs["show --details"] = recorded(
                 "show--details-connected-terminal"
             )
@@ -1881,7 +1888,14 @@ async def layout_problems(pilot: Pilot[None]) -> list[str]:
     await pilot.press("escape")
     set_status(app, STATUS_CONNECTED)
     await until(pilot, lambda: bool(panel(app).display) and not panel(app).loading)
-    rows = ("#panel-portal", "#panel-gateway", "#panel-ip", "#panel-since")
+    rows = (
+        "#panel-portal",
+        "#panel-gateway",
+        "#panel-ip",
+        "#panel-dns",
+        "#panel-suffixes",
+        "#panel-since",
+    )
     await page("connected", ("#status", *rows, "#action"))
     return problems
 

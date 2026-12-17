@@ -23,6 +23,7 @@ import logging
 import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from pardus_gp.auth import Authentication, CertificateAuth, PasscodeAnswer
@@ -68,6 +69,7 @@ from pardus_gp.models import (
     Status,
     Version,
 )
+from pardus_gp.network import NetworkManager
 from pardus_gp.parser import (
     clean_output,
     find_busy,
@@ -149,6 +151,7 @@ class GlobalProtect:
         timeout: float = DEFAULT_TIMEOUT,
         connect_timeout: float = CONNECT_TIMEOUT,
         session_wait: float = SESSION_WAIT,
+        network: NetworkManager | None = None,
     ) -> None:
         """Create a client.
 
@@ -159,6 +162,8 @@ class GlobalProtect:
             timeout: seconds a one-shot command may run.
             connect_timeout: seconds ``connect`` may run, not counting time spent answering.
             session_wait: seconds a command waits for another command of this program (#45).
+            network: applies the gateway's DNS settings after a connect and reads them back
+                (#60); by default a `NetworkManager`.
 
         Raises:
             ValueError: a timeout is not a positive number.
@@ -177,6 +182,7 @@ class GlobalProtect:
         self.timeout = timeout
         self.connect_timeout = connect_timeout
         self.session_wait = session_wait
+        self.network = NetworkManager() if network is None else network
         self._version: Version | None = None
         self._commands: tuple[CommandSpec, ...] | None = None
 
@@ -565,6 +571,10 @@ class GlobalProtect:
         to `on_challenge`. Returns the command's output once the client reports ``Connected``
         (#22); `status` reads the state later on.
 
+        Once connected, the gateway's DNS servers and suffixes are given to the tunnel device
+        through NetworkManager (#60, `NetworkManager.apply_gateway_dns`). That never raises: if it
+        fails, the connection stays up and `details` shows none.
+
         GlobalProtect sends the saved credentials of the portal it remembers (the last-used one in
         `known_portals`) to any `portal` named, without asking, even with ``--username`` (#21).
         So a `portal` other than the remembered one is refused unless `forget_saved` is True,
@@ -633,6 +643,7 @@ class GlobalProtect:
         if not reports_connected(result.stdout):
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
         logger.info("connected to %s in %.1fs", portal or gateway, result.duration)
+        self.network.apply_gateway_dns()
         return result
 
     def _end_failed_connect(self, error: BaseException) -> None:
@@ -757,7 +768,8 @@ class GlobalProtect:
 
         While disconnected the client prints every label with an empty value, so every field is
         None. While connected the values are filled, but ``Gateway Location`` may stay empty
-        (recorded, #34).
+        (recorded, #34). With an assigned address, `dns_servers` and `dns_suffixes` are what the
+        tunnel device has, read from NetworkManager (#60); reading them never raises.
 
         Raises:
             GPCommandUnavailable: the client does not accept ``show --details`` (UI build).
@@ -765,7 +777,11 @@ class GlobalProtect:
             GPParseError: none of the known labels was printed.
 
         """
-        return parse_details(self._show("--details"))
+        details = parse_details(self._show("--details"))
+        if details.assigned_ip is None:  # not connected: no tunnel device to ask about
+            return details
+        dns = self.network.dns_in_use()
+        return replace(details, dns_servers=dns.servers, dns_suffixes=dns.suffixes)
 
     def statistics(self) -> Statistics:
         """Return the tunnel's traffic counters (``show --statistics``); None while empty.
@@ -978,7 +994,8 @@ class GlobalProtect:
         leaves the agent at ``Discovering network...`` (#27), so this checks `status` first and
         refuses. It runs like `connect`: questions go to `auth` and `on_challenge`, and if it
         stops half-way, ``disconnect`` is run. Recorded while connected (#34): it prints
-        ``Disconnecting...``, then connects like `connect` and asks only for the OTP.
+        ``Disconnecting...``, then connects like `connect` and asks only for the OTP. The new
+        tunnel device gets the gateway's DNS servers and suffixes, as after `connect` (#60).
 
         Raises:
             GPNotConnected: not connected, so nothing was run.
@@ -1014,4 +1031,5 @@ class GlobalProtect:
         if not reports_connected(result.stdout):
             raise GPCommandFailed(result.command, result.returncode, result.stdout)
         logger.info("reconnected after rediscovering in %.1fs", result.duration)
+        self.network.apply_gateway_dns()
         return result

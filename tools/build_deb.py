@@ -54,7 +54,7 @@ DEPENDS: Final = (
     "gir1.2-secret-1",
     "globalprotect (>= 6.2.8)",
 )
-RECOMMENDS: Final = ("gnome-keyring", "firefox-esr")
+RECOMMENDS: Final = ("gnome-keyring", "firefox-esr", "network-manager")  # nmcli: gateway DNS (#60)
 # Not for the Debian archive: there is no ITP bug for the first changelog entry to close.
 LINTIAN_OVERRIDES: Final = f"""{PACKAGE}: initial-upload-closes-no-bugs
 """

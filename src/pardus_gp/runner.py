@@ -109,7 +109,10 @@ def find_binary(binary: str | Path | None = None) -> Path:
 
 
 class SubprocessRunner:
-    """Runs one-shot ``globalprotect`` commands with `subprocess` (no shell, no input)."""
+    """Runs one-shot ``globalprotect`` commands with `subprocess` (no shell, no input).
+
+    Any other program can be given as `binary` too: the library runs ``nmcli`` this way (#60).
+    """
 
     def __init__(self, binary: str | Path | None = None) -> None:
         """Use `binary` (see `find_binary`); it is looked up on the first run."""
@@ -140,8 +143,9 @@ class SubprocessRunner:
         """
         _check_run_arguments(args, timeout)
         argv = (str(self.path), *args)
+        program = self.path.name
         command = " ".join(args)
-        logger.debug("run: globalprotect %s (timeout %gs)", command, timeout)
+        logger.debug("run: %s %s (timeout %gs)", program, command, timeout)
         started = time.monotonic()
         try:
             completed = subprocess.run(  # noqa: S603 - fixed program, argument list, no shell
@@ -152,14 +156,14 @@ class SubprocessRunner:
                 check=False,
             )
         except subprocess.TimeoutExpired as error:
-            logger.warning("timeout: globalprotect %s after %gs", command, timeout)
+            logger.warning("timeout: %s %s after %gs", program, command, timeout)
             raise GPTimeout(command, timeout) from error
         except FileNotFoundError as error:
             self._path = None
             raise GPNotInstalled(argv[0]) from error
         duration = time.monotonic() - started
         logger.debug(
-            "done: globalprotect %s -> exit %d in %.2fs", command, completed.returncode, duration
+            "done: %s %s -> exit %d in %.2fs", program, command, completed.returncode, duration
         )
         return CommandResult(
             args=tuple(args),
