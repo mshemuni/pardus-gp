@@ -24,6 +24,7 @@ from pardus_gp.errors import (
     GPCommandFailed,
     GPCommandUnavailable,
     GPNotConnected,
+    GPOtherUser,
     GPPortalChanged,
     GPTimeout,
 )
@@ -234,6 +235,14 @@ class TestConnect:
         assert info.value.returncode == 0
         assert info.value.reason == "Cannot connect to GlobalProtect Portal."
         assert scripted(client).answers == ["y"]
+
+    def test_other_user(self) -> None:
+        # Recorded as a second user (#62): refused at once, exit code 0; nothing to disconnect.
+        client = cli_client([], final=fixture("show--status-other-user", CLI_BUILD))
+        with pytest.raises(GPOtherUser) as info:
+            client.connect("vpn.example.com", auth=UsernameAuth("ali", "secret"))
+        assert info.value.user == "pardus"
+        assert [args[0] for args, _timeout in scripted(client).calls] == ["connect"]
 
     def test_stopped_after_certificate_question(self) -> None:
         # Recorded: "n" to the untrusted-certificate question; exit code 0, nothing after it (#9).

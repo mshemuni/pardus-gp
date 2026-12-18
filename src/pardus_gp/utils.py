@@ -65,6 +65,13 @@ GP_BUSY_MARKERS: Final = (
     "Unable to establish a new GlobalProtect connection as a GlobalProtect connection is already "
     "established",
 )
+# First line of the agent's refusal when it runs for another user (#62). PanGPA runs per user on the
+# fixed port 127.0.0.1:4769 and rejects a CLI with another uid; every command that asks it
+# (`show --status`, `show --error`, `connect`, …) prints "GlobalProtect is running for user
+# <name>." and "Please logout and and login back as the intended user to use the agent.", exit 0.
+GP_OTHER_USER_PATTERN: Final = re.compile(
+    r"^GlobalProtect is running for user[ \t]+(?P<user>.*?)\.?[ \t]*$"
+)
 # `show --error` with no error remembered prints "No error." (seen after a connect and a
 # disconnect, #28); compared case-folded, without trailing dots.
 GP_NO_ERROR_TEXTS: Final = ("no error",)

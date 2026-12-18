@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 15:25+0300\n"
+"POT-Creation-Date: 2026-12-18 14:17+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -309,6 +309,12 @@ msgid ""
 msgstr ""
 
 #: src/pardus_gp/cli.py
+msgid ""
+"GlobalProtect runs only in a user's own login session: a user switched to "
+"with su or sudo cannot use it."
+msgstr ""
+
+#: src/pardus_gp/cli.py
 #, python-brace-format
 msgid "{prog}: error: {message}"
 msgstr ""
@@ -437,6 +443,13 @@ msgstr ""
 msgid ""
 "GlobalProtect is busy with another command; '{command}' was not run. Try "
 "again when it ends."
+msgstr ""
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid ""
+"GlobalProtect is in use by user {user}, so '{command}' was not run. One user "
+"at a time can use it: once {user} logs out, log out and back in to use it."
 msgstr ""
 
 #: src/pardus_gp/errors.py
@@ -1072,6 +1085,13 @@ msgstr ""
 
 #: src/pardus_gp/output.py
 msgid "Unknown"
+msgstr ""
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid ""
+"GlobalProtect is in use by user {user}. Once {user} logs out, log out and "
+"back in to use it."
 msgstr ""
 
 #: src/pardus_gp/output.py

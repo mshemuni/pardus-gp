@@ -1,0 +1,3 @@
+                                                                       GlobalProtect is running for user pardus.
+Please logout and and login back as the intended user to use the agent.
+

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: pardus-gp\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 15:25+0300\n"
+"POT-Creation-Date: 2026-12-18 14:17+0300\n"
 "PO-Revision-Date: 2026-12-14 09:30+0300\n"
 "Last-Translator: Pardus GP Client contributors\n"
 "Language-Team: Turkish\n"
@@ -165,7 +165,8 @@ msgstr "sertifika dosyası"
 
 #: src/pardus_gp/cli.py
 msgid "show the connection's gateway, addresses, DNS settings and uptime"
-msgstr "bağlantının ağ geçidini, adreslerini, DNS ayarlarını ve süresini göster"
+msgstr ""
+"bağlantının ağ geçidini, adreslerini, DNS ayarlarını ve süresini göster"
 
 #: src/pardus_gp/cli.py
 msgid "show the tunnel's traffic counters"
@@ -312,6 +313,12 @@ msgstr ""
 "pencerede parola ya da kod bekleyen bir bağlantı."
 
 #: src/pardus_gp/cli.py
+msgid ""
+"GlobalProtect runs only in a user's own login session: a user switched to "
+"with su or sudo cannot use it."
+msgstr "GlobalProtect yalnızca kullanıcının kendi oturumunda çalışır: su ya da sudo ile geçilen bir kullanıcı onu kullanamaz."
+
+#: src/pardus_gp/cli.py
 #, python-brace-format
 msgid "{prog}: error: {message}"
 msgstr "{prog}: hata: {message}"
@@ -454,6 +461,13 @@ msgid ""
 msgstr ""
 "GlobalProtect başka bir komutla meşgul; '{command}' çalıştırılmadı. O "
 "bittiğinde yeniden deneyin."
+
+#: src/pardus_gp/errors.py
+#, python-brace-format
+msgid ""
+"GlobalProtect is in use by user {user}, so '{command}' was not run. One user "
+"at a time can use it: once {user} logs out, log out and back in to use it."
+msgstr "GlobalProtect'i {user} kullanıcısı kullanıyor; '{command}' çalıştırılmadı. Aynı anda yalnızca bir kullanıcı kullanabilir: {user} oturumu kapattıktan sonra siz de oturumunuzu kapatıp yeniden açın."
 
 #: src/pardus_gp/errors.py
 #, python-brace-format
@@ -1113,6 +1127,13 @@ msgstr "Bağlantı kesiliyor"
 #: src/pardus_gp/output.py
 msgid "Unknown"
 msgstr "Bilinmiyor"
+
+#: src/pardus_gp/output.py
+#, python-brace-format
+msgid ""
+"GlobalProtect is in use by user {user}. Once {user} logs out, log out and "
+"back in to use it."
+msgstr "GlobalProtect'i {user} kullanıcısı kullanıyor. {user} oturumu kapattıktan sonra kullanmak için oturumunuzu kapatıp yeniden açın."
 
 #: src/pardus_gp/output.py
 #, python-brace-format

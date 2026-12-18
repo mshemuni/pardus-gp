@@ -181,6 +181,14 @@ def state_name(state: ConnectionState) -> str:
     return names[state]
 
 
+def other_user_text(user: str) -> str:
+    """Return the apps' status line while GlobalProtect runs for `user`, not this one (#62)."""
+    return _(
+        "GlobalProtect is in use by user {user}. Once {user} logs out, log out and back in to "
+        "use it."
+    ).format(user=user)
+
+
 def _paint(text: str, state: ConnectionState, color: bool) -> str:
     """Return `text` in the color of `state`, if `color` and the state has one."""
     code = STATE_COLORS.get(state)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pardus_gp.errors import GPBusy, GPCommandFailed
+from pardus_gp.errors import GPBusy, GPCommandFailed, GPOtherUser
 from pardus_gp.models import ConnectionState, Status
 from pardus_gp.watcher import StatusWatcher
 
@@ -15,6 +15,7 @@ LOG = Path("/fake/pan_gp_event.log")
 DISCONNECTED = Status(ConnectionState.DISCONNECTED, "Disconnected")
 CONNECTING = Status(ConnectionState.CONNECTING, "Discovering network...")
 CONNECTED = Status(ConnectionState.CONNECTED, "Connected")
+OTHER_USER = GPOtherUser("show --status", 0, "", "GlobalProtect is running for user ali.", "ali")
 
 
 class FakeClient:
@@ -207,6 +208,42 @@ class TestCheck:
             watcher.check()
             clock.now += 10
         assert changes == [(None, DISCONNECTED), (DISCONNECTED, DISCONNECTED)]
+
+    def test_other_user(self, caplog: pytest.LogCaptureFixture) -> None:
+        # GlobalProtect runs for another user (#62): its own handler, slow polls, logged once.
+        caplog.set_level("INFO", logger="pardus_gp")
+        refused = OTHER_USER
+        client = FakeClient(CONNECTING, refused, refused, DISCONNECTED)
+        others: list[GPOtherUser] = []
+        watcher, clock, _log, changes, errors = make(
+            client, event_log=None, on_other_user=others.append
+        )
+        assert watcher.check() == 1.5  # connecting: fast
+        clock.now += 1.5
+        assert watcher.check() == 10.0  # lasts until ali logs out: slow
+        clock.now += 10
+        watcher.check()
+        clock.now += 10
+        watcher.check()
+        assert others == [refused, refused]
+        assert errors == []
+        assert caplog.text.count("another user") == 1
+        assert changes == [(None, CONNECTING), (CONNECTING, DISCONNECTED)]
+
+    def test_other_user_then_same_state_is_reported(self) -> None:
+        refused = OTHER_USER
+        client = FakeClient(DISCONNECTED, refused, DISCONNECTED)
+        watcher, clock, _log, changes, _errors = make(client, event_log=None, on_other_user=print)
+        for _step in range(3):
+            watcher.check()
+            clock.now += 10
+        assert changes == [(None, DISCONNECTED), (DISCONNECTED, DISCONNECTED)]
+
+    def test_other_user_without_its_handler_is_an_error(self) -> None:
+        refused = OTHER_USER
+        watcher, _clock, _log, _changes, errors = make(FakeClient(refused), event_log=None)
+        watcher.check()
+        assert errors == [refused]
 
     def test_errors_without_handler(self) -> None:
         client = FakeClient(OSError("gone"))

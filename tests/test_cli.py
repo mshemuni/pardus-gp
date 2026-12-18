@@ -326,6 +326,23 @@ class TestConnect:
         assert "busy with another command" in err
         assert "one command at a time" in err
 
+    @pytest.mark.parametrize("command", ["status", "last-error", "disconnect"])
+    def test_other_user(self, capsys: pytest.CaptureFixture[str], command: str) -> None:
+        # GlobalProtect runs for another user (#62): a clear message and the su/sudo hint.
+        refused = fixture("show--status-other-user", CLI_BUILD)
+        client = make_client({"show --status": refused, "show --error": refused}, final=refused)
+        code, _out, err = run(capsys, command, client=client)
+        assert code == 1
+        assert "in use by user pardus" in err
+        assert "su or sudo" in err
+        assert "running for user" not in err
+
+    def test_other_user_machine_readable(self, capsys: pytest.CaptureFixture[str]) -> None:
+        client = make_client({"show --status": fixture("show--status-other-user", CLI_BUILD)})
+        code, out, _err = run(capsys, "-m", "status", client=client)
+        assert code == 1
+        assert json.loads(out)["error"]["code"] == "other_user"
+
     def test_portal_changed(self, capsys: pytest.CaptureFixture[str]) -> None:
         remember("old.example.com")
         client = make_client()

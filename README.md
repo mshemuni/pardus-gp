@@ -32,6 +32,9 @@ Languages: English and Turkish (follows the system locale; can be changed in set
 - NetworkManager (`nmcli`), as on Pardus: after connecting, pardus-gp gives the tunnel the
   gateway's DNS servers and suffixes through it, because GlobalProtect's own step does not reach
   the resolver there. This works from a desktop session; over SSH NetworkManager refuses it.
+- One user at a time: GlobalProtect runs for one user per computer, in that user's own login
+  session. While it runs for someone else, pardus-gp says "GlobalProtect is in use by user …";
+  once they log out, log out and back in. A user switched to with `su` or `sudo` cannot use it.
 
 ## Install
 

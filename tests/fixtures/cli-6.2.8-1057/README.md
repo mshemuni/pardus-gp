@@ -54,6 +54,9 @@ Recorded 2026-12-14 on a clean Pardus 25.2 VM (Debian 13, Python 3.13.5, XFCE) a
 - `show--status-busy.txt`: `show --status` over ssh while `connect --portal portal.invalid` waited at
   its certificate question in a pty (#41). Raw bytes; exit code **1**, nothing on stderr. The CLI
   allows one session at a time: `show --error` and `disconnect` printed the same line then.
+- `show--status-other-user.txt`: `show --status` over ssh as a second VM user (`sudo -u`), while the
+  agent ran for `pardus` (#62). Raw bytes; exit code 0, nothing on stderr. `show --error`, `show
+  --details` and `connect --portal vpn.invalid` printed the same; `show --version` and `help` worked.
 - `man.txt`: `man globalprotect` (MANWIDTH=100, `col -b`).
 - `help.txt` contains ANSI underline codes (`ESC[4m`), even without a terminal.
 

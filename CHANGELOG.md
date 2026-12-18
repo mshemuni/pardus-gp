@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- When GlobalProtect runs for another user, every command now says so: "GlobalProtect is in use by
+  user …", with what to do (#62). It failed with "Cannot understand the output" or "failed (exit code
+  0)" before, and `pardus-gp last-error` showed GlobalProtect's refusal as the last VPN error. The
+  TUI and GUI show the message as their status and keep Connect and Disconnect off until it ends;
+  the CLI adds that a user switched to with `su` or `sudo` cannot use GlobalProtect.
+
+### Added
+
+- `GPOtherUser(GPCommandFailed)`, code `other_user`, with the `user` GlobalProtect runs for (#62).
+- `StatusWatcher(on_other_user=…)`: a poll refused for another user; without it, `on_error` gets it.
+
 ### Changed
 
 - CI: the workflows use `actions/upload-artifact@v7` and `actions/download-artifact@v8`, which run on

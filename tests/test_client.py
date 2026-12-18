@@ -16,6 +16,7 @@ from pardus_gp.errors import (
     GPNotAllowed,
     GPNotConnected,
     GPNotInstalled,
+    GPOtherUser,
     GPParseError,
     GPUnsupportedVersion,
     GPUsageError,
@@ -252,6 +253,43 @@ class TestErrorText:
         )
         client = GlobalProtect(FakeRunner({"show --status": result}))
         with pytest.raises(GPBusy):
+            client.status()
+
+    @pytest.mark.parametrize(
+        "args", [("show", "--status"), ("show", "--error"), ("show", "--details")]
+    )
+    def test_other_user(self, args: tuple[str, ...]) -> None:
+        # The agent runs for another user: every command that asks it is refused, `show --error`
+        # too, with exit code 0 (#62).
+        output = fixture("show--status-other-user", CLI_BUILD)
+        client = GlobalProtect(FakeRunner({" ".join(args): output}))
+        with pytest.raises(GPOtherUser) as info:
+            client._run(*args)
+        assert isinstance(info.value, GPCommandFailed)
+        assert info.value.code == "other_user"
+        assert info.value.user == "pardus"
+        assert info.value.returncode == 0
+        assert info.value.reason == "GlobalProtect is running for user pardus."
+        assert "in use by user pardus" in str(info.value)
+        assert " ".join(args) in str(info.value)
+
+    def test_status_and_last_error_for_another_user(self) -> None:
+        output = fixture("show--status-other-user", CLI_BUILD)
+        client = GlobalProtect(FakeRunner({"show --status": output, "show --error": output}))
+        with pytest.raises(GPOtherUser):
+            client.status()
+        with pytest.raises(GPOtherUser):  # not returned as the last error
+            client.last_error()
+
+    def test_version_works_for_another_user(self) -> None:
+        # `show --version` and `help` do not ask the agent (#62), so About still has the version.
+        runner = FakeRunner(
+            {"show --version": fixture("show--version", CLI_BUILD)},
+            default=fixture("show--status-other-user", CLI_BUILD),
+        )
+        client = GlobalProtect(runner)
+        assert client.version() == Version(6, 2, 8, 1057)
+        with pytest.raises(GPOtherUser):
             client.status()
 
     def test_show_error_reports_an_error(self) -> None:

@@ -99,8 +99,7 @@ class GPCommandFailed(GPError):
         self.output = output
         self.reason = reason
 
-    @staticmethod
-    def _describe(command: str, returncode: int, reason: str | None) -> str:
+    def _describe(self, command: str, returncode: int, reason: str | None) -> str:
         """Return the translated message; subclasses word it differently."""
         if reason:
             return _("GlobalProtect command '{command}' failed: {reason}").format(
@@ -124,8 +123,7 @@ class GPUsageError(GPCommandFailed):
         """Build the message for `command` whose options were rejected with `reason`."""
         super().__init__(command, returncode, output, reason)
 
-    @staticmethod
-    def _describe(command: str, returncode: int, reason: str | None) -> str:
+    def _describe(self, command: str, returncode: int, reason: str | None) -> str:
         """Return the translated message."""
         return _("GlobalProtect rejected the options of '{command}': {reason}").format(
             command=command, reason=reason
@@ -146,8 +144,7 @@ class GPNotConnected(GPCommandFailed):
         """Build the message for `command` that found no connection, with the client's `reason`."""
         super().__init__(command, returncode, output, reason)
 
-    @staticmethod
-    def _describe(command: str, returncode: int, reason: str | None) -> str:
+    def _describe(self, command: str, returncode: int, reason: str | None) -> str:
         """Return the translated message."""
         return _("GlobalProtect is not connected; '{command}' did nothing: {reason}").format(
             command=command, reason=reason
@@ -168,13 +165,37 @@ class GPBusy(GPCommandFailed):
         """Build the message for `command` that was refused, with the client's `reason`."""
         super().__init__(command, returncode, output, reason)
 
-    @staticmethod
-    def _describe(command: str, returncode: int, reason: str | None) -> str:
+    def _describe(self, command: str, returncode: int, reason: str | None) -> str:
         """Return the translated message (the client's long text stays in `reason`)."""
         return _(
             "GlobalProtect is busy with another command; '{command}' was not run. "
             "Try again when it ends."
         ).format(command=command)
+
+
+class GPOtherUser(GPCommandFailed):
+    """GlobalProtect runs for another user and refused this one's command (#62).
+
+    Its agent (``PanGPA``) runs for one user at a time, on a port shared by the whole machine, and
+    answers every other user's command with ``GlobalProtect is running for user <name>. Please
+    logout and and login back …`` (exit code 0). Nothing was run. It works again for this user only
+    after `user` logs out and this user logs in again; a user reached with ``su`` or ``sudo`` has
+    no agent of their own at all.
+    """
+
+    code: ClassVar[str] = "other_user"
+
+    def __init__(self, command: str, returncode: int, output: str, reason: str, user: str) -> None:
+        """Build the message for `command` refused because the agent runs for `user`."""
+        self.user = user
+        super().__init__(command, returncode, output, reason)
+
+    def _describe(self, command: str, returncode: int, reason: str | None) -> str:
+        """Return the translated message (the client's text stays in `reason`)."""
+        return _(
+            "GlobalProtect is in use by user {user}, so '{command}' was not run. One user at a "
+            "time can use it: once {user} logs out, log out and back in to use it."
+        ).format(user=self.user, command=command)
 
 
 class GPKeyringUnavailable(GPError):

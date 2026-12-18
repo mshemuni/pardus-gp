@@ -158,6 +158,33 @@ class TestStatus:
         model.on_change(None, status(ConnectionState.DISCONNECTED))
         assert model.can_connect
 
+    def test_other_user(self) -> None:
+        # GlobalProtect runs for another user (#62): say who; no Connect, no busy cover.
+        model, _ = make_model()
+        model.on_change(None, status(ConnectionState.DISCONNECTED))
+        model.on_other_user("ali")
+        assert "in use by user ali" in model.status_line
+        assert model.status_style == STATE_STYLES[ConnectionState.UNKNOWN.value]
+        assert (model.can_connect, model.can_disconnect, model.action_enabled) == (
+            False,
+            False,
+            False,
+        )
+        assert model.busy_text is None
+        model.on_change(None, status(ConnectionState.DISCONNECTED))
+        assert model.other_user is None
+        assert model.can_connect
+
+    @pytest.mark.parametrize("event", ["error", "busy"])
+    def test_other_user_ends(self, event: str) -> None:
+        model, _ = make_model()
+        model.on_other_user("ali")
+        if event == "error":
+            model.on_error(GPCommandFailed("show --status", 1, "", reason="boom"))
+        else:
+            model.on_busy()
+        assert model.other_user is None
+
     def test_busy_with_our_own_action(self) -> None:
         model, _ = make_model()
         model.start_action("Connecting…")

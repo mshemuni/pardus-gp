@@ -110,6 +110,16 @@ Settings: language, theme, notifications, log level.
 .TP
 .I /usr/lib/pardus-gp/venv
 The virtual environment the package builds at install time.
+.SH NOTES
+GlobalProtect runs for one user at a time on a computer, in that user's own login session.
+While it runs for another user, every command fails with code
+.BR other_user ;
+once that user has logged out, log out and back in to use it.
+A user switched to with
+.BR su (1)
+or
+.BR sudo (8)
+cannot use it.
 .SH SEE ALSO
 .BR globalprotect (1),
 .BR journalctl (1)

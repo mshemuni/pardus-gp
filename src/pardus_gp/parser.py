@@ -35,6 +35,7 @@ from pardus_gp.utils import (
     GP_NO_WELCOME_PAGE,
     GP_NOT_CONNECTED_MARKERS,
     GP_NOT_PREFERRED_VALUES,
+    GP_OTHER_USER_PATTERN,
     GP_SET_FAILED_PATTERN,
     GP_SSL_ONLY_LOCKED,
     GP_SSL_ONLY_PATTERN,
@@ -205,6 +206,20 @@ def find_busy(output: str) -> str | None:
     if not text.startswith(GP_BUSY_MARKERS):
         return None
     return text.splitlines()[0].strip()
+
+
+def find_other_user(output: str) -> tuple[str, str] | None:
+    """Return the user GlobalProtect runs for and the client's line, if it refused ours (#62).
+
+    The agent runs for one user at a time and rejects every other user's command with
+    ``GlobalProtect is running for user <name>.`` and a request to log out and in again, exit
+    code 0. Returns ``(name, first line)``, else None.
+    """
+    lines = clean_output(output).strip().splitlines()
+    match = GP_OTHER_USER_PATTERN.match(lines[0].strip()) if lines else None
+    if match is None or not match["user"]:
+        return None
+    return match["user"], lines[0].strip()
 
 
 def find_not_connected(output: str) -> str | None:

@@ -12,6 +12,7 @@ from pardus_gp.parser import (
     find_error,
     find_login_host,
     find_not_connected,
+    find_other_user,
     find_set_failure,
     find_usage_error,
     is_unavailable,
@@ -193,6 +194,37 @@ class TestFindBusy:
     @pytest.mark.parametrize("name", ["show--status", "show--error", "disconnect", "help"])
     def test_other_output(self, name: str) -> None:
         assert find_busy(fixture(name, CLI_BUILD)) is None
+
+
+class TestFindOtherUser:
+    def test_agent_runs_for_another_user(self) -> None:
+        # Recorded as a second user while the VM's `pardus` had the agent (#62).
+        assert find_other_user(fixture("show--status-other-user", CLI_BUILD)) == (
+            "pardus",
+            "GlobalProtect is running for user pardus.",
+        )
+
+    @pytest.mark.parametrize(
+        ("line", "user"),
+        [
+            ("GlobalProtect is running for user ali.veli.", "ali.veli"),
+            ("GlobalProtect is running for user ali", "ali"),
+            ("GlobalProtect is running for user ali.  ", "ali"),
+        ],
+    )
+    def test_user_names(self, line: str, user: str) -> None:
+        assert find_other_user(line + "\nPlease logout and and login back") == (user, line.strip())
+
+    @pytest.mark.parametrize(
+        "output",
+        ["", "GlobalProtect is running for user .", "Note: GlobalProtect is running for user ali."],
+    )
+    def test_not_a_refusal(self, output: str) -> None:
+        assert find_other_user(output) is None
+
+    @pytest.mark.parametrize("name", ["show--status", "show--error", "show--status-busy", "help"])
+    def test_other_output(self, name: str) -> None:
+        assert find_other_user(fixture(name, CLI_BUILD)) is None
 
 
 class TestParseCommands:

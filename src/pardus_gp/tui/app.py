@@ -27,12 +27,12 @@ from pardus_gp.dialogs import (
     dialog_confirm,
     wait_for_dialog,
 )
-from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPPortalChanged
+from pardus_gp.errors import GPBusy, GPError, GPNotConnected, GPOtherUser, GPPortalChanged
 from pardus_gp.frontend import connect_flow
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import ConnectionDetails, ConnectionState, KnownPortal, Status
-from pardus_gp.output import about_lines, to_text
+from pardus_gp.output import about_lines, other_user_text, to_text
 from pardus_gp.settings import Settings, load_settings
 from pardus_gp.tui.advanced import AdvancedScreen
 from pardus_gp.tui.screens import AboutScreen, BusyScreen, ConfirmScreen, QuestionScreen
@@ -89,6 +89,15 @@ class DesktopSchemeChanged(Message):
 
 class StatusBusy(Message):
     """Another ``globalprotect`` command holds the client, so the status cannot be read (#41)."""
+
+
+class StatusOtherUser(Message):
+    """GlobalProtect runs for another user, so this one cannot use it (#62)."""
+
+    def __init__(self, user: str) -> None:
+        """Carry the name of the user GlobalProtect runs for."""
+        super().__init__()
+        self.user = user
 
 
 class PardusGPApp(App[None]):
@@ -153,12 +162,14 @@ class PardusGPApp(App[None]):
             self._post_change,
             on_error=self._post_error,
             on_busy=self._post_busy,
+            on_other_user=self._post_other_user,
             event_log=event_log,
         )
         self.known: tuple[KnownPortal, ...] = ()
         self.busy = False
         self.status: Status | None = None
         self.gp_busy = False  # another globalprotect command holds the client (#41)
+        self.other_user: str | None = None  # GlobalProtect runs for this user, not ours (#62)
         self.asking = False  # a Disconnect or Quit confirmation is open (#43)
         self._busy_message = ""
         self._busy_screen: BusyScreen | None = None
@@ -179,6 +190,10 @@ class PardusGPApp(App[None]):
         """Hand a poll refused by a busy client from the watcher's thread to the app's."""
         self.post_message(StatusBusy())
 
+    def _post_other_user(self, error: GPOtherUser) -> None:
+        """Hand a poll refused for another user from the watcher's thread to the app's."""
+        self.post_message(StatusOtherUser(error.user))
+
     def _main(self, selector: str, kind: type[W]) -> W:
         """Return a widget of the main screen, even while a dialog is on top of it.
 
@@ -190,13 +205,21 @@ class PardusGPApp(App[None]):
 
     @property
     def can_connect(self) -> bool:
-        """Return True unless an action runs, GlobalProtect is busy or already connected."""
-        return not self.working and self._state is not ConnectionState.CONNECTED
+        """Return True unless an action runs, GlobalProtect is busy, used or already connected."""
+        return (
+            not self.working
+            and self.other_user is None
+            and self._state is not ConnectionState.CONNECTED
+        )
 
     @property
     def can_disconnect(self) -> bool:
-        """Return True unless an action runs, GlobalProtect is busy or already disconnected."""
-        return not self.working and self._state is not ConnectionState.DISCONNECTED
+        """Return True unless an action runs, GlobalProtect is busy, used or disconnected."""
+        return (
+            not self.working
+            and self.other_user is None
+            and self._state is not ConnectionState.DISCONNECTED
+        )
 
     @property
     def working(self) -> bool:
@@ -354,6 +377,7 @@ class PardusGPApp(App[None]):
         """
         self.status = message.new
         self.gp_busy = False
+        self.other_user = None
         self._show_status(to_text(message.new), message.new.state.value)
         self._show_panel(message.new.state is ConnectionState.CONNECTED)
         old = message.old
@@ -365,6 +389,7 @@ class PardusGPApp(App[None]):
     def on_status_failed(self, message: StatusFailed) -> None:
         """Show why the status cannot be read."""
         self.gp_busy = False
+        self.other_user = None
         self._show_status(
             _("Status unknown: {reason}").format(reason=message.error),
             ConnectionState.UNKNOWN.value,
@@ -374,7 +399,15 @@ class PardusGPApp(App[None]):
     def on_status_busy(self, message: StatusBusy) -> None:
         """Another globalprotect command runs: ours (say what it does) or another program's."""
         self.gp_busy = True
+        self.other_user = None
         self._show_status(self._busy_message or self._busy_text(), BUSY_CLASS)
+        self._refresh_controls()
+
+    def on_status_other_user(self, message: StatusOtherUser) -> None:
+        """GlobalProtect runs for another user: say who; Connect and Disconnect stay off (#62)."""
+        self.gp_busy = False
+        self.other_user = message.user
+        self._show_status(other_user_text(message.user), ConnectionState.UNKNOWN.value)
         self._refresh_controls()
 
     @property

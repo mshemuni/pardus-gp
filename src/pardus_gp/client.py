@@ -48,6 +48,7 @@ from pardus_gp.errors import (
     GPError,
     GPNotAllowed,
     GPNotConnected,
+    GPOtherUser,
     GPParseError,
     GPPortalChanged,
     GPTimeout,
@@ -76,6 +77,7 @@ from pardus_gp.parser import (
     find_error,
     find_login_host,
     find_not_connected,
+    find_other_user,
     find_set_failure,
     find_status,
     find_support_file,
@@ -227,7 +229,8 @@ class GlobalProtect:
         The CLI-only build exits with code 0 on errors too (#7), so the output decides: a
         rejection, a usage message, an ``Error: …`` line, empty output from a ``show`` option, or a
         non-zero exit code. A "not connected" message (#17) raises `GPNotConnected`; another
-        ``globalprotect`` session running (#41) raises `GPBusy`, for every command. The output of
+        ``globalprotect`` session running (#41) raises `GPBusy`, and the agent running for another
+        user (#62) `GPOtherUser`, both for every command. The output of
         ``help`` and ``show --error`` looks like an error but is data, so only the rejection and
         the exit code count there.
         """
@@ -243,6 +246,11 @@ class GlobalProtect:
         if busy is not None:
             # Never data: even `help` and `show --error` are refused while another session runs.
             raise GPBusy(result.command, result.returncode, output, busy)
+        other_user = find_other_user(output)
+        if other_user is not None:
+            # Never data either: `show --error` would print the refusal as the last error (#62).
+            user, line = other_user
+            raise GPOtherUser(result.command, result.returncode, output, line, user)
         is_data = result.args in GP_DATA_OUTPUT_ARGS
         usage = None if is_data else find_usage_error(output)
         if usage is not None:

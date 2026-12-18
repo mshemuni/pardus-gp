@@ -988,6 +988,28 @@ class TestBusyClient:
         run(app, script)
         assert notes == []
 
+    def test_another_user_has_globalprotect(self) -> None:
+        # The agent runs for another user (#62): say who, no Connect, no busy cover.
+        app, notes = make_app(status=fixture("show--status-other-user", CLI_BUILD))
+
+        async def script(pilot: Pilot[None]) -> None:
+            await until(pilot, lambda: app.other_user == "pardus")
+            assert "in use by user pardus" in status_text(app)
+            assert "Status unknown" not in status_text(app)
+            status = app.screen_stack[0].query_one("#status", Static)
+            assert status.has_class("state-unknown")
+            assert not busy_screens(app)
+            assert not app.can_connect and not app.can_disconnect
+            assert app.screen_stack[0].query_one("#action", Button).disabled
+            await pilot.press("f2")  # does nothing
+            assert len(app.screen_stack) == 1
+            set_status(app, DISCONNECTED)
+            await until(pilot, lambda: "Disconnected" in status_text(app))
+            assert app.other_user is None and app.can_connect
+
+        run(app, script)
+        assert notes == []
+
     def test_own_connect_holds_the_client(self) -> None:
         app, _notes = make_app(steps=["OTP: "])
 

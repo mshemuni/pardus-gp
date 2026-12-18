@@ -18,7 +18,7 @@ from gi.repository import Adw, Gio, GLib  # noqa: E402 - after require_version
 from pardus_gp import __version__  # noqa: E402
 from pardus_gp.appearance import ColorSchemeMonitor, desktop_color_scheme  # noqa: E402
 from pardus_gp.client import GlobalProtect  # noqa: E402
-from pardus_gp.errors import GPBusy  # noqa: E402
+from pardus_gp.errors import GPBusy, GPOtherUser  # noqa: E402
 from pardus_gp.gui.advanced import ActionRequest, AdvancedModel, ViewRead  # noqa: E402
 from pardus_gp.gui.model import (  # noqa: E402
     Confirm,
@@ -93,7 +93,11 @@ class GuiApp:
         self.app.connect("activate", self._activate)
         self.app.connect("shutdown", self._shutdown)
         self.watcher = StatusWatcher(
-            client, self._post_change, on_error=self._post_error, on_busy=self._post_busy
+            client,
+            self._post_change,
+            on_error=self._post_error,
+            on_busy=self._post_busy,
+            on_other_user=self._post_other_user,
         )
         self.monitor = ColorSchemeMonitor(self._post_scheme)
 
@@ -107,6 +111,9 @@ class GuiApp:
 
     def _post_busy(self, _error: GPBusy) -> None:
         GLib.idle_add(self._status_busy)
+
+    def _post_other_user(self, error: GPOtherUser) -> None:
+        GLib.idle_add(self._status_other_user, error.user)
 
     def _post_scheme(self, scheme: str | None) -> None:
         GLib.idle_add(self._scheme, scheme)
@@ -224,6 +231,11 @@ class GuiApp:
 
     def _status_busy(self) -> bool:
         self.model.on_busy()
+        self._refresh()
+        return GLib.SOURCE_REMOVE
+
+    def _status_other_user(self, user: str) -> bool:
+        self.model.on_other_user(user)
         self._refresh()
         return GLib.SOURCE_REMOVE
 

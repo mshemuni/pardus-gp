@@ -25,7 +25,7 @@ from pardus_gp.gui.utils import ACCELS, BUSY_STATES, BUSY_STYLE, STATE_STYLES
 from pardus_gp.i18n import _
 from pardus_gp.keyring import PasswordKeyring
 from pardus_gp.models import ConnectionDetails, ConnectionState, KnownPortal, Status
-from pardus_gp.output import about_lines, duration_text, to_text
+from pardus_gp.output import about_lines, duration_text, other_user_text, to_text
 from pardus_gp.settings import Settings
 from pardus_gp.utils import APP_NAME
 
@@ -198,6 +198,7 @@ class MainModel:
         self.busy = False  # an action of ours runs
         self.busy_message = ""
         self.gp_busy = False  # another globalprotect command holds the client (#41)
+        self.other_user: str | None = None  # GlobalProtect runs for this user, not ours (#62)
         self.known: tuple[KnownPortal, ...] = ()
         self.panel = PanelModel()
         self.panel_shown = False  # the panel stands in for the login rows (#52)
@@ -211,6 +212,7 @@ class MainModel:
         """
         self.status = new
         self.gp_busy = False
+        self.other_user = None
         self._show(to_text(new), new.state.value)
         changed = old is not None and old.state is not new.state
         return to_text(new) if changed and self.settings.notifications_enabled else None
@@ -218,13 +220,21 @@ class MainModel:
     def on_error(self, error: Exception) -> None:
         """Say why the status cannot be read."""
         self.gp_busy = False
+        self.other_user = None
         reason = _("Status unknown: {reason}").format(reason=error)
         self._show(reason, ConnectionState.UNKNOWN.value)
 
     def on_busy(self) -> None:
         """Another globalprotect command runs: ours (say what it does) or another program's."""
         self.gp_busy = True
+        self.other_user = None
         self._show(self.busy_message or self._busy_text(), BUSY_STYLE)
+
+    def on_other_user(self, user: str) -> None:
+        """GlobalProtect runs for `user`: say so; Connect and Disconnect stay off (#62)."""
+        self.gp_busy = False
+        self.other_user = user
+        self._show(other_user_text(user), ConnectionState.UNKNOWN.value)
 
     def _show(self, text: str, state: str) -> None:
         self.status_line = text
@@ -242,13 +252,21 @@ class MainModel:
 
     @property
     def can_connect(self) -> bool:
-        """Return True unless something runs or GlobalProtect is already connected."""
-        return not self.working and self.state is not ConnectionState.CONNECTED
+        """Return True unless something runs, another user has GlobalProtect or it is connected."""
+        return (
+            not self.working
+            and self.other_user is None
+            and self.state is not ConnectionState.CONNECTED
+        )
 
     @property
     def can_disconnect(self) -> bool:
-        """Return True unless something runs or GlobalProtect is already disconnected."""
-        return not self.working and self.state is not ConnectionState.DISCONNECTED
+        """Return True unless something runs, another user has it or it is disconnected."""
+        return (
+            not self.working
+            and self.other_user is None
+            and self.state is not ConnectionState.DISCONNECTED
+        )
 
     @property
     def connected(self) -> bool:

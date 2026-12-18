@@ -22,6 +22,7 @@ from pardus_gp.errors import (
     GPBusy,
     GPChallengeRequired,
     GPError,
+    GPOtherUser,
     GPPortalChanged,
 )
 from pardus_gp.frontend import (
@@ -470,6 +471,11 @@ def _hint(error: GPError) -> str | None:
         return _(
             "GlobalProtect runs one command at a time, e.g. a connect that waits for a password "
             "or code in another window."
+        )
+    if isinstance(error, GPOtherUser):
+        return _(
+            "GlobalProtect runs only in a user's own login session: a user switched to with su "
+            "or sudo cannot use it."
         )
     return None
 
