@@ -3,7 +3,7 @@
 A Python library, command-line tool, terminal UI and desktop (GTK) app for the
 **GlobalProtect** Linux CLI (`globalprotect`), made for Pardus.
 
-> **Status: pre-alpha.** The library, CLI, TUI and GUI work; the latest release is 0.1.1.
+> **Status: pre-alpha.** The library, CLI, TUI and GUI work; the latest release is 0.1.2.
 > See [`todo.md`](https://github.com/mshemuni/pardus-gp/blob/main/todo.md) for the full design, open questions and the dated log of decisions.
 
 Pardus GP Client is a client for Palo Alto Networks GlobalProtect. It is not affiliated with or

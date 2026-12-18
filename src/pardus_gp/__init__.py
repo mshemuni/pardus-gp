@@ -57,7 +57,7 @@ from pardus_gp.runner import InteractiveRunner, PtyRunner, Runner, SubprocessRun
 from pardus_gp.settings import Settings, load_settings, save_settings, settings_path
 from pardus_gp.watcher import StatusWatcher
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = [
     "Authentication",

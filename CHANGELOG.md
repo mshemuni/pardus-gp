@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-18
+
+Clear messages when GlobalProtect runs for another user.
+
 ### Fixed
 
 - When GlobalProtect runs for another user, every command now says so: "GlobalProtect is in use by
