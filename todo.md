@@ -26,7 +26,8 @@
 - **Single user, no user switching:** library, CLI and GUI always run `globalprotect` as the user who started them.
   No `run_as`, no user picker, no sudo/pkexec helper, even when that user has root rights. Reason: the
   GlobalProtect agent (`PanGPA`) is per-user and listens on the fixed port `127.0.0.1:4769`, one per machine.
-  Running pardus-gp as root is not supported.
+  Running pardus-gp as root is not supported. While the agent runs for another user, every command says so
+  (`GPOtherUser`, #62) and the apps keep Connect and Disconnect off; pardus-gp never takes the agent over.
 
 **Names**
 
@@ -80,6 +81,15 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
   prompt), every other command, `show --status`, `show --error`, `help` and `disconnect` included, prints
   `Unable to establish a new GlobalProtect connection as a GlobalProtect connection is already established
   …` and exits with **code 1**. `_check` → `GPBusy(GPCommandFailed)`, code `busy`, for every command.
+- **One user at a time** (#62): `PanGPA` rejects a CLI whose uid is not its own ("uid did not match gpi's
+  uid"). Every command that asks it (`show --status`, `--error`, `--details`, `connect`, …) prints
+  `GlobalProtect is running for user <name>.` and `Please logout and and login back as the intended user to
+  use the agent.`, exit code **0**; `show --version` and `help` still work. `_check` →
+  `GPOtherUser(GPCommandFailed)`, code `other_user`, with `user`, for every command, `show --error` too.
+  Recorded on the VM: a second user's own `gpa.service` starts `PanGPA`, which exits 0 at once while the
+  port is taken and is not restarted; once the first user's agent stops, the second user's
+  `systemctl --user restart gpa` (or a new login) makes it theirs, and the first user is refused instead.
+  A user reached with `su`, `su -` or `sudo -u` has no user manager, so no agent at all.
 - Many outputs start with a spinner clear `\r` + spaces + `\r`; parsers must drop it.
 - `show --status` → `GlobalProtect status: Disconnected` (fresh install) or `GlobalProtect status: OnDemand mode.`
   (after a connect and a disconnect); `status()` reads both as DISCONNECTED (#22). During a connect it shows
@@ -140,6 +150,8 @@ Fixtures: `tests/fixtures/cli-6.2.8-1057/` (raw output, `man.txt`, two `connect`
     log is readable by the user, `stop()` waits for a poll in progress (~1 s).
   - `on_busy(GPBusy)` (#41): a poll refused because another `globalprotect` command runs is not an error:
     `on_error` is not called, the last status is kept and polling is fast until the client answers.
+  - `on_other_user(GPOtherUser)` (#62): a poll refused because the agent runs for another user. It lasts
+    until they log out, so polls stay slow and it is logged once; without the handler `on_error` gets it.
   - After a failed or busy poll, the next good poll is always reported, even with the same state (#40),
     so frontends can put their status back. Frontends notify only when `old.state` differs from `new.state`.
 - Detect which commands the installed client supports (UI build vs CLI build)
@@ -326,7 +338,10 @@ GPError                                  # base: `except GPError` catches all of
 ├── GPCommandUnavailable  # command not supported by this client build (e.g. UI build)
 ├── GPUnsupportedVersion  # GlobalProtect client older than 6.2.8
 ├── GPCommandFailed       # globalprotect reported an error (exit code or text, #7); keeps exit code, output, reason
-│   └── GPUsageError      # the client rejected the command's options ("Wrong usage", "Usage:", …)
+│   ├── GPUsageError      # the client rejected the command's options ("Wrong usage", "Usage:", …)
+│   ├── GPNotConnected    # no connection to act on ("Configuration was not downloaded", #17)
+│   ├── GPBusy            # another globalprotect command runs; one session at a time (#41)
+│   └── GPOtherUser       # the agent runs for another user; one user at a time (#62)
 ├── GPPortalChanged       # connect to a portal other than the remembered one, without forget_saved=True (#21)
 ├── GPParseError          # output not understood (client version changed?)
 └── GPAuthError           # login rejected
@@ -1013,3 +1028,4 @@ override per run with `--theme system|light|dark`. Same order as language: `--th
 | 2026-12-17 | Gateway DNS (#60) also applies the gateway's DNS suffixes, as `ipv4.dns-search` in the same `nmcli device modify`, read from the `search` line PanGPS writes under `### Added by GlobalProtect ###`; the panel and the details output show them as a second read-only row (`dns_suffixes`). Correction: NetworkManager allows the step for local sessions only; over SSH it is refused and logged, and the connection stays up. Also applied after `rediscover_network()` | from user (suffixes), Claude (rediscover, SSH finding) |
 | 2026-12-17 | Release 0.1.1 (the gateway DNS fix, #60): a patch version, though it also adds API (`NetworkManager`, `DnsSettings`, the `dns_*` details fields). Tag `v0.1.1` at `f8a3c35`; the release workflow uploaded to PyPI by trusted publishing, its first upload that way (https://pypi.org/project/pardus-gp/0.1.1/). GitHub release with the .deb built from the tag, the PyPI files and `SHA256SUMS`. Checked: PyPI's files match the workflow's build; a fresh 3.13 venv with `pardus-gp[tui]==0.1.1` from PyPI runs `--version`, Turkish `--help` and imports the new API; the .deb upgrades 0.1.0 on the VM; CI built the .deb from the tag and lintian passed. The DNS step itself was tested by the user on their machine with a venv, not with the .deb | from user (0.1.1, release), Claude (steps, checks) |
 | 2026-12-17 | CI actions on Node.js 24 (#61): `upload-artifact` v4 → v7 (`deb.yml`, `release.yml`), `download-artifact` v4 → v8 (`release.yml`); v4 targets the deprecated Node.js 20 and warned on the `v0.1.1` run. The hand-off by name into `dist/` is unchanged; v8 fails on a digest mismatch where v4 warned. Checked on the branch: tox and deb on push, `release.yml` run by hand (builds and uploads `dist/`), and, since the PyPI job runs only on tags, a temporary branch with the same upload → download steps (both files there, checksums match); no annotations on any of these runs. The design note on GitHub Actions also drops its stale "still to come: .deb check (#59)" | from user (#61), Claude |
+| 2026-12-18 | One GlobalProtect user per machine (#62): the agent's `GlobalProtect is running for user <name>.` refusal (exit 0, every command but `show --version` and `help`) raises new `GPOtherUser(GPCommandFailed)`, code `other_user`, with `user`, also for `show --error`, so `last_error()` no longer returns it. `StatusWatcher` gets `on_other_user` (slow polls, logged once; falls back to `on_error`). TUI and GUI show "GlobalProtect is in use by user …" as the status, with Connect and Disconnect off and no busy cover; the CLI hint adds that `su`/`sudo` users cannot use it. The open point of the issue: pardus-gp only says to log out and back in (GlobalProtect's own advice); it neither prints `systemctl --user restart gpa` nor restarts the agent itself. README and man page note the limit. Recorded fixture `show--status-other-user.txt` | from user (#62), Claude (no takeover) |
